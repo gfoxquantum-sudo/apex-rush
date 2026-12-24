@@ -374,10 +374,17 @@ function boot() {
   $('pdGo').onclick = () => { const c = $('pdIn').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length !== 8) return $('pdIn').focus(); Phone.stop(); window.PadOnly = true; Radio.stop(); try { Sound.c?.suspend(); } catch { } PadLink.load('pad.js', 'PadUI').then(() => { window.padUI = PadUI(c); }).catch(() => { window.PadOnly = false; requestAnimationFrame(frame); }); };
   $('pdIn').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('pdGo').click(); };
   const PK = { up: 'KeyE', dn: 'KeyQ', cam: 'KeyC', rad: 'KeyV', pit: 'KeyT', rst: 'KeyR', rew: 'KeyZ', fix: 'KeyG', pau: 'Escape', d1: 'Digit1', d2: 'Digit2', d3: 'Digit3', u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight', bk: 'Escape' }, inMenu = () => mode !== 'race' || paused || !$('sRes').hidden || !!rp || !!ph;
+  /* 傳給手機的路感：k 路緣、r 草地砂石、f 爆胎、s 打滑或 ABS、l 轉速到頂；強度 0–1 */
+  function feel() {
+    const v = car.speed(), a = Math.abs(v), q = R[0]; if (hold || q.boom?.done || q.pit?.st === 'stop') return ['', 0]; let k = 0, r = 0, f = 0, s = 0;
+    for (const w of car.wheels) { if (w.Fz < 100) continue; if (w.surf === 1) k++; else if (w.surf >= 2) r++; if (w.flat) f = 1; if (w.surf < 2) s = Math.max(s, clamp((w.slip - 2.5) / 7, 0, 1)); }
+    const L = [['k', a > 4 && k ? .45 + k * .12 + Math.min(a / 200, .2) : 0], ['r', a > 3 && r ? .2 + r * .1 + Math.min(a / 90, .4) : 0], ['f', a > 2 && f ? .6 : 0], ['s', a > 3 ? Math.max(s * .7, car.absOn ? .4 : 0) : 0], ['l', car.rpm() / car.s.red > .985 && !car.s.ev ? .3 : 0]];
+    const b = L.reduce((x, y) => y[1] > x[1] ? y : x); return b[1] ? [b[0], Math.round(Math.min(b[1], 1) * 100) / 100] : ['', 0];
+  }
   function phone(dt) {
     Phone.tick(dt); if (!Phone.on) return;
     for (const k of Phone.Q.splice(0)) { const menuK = /^(u|d|l|r|ok|bk)$/.test(k); if (menuK !== inMenu()) continue; if (k === 'ok') { if (rp || ph) continue; const a = document.activeElement; if (a && a !== document.body && a.offsetParent && a.type !== 'range') a.click(); else move(0, 1); continue; } for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: PK[k], bubbles: true, cancelable: true })); }
-    if ((phT -= dt) > 0) return; phT = .08; const o = { m: inMenu() ? 'menu' : 'race', l: opt.lang }; if (mode === 'race' && car) { const v = R[0]; o.v = Math.round(Math.abs(car.speed()) * 3.6); o.g = car.gear; o.r = Math.round(car.rpm() / car.s.red * 100) / 100 || 0; if (vs) { o.c = R.length; o.p = 1 + R.filter(q => q !== v && (q.fin != null && v.fin == null || q.prog > v.prog)).length; } o.pit = v.pit?.want || v.pit?.st ? 1 : 0; o.x = crashN; o.xs = Math.round(shake * 10) / 10; } Phone.link?.send(o);
+    if ((phT -= dt) > 0) return; phT = .08; const o = { m: inMenu() ? 'menu' : 'race', l: opt.lang }; if (mode === 'race' && car) { const v = R[0]; o.v = Math.round(Math.abs(car.speed()) * 3.6); o.g = car.gear; o.r = Math.round(car.rpm() / car.s.red * 100) / 100 || 0; if (vs) { o.c = R.length; o.p = 1 + R.filter(q => q !== v && (q.fin != null && v.fin == null || q.prog > v.prog)).length; } o.pit = v.pit?.want || v.pit?.st ? 1 : 0; [o.q, o.z] = feel(); o.x = crashN; o.xs = Math.round(shake * 10) / 10; } Phone.link?.send(o);
   }
   function controls(dt) {
     if (R0().boom || intro) return; if ((R0().ctl || R0().fix) && !hold) return; if (R0().ai) return; if (pilot) { T.drive(car); return; }
