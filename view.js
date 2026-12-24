@@ -1,0 +1,58 @@
+/* 鏡頭。六種視角共用同一套規則：
+   1. 位置和方向都用「與更新率無關」的阻尼平滑，路面小顛簸不會直接傳到畫面。
+   2. 晃動用連續的波形產生（不是每格亂數），車速、路面、撞擊決定大小。
+   3. 拖曳滑鼠、手指或右搖桿可以轉頭看四周，放開後自動回正；按住 B 看後方。
+   車身座標：+X 左、+Y 上、+Z 前。 */
+var VIEWS = [[0, 'Chase camera'], [4, 'Far chase camera'], [1, 'Bonnet camera'], [2, 'Cockpit camera'], [5, 'TV camera'], [3, 'Orbit camera']];
+function View(cam) { this.cam = cam; this.t = 0; this.look = { x: 0, y: 0, tx: 0, ty: 0, hold: false, wait: 0 }; this.zoom = 1; this.back = false; this.fresh = true; this.a = new THREE.Vector3(); this.b = new THREE.Vector3(); this.u = new THREE.Vector3(); this.g = { x: 0, z: 0, y: 0 }; this.yaw = this.pit = this.y = this.turn = this.apex = this.orb = 0; this.tv = null; this.sp = 0; }
+(function () {
+  var P = View.prototype, damp = function (a, b, k, dt) { return a + (b - a) * (1 - Math.exp(-k * dt)); }, ang = function (a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  P.snap = function () { this.fresh = true; this.tv = null; };
+  P.name = function (m) { for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i][0] === m) return VIEWS[i][1]; return ''; };
+  P.next = function (m) { for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i][0] === m) return VIEWS[(i + 1) % VIEWS.length][0]; return 0; };
+  P.drag = function (dx, dy) { var l = this.look; l.tx = clamp(l.tx - dx, -3.1, 3.1); l.ty = clamp(l.ty - dy, -.6, .9); l.wait = .7; };
+  // 引擎蓋高度：直接量這台車的車身，每台車的鏡頭才會剛好在引擎蓋上方
+  P.hood = function (model) {
+    if (model.hoodY) return model.hoodY; var top = .2, v = this.a, inv = new THREE.Matrix4(), z0 = Math.max(.85, model.eye.z + .5) - .1; model.root.updateWorldMatrix(true, true); inv.copy(model.root.matrixWorld).invert();
+    model.root.traverse(function (o) { if (!o.isMesh || !o.geometry.attributes.position || !o.visible) return; var g = o.geometry.attributes.position, m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = 1; for (var i = 0; i < g.count; i += n) { v.fromBufferAttribute(g, i).applyMatrix4(m); if (Math.abs(v.x) < .4 && v.z > z0 && v.z < z0 + .3 && v.y > top) top = v.y; } });
+    return model.hoodY = top;
+  };
+  /* S = { car, model, T, mode, dt, cockX, shake, amt, fov, road } → 回傳目標視角角度 */
+  P.run = function (S) {
+    var cam = this.cam, car = S.car, T = S.T, dt = S.dt, m = S.mode, p = car.p, v = car.speed(), F = car.toWorld([0, 0, 1]), L = this.look, tall = cam.aspect < 1, fast = clamp(v / 75, 0, 1), fr = this.fresh, me = this; this.t += dt; if (this.m !== m) { fr = true; this.tv = null; this.m = m; }
+    if (!L.hold && (L.wait -= dt) < 0 && m !== 3) { L.tx = damp(L.tx, 0, 5, dt); L.ty = damp(L.ty, 0, 5, dt); } L.x = damp(L.x, L.tx, 16, dt); L.y = damp(L.y, L.ty, 16, dt);
+    var gx = clamp(car.acc[0] / G, -2, 2), gz = clamp(car.acc[2] / G, -2, 2), gy = clamp(car.acc[1] / G - 1, -1.5, 1.5), g = this.g; if (fr) g.x = g.y = g.z = 0; g.x = damp(g.x, gx, 5, dt); g.z = damp(g.z, gz, 5, dt); g.y = damp(g.y, gy, 9, dt); this.turn = damp(this.turn, clamp(car.o[1], -1.5, 1.5), 4, dt);
+    var fov = 55, amp = 1, back = this.back;
+    if (m === 0 || m === 4) {
+      // 追車：朝向取車頭與實際行進方向的中間，側滑時看得到車身角度；倒車時自動轉向後方
+      var far = m === 4, hd = Math.atan2(F[0], F[2]), mv = Math.hypot(car.v[0], car.v[2]), want = hd; if (mv > 4 && v > 0) want = hd + clamp(ang(Math.atan2(car.v[0], car.v[2]) - hd), -.9, .9) * .5; if (v < -2) want = hd + Math.PI;
+      if (fr) { this.yaw = want; this.pit = F[1]; this.y = p[1]; } this.yaw += ang(want - this.yaw) * (1 - Math.exp(-(far ? 4.2 : 5.5 + fast * 3) * dt)); this.pit = damp(this.pit, clamp(F[1], -.4, .4) * (v < -2 ? -1 : 1), 3.5, dt);
+      this.y = damp(this.y, p[1], 11, dt); this.y = clamp(this.y, p[1] - .22, p[1] + .22);
+      var a = this.yaw + L.x + (back ? Math.PI : 0), e = clamp(.0 + L.y, -.25, .9), r = ((tall ? 7.4 : 5.5) + (far ? 2.7 : 0) + fast * .55 + g.z * .4) * this.zoom, h = (far ? 2.05 : 1.28) * (.6 + .4 * this.zoom), sl = back ? -this.pit : this.pit, dx = Math.sin(a), dz = Math.cos(a);
+      this.a.set(p[0] - dx * r * Math.cos(e), this.y - sl * r * .8 + h + Math.sin(e) * r, p[2] - dz * r * Math.cos(e)); this.keep(T, this.a);
+      var side = back ? 0 : clamp(this.turn * v * .03, -1.1, 1.1); // 往彎內多看一點
+      this.b.set(p[0] + dx * 4 + dz * side, this.y + (far ? .35 : .5) + sl * 4 - Math.sin(e) * 1.5, p[2] + dz * 4 - dx * side); cam.up.set(0, 1, 0); cam.position.copy(this.a); cam.lookAt(this.b); cam.rotateZ(clamp(g.x * .011, -.02, .02)); fov = (far ? 48 : 52) + fast * (S.road ? 22 : 16); amp = .8;
+    } else if (m === 1 || m === 2) {
+      var ck = m === 2, md = S.model, dz0 = car.a - MODEL_FZ, hx = car.s.hcg, pos, U = car.toWorld([0, 1, 0]);
+      if (back) { pos = [0, md.eye.y + .12 - hx, -car.b - .95]; ck = false; } else if (ck) pos = [S.cockX + clamp(-g.x * .035, -.07, .07), md.eye.y - hx - clamp(g.y * .02, -.035, .035), md.eye.z + dz0 - clamp(g.z * .045, -.08, .07)]; else pos = [0, this.hood(md) + .12, Math.max(.85, md.eye.z + .5)];
+      if (ck && Math.abs(L.x) > .5) pos[0] -= Math.sign(L.x) * -.05; var q = car.toWorld(pos);
+      // 視線：看向前方彎道，加上一點方向盤角度
+      var ax = 0; if (v > 6 && !back) { var o = {}; T.locate(p[0], p[2], o); var k = (o.i + Math.round((10 + v * .85) / T.ds)) % T.n, ln = T.line ? T.line[k] : 0, wx = T.x[k] + T.lx[k] * ln - p[0], wz = T.z[k] + T.lz[k] * ln - p[2]; ax = ang(Math.atan2(wx, wz) - Math.atan2(F[0], F[2])); if (Math.abs(ax) > .9) ax = 0; } this.apex = damp(fr ? 0 : this.apex, clamp(ax * .38, -.2, .2) + car.rack * .1, 3.5, dt);
+      var yw = this.apex + clamp(L.x, ck ? -2.1 : -1.7, ck ? 2.1 : 1.7) + (back ? Math.PI : 0), pt = clamp((ck ? -.13 : -.06) - L.y * .8 - g.z * (ck ? .012 : .008), -.75, .5), l = car.toWorld([Math.sin(yw) * Math.cos(pt), Math.sin(pt), Math.cos(yw) * Math.cos(pt)]);
+      cam.position.set(p[0] + q[0], p[1] + q[1], p[2] + q[2]); this.b.set(l[0], l[1], l[2]); if (fr) this.u.copy(this.b); this.u.lerp(this.b, 1 - Math.exp(-(ck ? 26 : 18) * dt)); // 高頻顛簸濾掉，慢動作的俯仰保留
+      this.b.copy(cam.position).add(this.u); cam.up.set(U[0] * .65, U[1] * .65 + .35, U[2] * .65).normalize(); cam.lookAt(this.b); fov = ck ? (tall ? 76 : 66) + fast * 5 : 60 + fast * (S.road ? 16 : 12); amp = ck ? .45 : .7;
+    } else if (m === 5) {
+      // 轉播：攝影機設在前方賽道的彎外側，車子經過後換下一台，用長鏡頭跟拍
+      var c = this.tv, d = c ? Math.hypot(p[0] - c.p.x, p[2] - c.p.z) : 0; o = {}; T.locate(p[0], p[2], o); if (c) { c.t += dt; var ps = o.i - c.i; if (ps < -T.n / 2) ps += T.n; if (ps > T.n / 2) ps -= T.n; if (c.was !== undefined && d > c.was) c.out = (c.out || 0) + dt; else c.out = 0; c.was = d; }
+      if (!c || ps * T.ds > 42 || d > 190 || c.out > 2.2 && d > 25 || c.t > 14 && d > 18) { var i = (o.i + Math.round((38 + Math.max(v, 0) * 1.25) / T.ds)) % T.n, j = (i + Math.round(30 / T.ds)) % T.n, h0 = ang(T.hd[j] - T.hd[(i - Math.round(30 / T.ds) + T.n) % T.n]), sd = Math.abs(h0) > .08 ? -Math.sign(h0) : this.tvS = -(this.tvS || 1), D = {}, x, z; T.locate(T.x[i] + T.lx[i] * sd * 3, T.z[i] + T.lz[i] * sd * 3, D); var w = T.wallO(D) - 1; x = T.x[i] + T.lx[i] * sd * w; z = T.z[i] + T.lz[i] * sd * w; c = this.tv = { i: i, t: 0, p: new THREE.Vector3(x, T.height(x, z, {}) + 1.5 + Math.random() * 1.9, z) }; d = Math.hypot(p[0] - x, p[2] - z); this.u.set(p[0], p[1], p[2]); cam.fov = 0; }
+      this.u.lerp(this.b.set(p[0] + car.v[0] * .09, p[1] + .25, p[2] + car.v[2] * .09), 1 - Math.exp(-14 * dt)); cam.position.copy(c.p); cam.up.set(0, 1, 0); cam.lookAt(this.u); cam.rotateY(L.x * .5); cam.rotateX(-L.y * .3); fov = clamp(2 * Math.atan((tall ? 6.5 : 3.6) * this.zoom / Math.max(d, 4)) * 57.3, tall ? 14 : 8, 62); amp = .12; if (!cam.fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    } else {
+      this.orb += dt * (L.hold || L.wait > 0 ? 0 : .3); a = this.orb + L.x; e = clamp(.16 + L.y, .02, 1.1); r = (tall ? 8.4 : 6.1) * this.zoom; if (fr) this.y = p[1]; this.y = damp(this.y, p[1], 10, dt); this.y = clamp(this.y, p[1] - .3, p[1] + .3); this.a.set(p[0] - Math.sin(a) * Math.cos(e) * r, this.y + .35 + Math.sin(e) * r, p[2] - Math.cos(a) * Math.cos(e) * r); this.keep(T, this.a); cam.position.copy(this.a); cam.up.set(0, 1, 0); cam.lookAt(this.b.set(p[0], this.y + .3, p[2])); fov = 46; amp = .3;
+    }
+    // 晃動：連續波形疊加；草地與沙地更明顯
+    var ro = 0; car.wheels.forEach(function (w) { if (w.surf >= 2) ro += .25; else if (w.surf === 1) ro += .12; }); var A = S.amt * amp * (S.shake * .011 + Math.max(0, v - 25) * .000022 + ro * Math.min(Math.abs(v) / 25, 1) * .0035), t = this.t; if (A > 0) { cam.rotateX(A * (Math.sin(t * 47) * .6 + Math.sin(t * 71 + 1.3) * .4)); cam.rotateY(A * .7 * (Math.sin(t * 39 + 2) * .6 + Math.sin(t * 83) * .4)); cam.rotateZ(A * .5 * Math.sin(t * 31 + .7)); }
+    this.fresh = false; return clamp(fov + (m === 5 ? 0 : S.fov), 8, 100);
+  };
+  // 不穿牆、不入地
+  P.keep = function (T, q) { var o = {}; T.locate(q.x, q.z, o); var ov = Math.abs(o.d) - (T.wallO(o) - .6); if (ov > 0 && ov < 9) { var s = Math.sign(o.d) * ov; q.x -= o.lx * s; q.z -= o.lz * s; q.y += ov * .35; } var y = T.height(q.x, q.z, {}) + .45; if (q.y < y) q.y = y; };
+})();

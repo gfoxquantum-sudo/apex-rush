@@ -1,0 +1,578 @@
+/* 車輛動力學引擎（純計算，不碰畫面）。單位全部是 SI：公尺、公斤、秒、N、弧度。
+   車身座標：+X 左、+Y 上、+Z 前（右手系）。固定步長 1 ms。 */
+var G = 9.81, RHO_AIR = 1.225, DT = 0.001;
+var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+var lerp = function (a, b, t) { return a + (b - a) * t; };
+function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+function table(t, x) { // 線性內插查表 [[x,y],...]
+  if (x <= t[0][0]) return t[0][1];
+  for (var i = 1; i < t.length; i++) if (x < t[i][0])
+    return lerp(t[i - 1][1], t[i][1], (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]));
+  return t[t.length - 1][1];
+}
+
+/* 虛構車輛，新車的馬力、扭力、車重參考真實跑車的公開數據。
+   tank=油箱公升數、eat=引擎耗油倍率、rub=吃胎倍率、ev=電動車（tank 以等效公升計，1 L 約 2.94 kWh 機械能）、
+   perf=[0-100 秒, 極速 km/h]（實測值）、price=車價。
+   k=輪端彈簧剛性 N/m，cb/cr=壓縮/回彈阻尼，arb=防傾桿，rc=側傾中心高度，
+   split=前軸扭力比例，lsd=[預載 Nm, 鎖定比]，I=[俯仰,橫擺,側傾] 慣量 */
+var CARS = {
+  fr: {
+    perf: [5.7, 279], tank: 62, eat: 1, rub: 1, price: 0, tr: 'Balanced tank, fuel use and tyre wear. The easiest to learn',
+    name: 'Gale S30', kind: 'Front engine, RWD', eng: 'front', look: 'Long-nose classic GT', body: { nose: 0, tail: 0, roof: 0.04 }, mass: 1450, mu: 40, I: [2150, 2350, 520], wb: 2.575, front: 0.52, hcg: 0.46,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [36000, 40000], cb: [2300, 2400], cr: [4000, 4200], arb: [17000, 7000], rc: [0.05, 0.09],
+    CdA: 0.66, ClA: [0.06, 0.14], grip: 1.14, maxSteer: 0.62,
+    torque: [[0, 120], [1000, 230], [1800, 400], [4800, 410], [6000, 370], [7000, 310], [7600, 230]], idle: 850, red: 7200, Ie: 0.17, turbo: 0.35, clutch: 720,
+    gears: [3.63, 2.19, 1.54, 1.18, 0.95, 0.78], rev: 3.4, final: 3.35, split: 0, lsd: [60, 0.35], center: 0, eff: 0.9,
+    brake: [2700, 1300]
+  },
+  ff: {
+    perf: [6.3, 272], tank: 50, eat: 0.8, rub: 0.92, price: 0, tr: 'Small tank but thrifty. Front tyres wear faster than the rears',
+    name: 'Swift R20', kind: 'Front engine, FWD', eng: 'front', look: 'Tall hot hatch', body: { nose: -0.1, tail: 0, roof: 0.25 }, mass: 1360, mu: 38, I: [1950, 2150, 480], wb: 2.575, front: 0.62, hcg: 0.48,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.15, k: [37000, 34000], cb: [2400, 2000], cr: [4100, 3600], arb: [9000, 24000], rc: [0.05, 0.1],
+    CdA: 0.7, ClA: [0.03, 0.1], grip: 1.12, maxSteer: 0.62,
+    torque: [[0, 100], [1000, 180], [2300, 390], [4500, 400], [6200, 350], [6900, 290], [7300, 200]], idle: 850, red: 7000, Ie: 0.15, turbo: 0.5, clutch: 640,
+    gears: [3.62, 2.12, 1.53, 1.13, 0.91, 0.74], rev: 3.5, final: 3.84, split: 1, lsd: [50, 0.3], center: 0, eff: 0.91,
+    brake: [2600, 950]
+  },
+  awd: {
+    perf: [3.6, 318], tank: 73, eat: 1.22, rub: 1.05, price: 125000, tr: 'High-revving, naturally aspirated. Big tank, big thirst',
+    name: 'Falcon V10', kind: 'Mid engine, AWD', eng: 'mid', look: 'Low, wide supercar', body: { nose: 0.08, tail: 0.1, roof: -0.05 }, mass: 1520, mu: 42, I: [1900, 2150, 540], wb: 2.575, front: 0.43, hcg: 0.43,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [48000, 62000], cb: [2900, 3400], cr: [4700, 5400], arb: [26000, 17000], rc: [0.04, 0.07],
+    CdA: 0.72, ClA: [0.35, 0.6], grip: 1.28, maxSteer: 0.58,
+    torque: [[0, 150], [1000, 330], [3000, 450], [5000, 520], [6500, 560], [8000, 510], [8800, 400]], idle: 950, red: 8500, Ie: 0.14, turbo: 0, clutch: 900,
+    gears: [3.13, 2.19, 1.63, 1.29, 1.03, 0.84], rev: 3.2, final: 4.15, split: 0.35, lsd: [70, 0.35], center: 250, eff: 0.88,
+    brake: [3300, 2000]
+  },
+  muscle: {
+    perf: [6.1, 294], tank: 70, eat: 1.3, rub: 1.22, price: 32000, tr: 'Huge torque. Eats rear tyres and fuel',
+    name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'Square-cut muscle car', body: { nose: 0.06, tail: 0.04, roof: 0.14 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [38000, 40000], cb: [2500, 2600], cr: [4300, 4400], arb: [19000, 8000], rc: [0.05, 0.1],
+    CdA: 0.78, ClA: [0.05, 0.12], grip: 1.15, maxSteer: 0.62,
+    torque: [[0, 200], [1000, 430], [2500, 560], [4200, 610], [5500, 560], [6500, 460], [7000, 340]], idle: 750, red: 6600, Ie: 0.24, turbo: 0, clutch: 980,
+    gears: [3.2, 2.05, 1.5, 1.18, 0.95, 0.75], rev: 3.2, final: 3.15, split: 0, lsd: [80, 0.4], center: 0, eff: 0.9,
+    brake: [3000, 1450]
+  },
+  rally: {
+    perf: [5.0, 268], tank: 55, eat: 0.95, rub: 0.86, price: 28000, tr: 'Tyres last, and grass or gravel barely slow it',
+    name: 'Fox R4', kind: 'Front engine, AWD', eng: 'front', look: 'Rally hatch for any surface', body: { nose: -0.08, tail: 0, roof: 0.3 }, mass: 1290, mu: 38, I: [1850, 2050, 480], wb: 2.575, front: 0.57, hcg: 0.52, dirt: 1.28,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [33000, 33000], cb: [2500, 2400], cr: [4200, 4100], arb: [10000, 15000], rc: [0.05, 0.1],
+    CdA: 0.76, ClA: [0.1, 0.26], grip: 1.14, maxSteer: 0.66,
+    torque: [[0, 120], [1000, 200], [2400, 440], [4500, 460], [6000, 390], [7000, 300], [7500, 200]], idle: 900, red: 7000, Ie: 0.14, turbo: 0.55, clutch: 760,
+    gears: [3.5, 2.2, 1.6, 1.22, 0.98, 0.8], rev: 3.4, final: 3.9, split: 0.45, lsd: [90, 0.4], center: 350, eff: 0.87,
+    brake: [2600, 1250]
+  },
+  gt: {
+    perf: [4.9, 305], tank: 74, eat: 1.1, rub: 1, price: 88000, tr: 'AWD and a big tank: fast with long range',
+    name: 'Wolf GT4', kind: 'Front engine, AWD', eng: 'front', look: 'Wide-body coupe with a giant wing', body: { nose: 0.04, tail: 0.05, roof: 0.16 }, mass: 1610, mu: 43, I: [2300, 2500, 580], wb: 2.575, front: 0.54, hcg: 0.46,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.4, k: [50000, 52000], cb: [3000, 3000], cr: [4900, 5000], arb: [20000, 19000], rc: [0.04, 0.08],
+    CdA: 0.76, ClA: [0.3, 0.55], grip: 1.24, maxSteer: 0.6,
+    torque: [[0, 150], [1000, 260], [2600, 540], [5200, 600], [6400, 540], [7200, 430], [7700, 300]], idle: 900, red: 7300, Ie: 0.16, turbo: 0.5, clutch: 960,
+    gears: [3.36, 2.1, 1.49, 1.16, 0.95, 0.79], rev: 3.3, final: 3.7, split: 0.35, lsd: [80, 0.4], center: 300, eff: 0.88,
+    brake: [3300, 1800]
+  },
+  suv: {
+    perf: [4.6, 289], tank: 88, eat: 1.35, rub: 1.2, price: 65000, tr: 'Largest tank, but heavy and thirsty',
+    name: 'Mastiff X8', kind: 'Front engine, AWD', eng: 'front', look: 'High-riding performance SUV', body: { nose: 0, tail: 0.02, roof: 0.52 }, mass: 2050, mu: 48, I: [3300, 3500, 900], wb: 2.575, front: 0.54, hcg: 0.6, dirt: 1.16,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [54000, 56000], cb: [3700, 3700], cr: [5400, 5400], arb: [36000, 34000], rc: [0.08, 0.12],
+    CdA: 0.98, ClA: [0.02, 0.06], grip: 1.165, maxSteer: 0.6,
+    torque: [[0, 220], [1000, 380], [2000, 760], [4500, 780], [5800, 680], [6600, 520], [7000, 380]], idle: 750, red: 6700, Ie: 0.22, turbo: 0.45, clutch: 1200,
+    gears: [3.4, 2.2, 1.6, 1.25, 1.0, 0.8], rev: 3.3, final: 3.55, split: 0.42, lsd: [90, 0.35], center: 350, eff: 0.87,
+    brake: [4000, 2300]
+  },
+  proto: {
+    perf: [3.9, 298], tank: 75, eat: 0.95, rub: 0.82, price: 320000, tr: 'Built for endurance: gentle on tyres, long range',
+    name: 'Owl P1', kind: 'Mid engine, RWD', eng: 'mid', look: 'Endurance prototype with huge downforce', body: { nose: 0.14, tail: 0.2, roof: -0.08 }, mass: 1080, mu: 34, I: [1500, 1700, 360], wb: 2.575, front: 0.46, hcg: 0.36,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [82000, 88000], cb: [4200, 4300], cr: [5600, 5700], arb: [22000, 14000], rc: [0.03, 0.05],
+    CdA: 0.86, ClA: [1.05, 1.4], grip: 1.36, maxSteer: 0.52,
+    torque: [[0, 150], [1000, 280], [3000, 430], [5000, 500], [6500, 520], [7800, 480], [8500, 380]], idle: 1100, red: 8200, Ie: 0.1, turbo: 0.2, clutch: 820,
+    gears: [2.95, 2.15, 1.66, 1.35, 1.12, 0.94], rev: 3.1, final: 3.8, split: 0, lsd: [110, 0.5], center: 0, eff: 0.91,
+    brake: [2900, 2000]
+  },
+  lite: {
+    perf: [6.4, 233], tank: 45, eat: 0.72, rub: 0.72, price: 12000, tr: 'Lightest petrol car. Fuel and tyres last for ages', ref: 'Light Japanese roadster',
+    name: 'Sparrow M5', kind: 'Front engine, RWD', eng: 'front', look: 'Small sports car, barely over a tonne', body: { nose: -0.12, tail: -0.02, roof: 0.02 }, mass: 1080, mu: 32, I: [1480, 1640, 370], wb: 2.575, front: 0.51, hcg: 0.43,
+    track: [0.898, 0.903], R0: 0.356, Iw: 0.95, k: [27000, 26000], cb: [1800, 1750], cr: [3100, 3000], arb: [10500, 4200], rc: [0.05, 0.09],
+    CdA: 0.62, ClA: [0.03, 0.08], grip: 1.12, maxSteer: 0.64,
+    torque: [[0, 80], [1000, 140], [2500, 185], [4000, 205], [6000, 198], [7000, 184], [7700, 140]], idle: 850, red: 7500, Ie: 0.09, turbo: 0, clutch: 360,
+    gears: [3.95, 2.42, 1.72, 1.31, 1.05, 0.86], rev: 3.7, final: 3.95, split: 0, lsd: [45, 0.35], center: 0, eff: 0.92,
+    brake: [1980, 960]
+  },
+  t86: {
+    perf: [7.0, 224], tank: 50, eat: 0.75, rub: 0.85, price: 15000, tr: 'Light, thrifty and tail-happy. Great for drifting', ref: 'Eighties Japanese hatchback',
+    name: 'Kite T86', kind: 'Front engine, RWD', eng: 'front', look: 'Boxy eighties hatchback', body: { nose: -0.08, tail: 0, roof: 0.18 }, mass: 960, mu: 30, I: [1380, 1520, 340], wb: 2.575, front: 0.53, hcg: 0.46,
+    track: [0.898, 0.903], R0: 0.356, Iw: 0.9, k: [25000, 24000], cb: [1700, 1600], cr: [2900, 2800], arb: [9500, 4800], rc: [0.05, 0.12],
+    CdA: 0.67, ClA: [0.02, 0.05], grip: 1.09, maxSteer: 0.68,
+    torque: [[0, 60], [1000, 100], [3000, 142], [5200, 160], [7000, 157], [7800, 146], [8300, 105]], idle: 950, red: 8000, Ie: 0.075, turbo: 0, clutch: 300,
+    gears: [3.59, 2.22, 1.58, 1.2, 0.96], rev: 3.5, final: 4.75, split: 0, lsd: [80, 0.5], center: 0, eff: 0.91,
+    brake: [1760, 860]
+  },
+  r9: {
+    perf: [3.9, 291], tank: 64, eat: 1.02, rub: 0.9, price: 150000, tr: '9,000 rpm flat-six. Weight on the rear, superb corner exits', ref: 'Rear-engine track special',
+    name: 'Cicada R9', kind: 'Rear engine, RWD', eng: 'rear', look: 'Round lights, wide hips, built for the track', body: { nose: 0, tail: 0.02, roof: 0.1 }, mass: 1450, mu: 38, I: [1950, 2150, 500], wb: 2.575, front: 0.41, hcg: 0.42,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [48000, 68000], cb: [2800, 3500], cr: [4600, 5600], arb: [24000, 9000], rc: [0.04, 0.06],
+    CdA: 0.84, ClA: [0.7, 1.4], grip: 1.3, maxSteer: 0.6,
+    torque: [[0, 150], [1000, 280], [3000, 380], [5000, 430], [6300, 465], [8000, 452], [8500, 438], [9200, 330]], idle: 950, red: 9000, Ie: 0.11, turbo: 0, clutch: 820,
+    gears: [3.2, 2.24, 1.7, 1.36, 1.12, 0.94], rev: 3.2, final: 4.25, split: 0, lsd: [80, 0.42], center: 0, eff: 0.92,
+    brake: [3000, 2150]
+  },
+  f2: {
+    perf: [4.3, 334], tank: 65, eat: 0.88, rub: 1.08, price: 210000, tr: 'Thrifty hybrid. All 800 hp goes to the rear wheels', ref: 'Mid-engine V6 hybrid supercar',
+    name: 'Eagle F2', kind: 'Mid engine, RWD', eng: 'mid', look: 'Curvy hybrid supercar', body: { nose: 0.02, tail: 0.02, roof: 0 }, mass: 1500, mu: 40, I: [1850, 2100, 520], wb: 2.575, front: 0.42, hcg: 0.42,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.35, k: [47000, 62000], cb: [2850, 3400], cr: [4700, 5400], arb: [24000, 11000], rc: [0.04, 0.06],
+    CdA: 0.7, ClA: [0.4, 0.75], grip: 1.3, maxSteer: 0.58,
+    torque: [[0, 350], [1000, 480], [3000, 700], [6000, 740], [7500, 740], [8000, 725], [8700, 520]], idle: 950, red: 8500, Ie: 0.12, turbo: 0.12, clutch: 1200,
+    gears: [2.95, 2.14, 1.67, 1.36, 1.13, 0.95, 0.81], rev: 3.1, final: 4.05, split: 0, lsd: [90, 0.42], center: 0, eff: 0.91,
+    brake: [3250, 2100]
+  },
+  v12: {
+    perf: [3.3, 354], tank: 78, eat: 1.4, rub: 1.15, price: 280000, tr: '1,000 hp V12. Big tank that still empties fast', ref: 'V12 hybrid flagship',
+    name: 'Shark V12', kind: 'Mid engine, AWD', eng: 'mid', look: 'Sharp wedge with a 1,000 hp V12', body: { nose: 0.12, tail: 0.12, roof: -0.03 }, mass: 1780, mu: 44, I: [2250, 2550, 620], wb: 2.575, front: 0.44, hcg: 0.43,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.5, k: [56000, 70000], cb: [3300, 3900], cr: [5400, 6200], arb: [28000, 17000], rc: [0.04, 0.07],
+    CdA: 0.76, ClA: [0.42, 0.72], grip: 1.31, maxSteer: 0.58,
+    torque: [[0, 480], [1000, 600], [3000, 800], [5500, 890], [7000, 900], [8500, 840], [9300, 755], [9800, 560]], idle: 1000, red: 9500, Ie: 0.17, turbo: 0, clutch: 1600,
+    gears: [2.9, 2.1, 1.64, 1.33, 1.1, 0.93, 0.8], rev: 3.1, final: 4.35, split: 0.36, lsd: [90, 0.38], center: 320, eff: 0.88,
+    brake: [3900, 2500]
+  },
+  ev: {
+    perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 110000, ev: 1, tr: 'Shortest range, but braking recharges it. Instant torque', ref: 'Four-door electric performance car',
+    name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric coupe', body: { nose: 0, tail: 0.06, roof: 0.14 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [62000, 65000], cb: [3900, 4000], cr: [6000, 6100], arb: [27000, 24000], rc: [0.05, 0.08],
+    CdA: 0.62, ClA: [0.05, 0.14], grip: 1.21, maxSteer: 0.6,
+    torque: [[0, 650], [8000, 650], [10000, 535], [12000, 445], [14000, 380], [16000, 325], [16600, 200]], idle: 60, red: 16000, Ie: 0.045, turbo: 0, clutch: 1100,
+    gears: [1.95, 1], rev: 1.9, final: 8.1, split: 0.42, lsd: [60, 0.3], center: 200, eff: 0.94,
+    brake: [4300, 2700]
+  }
+};
+/* 輪胎配方：grip 抓地倍率、wear 磨耗倍率、water 對水滑的抵抗、cold 低溫/濕滑路面加成 */
+var TYRES = {
+  soft: { name: 'Soft', note: 'Most grip, wears fast', color: '#e0281f', grip: 1.05, wear: 1.75, water: 0, slick: 1 },
+  med: { name: 'Medium', note: 'Balanced grip and life', color: '#ffc93c', grip: 1, wear: 1, water: 0, slick: 1 },
+  hard: { name: 'Hard', note: 'Long life, less grip', color: '#f1f0eb', grip: 0.965, wear: 0.58, water: 0, slick: 0.98 },
+  wet: { name: 'Wet', note: 'For rain and snow', color: '#2f8fe0', grip: 0.89, wear: 1.2, water: 0.7, slick: 1.2 }
+};
+/* 消耗倍率：1 = 真實速率。短程賽事照真實速率用不到維修站，倍率由 pit.js 依賽程長度換算 */
+var USE = { off: { wear: 0, fuel: 0 }, real: { wear: 1, fuel: 1 } }, KWH = 2.94;
+function fuelTxt(s, l) { return s.ev ? Math.round(l * KWH) + ' kWh' : Math.round(l) + ' L'; }
+
+var WEATHER = { // mu 倍率、滑移峰值倍率、水膜 mm、氣溫、路溫
+  dry: { mu: 1, peak: 1, water: 0, air: 24, road: 36 },
+  wet: { mu: 0.74, peak: 1.05, water: 1.5, air: 16, road: 18 },
+  snow: { mu: 0.32, peak: 1.8, water: 0, air: -3, road: -4 }
+};
+
+/* Magic Formula（已正規化：x=1 為峰值） */
+var MF_C = 1.5, MF_B = Math.tan(Math.PI / 2 / MF_C);
+function magic(x) { return Math.sin(MF_C * Math.atan(MF_B * x)); }
+
+var WEAR = 4.2e-8; function abs1(x) { x = Math.sin(x * 12.9898) * 43758.5453; return x - Math.floor(x); }
+function Car(spec, world, weather) {
+  this.s = spec; this.world = world; this.w = WEATHER[weather || 'dry'];
+  this.assist = { abs: true, tc: true, esc: true, auto: true };
+  this.in = { throttle: 0, brake: 0, steer: 0, hand: 0 };
+  this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.o = [0, 0, 0]; // o = 車身座標角速度
+  var a = spec.wb * (1 - spec.front), b = spec.wb * spec.front;
+  this.a = a; this.b = b; this.kt = 240000; this.ct = 350;
+  this.wheels = [];
+  for (var i = 0; i < 4; i++) {
+    var f = i < 2, side = i % 2 ? -1 : 1, ax = f ? 0 : 1;
+    var load = spec.mass * G * (f ? spec.front : 1 - spec.front) / 2;
+    this.wheels.push({
+      front: f, side: side, ax: ax, x: side * spec.track[ax], z: f ? a : -b, F0: load - spec.mu * G, stat: load,
+      y: -(spec.hcg - (spec.R0 - load / this.kt)), q: 0, qd: 0, O: 0, rot: 0, wear: 0, k: 0, al: 0, Fx: 0, Fy: 0, Fz: load, Fs: load, steer: 0,
+      T: this.w.air + 28, Tb: 80, abs: 1, tcut: 1, esc: 0, rho: 0, slip: 0, surf: 0, cp: [0, 0, 0], n: [0, 1, 0], fd: [0, 0, 1], ld: [1, 0, 0], g: {}, mu: 1
+    });
+  }
+  this.sprung = spec.mass - 4 * spec.mu;
+  this.fuel = Math.min(45, spec.tank || 45); this.use = USE.off; this.tyre = 'med'; this.kers = 0; this.kersP = 0; // 油量（公升）、消耗設定、輪胎配方、起跑蓄能（焦耳）
+  this.we = spec.idle * Math.PI / 30; this.gear = 1; this.shiftT = 0; this.nextGear = 1; this.cut = 0; this.boost = 0; this.clutchT = 0;
+  this.rack = 0; this.acc = [0, 0, 0]; this.impact = 0; this.time = 0; this.tcOn = this.escOn = this.absOn = false; this.shiftLock = 0;
+  this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  this.dmgMode = 'full'; this.box = []; this.hits = []; this.initBox(); this.repair();
+}
+var P = Car.prototype;
+
+/* 潰縮點：車殼外圍的結構點。每點的抗力 F = A + B·c（CRASH3 事故鑑定模型），c 是永久變形深度。
+   撞擊力超過抗力時，點就往內退，動能被板金吃掉；所以變形大小完全由撞擊能量決定。 */
+var CRUSH = { front: [11000, 105000, 0.72], rear: [10000, 95000, 0.5], side: [8000, 170000, 0.34], roof: [14000, 260000, 0.26], floor: [1e9, 0, 0] };
+P.initBox = function () {
+  var a = this.a, b = this.b, h = this.s.hcg0 || this.s.hcg, B = this.box, bd = this.s.body || { nose: 0, tail: 0, roof: 0 }, an = a + bd.nose, bt = b + bd.tail, add = function (k, x, y, z) { B.push({ k: k, r0: [x, y - h, z], r: [x, y - h, z], c: [0, 0, 0], d: 0, t: -9 }); };
+  [-0.92, -0.47, 0, 0.47, 0.92].forEach(function (x) { var e = Math.abs(x) > 0.9 ? 0.2 : 0; add('front', x, 0.32, an + 0.82 - e); add('front', x, 0.6, an + 0.82 - e); add('rear', x, 0.34, -bt - 0.55 + e * 0.6); add('rear', x, 0.68, -bt - 0.55 + e * 0.6); });
+  [1.01, -1.01].forEach(function (x) { [a + 0.36, a - 0.36, 0.42, -0.12, -b + 0.4, -b - 0.3].forEach(function (z) { add('side', x, 0.3, z); add('side', x * 0.985, 0.66, z); }); });
+  [0.52, -0.52].forEach(function (x) { add('roof', x, 1.03 + bd.roof, 0.35); add('roof', x, 1.03 + bd.roof, -0.45); add('roof', x * 0.9, 0.98 + bd.roof, -1.0); add('floor', x * 1.5, 0.1, a + 0.06); add('floor', x * 1.5, 0.1, -b - 0.02); });
+};
+/* 維修站逐區修復：u 從 0 到 1。受損的區域一區接一區，每區敲四下，板金一下一下彈回原狀；
+   每次都重新 assess()，所以車損、機件、空力會跟著板金一起恢復，不是最後才一次歸零。 */
+P.mend = function (u) {
+  var H = this.hurt, self = this; if (!H) {
+    var m = {}; this.box.forEach(function (p) { var k = self.zone(p); if (p.d > .035 && (!m[k] || p.d > m[k].d)) m[k] = { d: p.d, p: p }; });
+    H = this.hurt = { c: this.box.map(function (p) { return p.c.slice(); }), d: this.box.map(function (p) { return p.d; }), Z: ['front', 'left', 'right', 'roof', 'rear'].filter(function (k) { return m[k]; }), m: m, w: this.wheels.map(function (w) { return w.bend; }), dm: Object.assign({}, this.dmg), tot: this.damage, prog: {}, knock: 0 };
+  }
+  var n = H.Z.length, flat = this.wheels.map(function (w) { return w.flat; }), f = {}, hit = 0; H.now = H.Z[n - 1] || 'front';
+  for (var j = n - 1; j >= 0; j--) { var t = clamp((u * (n + .35) - j) / 1.35, 0, 1), s = Math.min(3, Math.floor(t * 4)), q = clamp((t * 4 - s) / .3, 0, 1); H.prog[H.Z[j]] = t; f[H.Z[j]] = t >= 1 ? 1 : (s + q * q * (3 - 2 * q)) / 4; hit += Math.ceil(t * 4); if (t < 1) H.now = H.Z[j]; }
+  this.knocked = hit > H.knock; H.knock = hit;
+  this.box.forEach(function (p, i) { var k = 1 - (f[self.zone(p)] === undefined ? u : f[self.zone(p)]); p.d = H.d[i] * k; for (var a = 0; a < 3; a++) { p.c[a] = H.c[i][a] * k; p.r[a] = p.r0[a] + p.c[a]; } });
+  this.assess(); this.wheels.forEach(function (w, i) { w.flat = flat[i]; if (w.bend > H.w[i]) w.bend = H.w[i]; });
+};
+P.zone = function (p) { return p.k === 'side' ? (p.r0[0] > 0 ? 'left' : 'right') : p.k === 'floor' ? 'front' : p.k; };
+P.repair = function () {
+  this.hurt = null;
+  this.box.forEach(function (p) { p.r = p.r0.slice(); p.c = [0, 0, 0]; p.d = 0; });
+  this.dmg = { front: 0, rear: 0, left: 0, right: 0, roof: 0, engine: 0, cooling: 0, aero: 0, gear: 0, leak: 0, total: 0 }; this.damage = 0; this.Tw = 90; this.dirty = true; this.peakG = 0;
+  this.wheels.forEach(function (w) { w.toe = 0; w.camber = 0; w.flat = 0; w.bend = 0; w.line = 0; w.patch = undefined; });
+};
+/* 路邊急修：換掉爆胎的那幾輪，把撞歪的懸吊扳回還能開的程度 */
+P.patch = function (which) { this.wheels.forEach(function (w, i) { if (!which[i] && !w.flat) return; if (w.bend > 0.5) { w.patch = w.bend; var k = 0.5 / w.bend; w.toe *= k; w.camber *= k; w.bend = 0.5; } w.flat = 0; w.wear = 0; w.T = 60; }); this.dirty = true; };
+/* 由板金變形推算機件損傷 */
+P.assess = function () {
+  var D = this.dmg, sum = 0, W = this.wheels, max = { front: 0, rear: 0, left: 0, right: 0, roof: 0 }, core = 0, self = this; this.dirty = true;
+  this.box.forEach(function (p) {
+    if (p.k === 'floor') return; var c = Math.max(0, p.d - 0.03); sum += c; var k = p.k === 'side' ? (p.r0[0] > 0 ? 'left' : 'right') : p.k; max[k] = Math.max(max[k], c);
+    if (p.k === 'front' && Math.abs(p.r0[0]) < 0.6) core = Math.max(core, c);
+  });
+  for (var k in max) D[k] = clamp(max[k] / CRUSH[k === 'left' || k === 'right' ? 'side' : k][2], 0, 1);
+  D.total = this.damage = clamp(sum / 5, 0, 1); if (this.dmgMode !== 'full') return;
+  D.cooling = clamp((core - 0.1) / 0.3, 0, 1); D.engine = this.s.eng !== 'front' ? clamp((max.rear - 0.16) / 0.3, 0, 1) : clamp((core - 0.28) / 0.4, 0, 1); D.gear = clamp((max.rear - 0.2) / 0.3, 0, 1); D.leak = clamp((max.rear - 0.26) / 0.24, 0, 1); /* 車尾壓到油箱（電動車是電池組） */ D.aero = clamp(sum / 3, 0, 1);
+  W.forEach(function (w) {
+    var m = 0, dir = 0; self.box.forEach(function (p) { if (p.k === 'floor' || p.k === 'roof') return; var dx = p.r0[0] - w.x, dz = p.r0[2] - w.z, q = Math.exp(-(dx * dx + dz * dz) / 0.3) * Math.max(0, p.d - 0.07); if (q > m) { m = q; dir = Math.abs(p.c[2]) > Math.abs(p.c[0]) ? 1 : (p.r0[2] > w.z ? -1 : 1); } });
+    w.bend = clamp(m / 0.3, 0, 1); if (w.patch !== undefined) { if (w.bend < w.patch + 0.12) w.bend = Math.min(w.bend, 0.5); else w.patch = undefined; } /* 路邊校正過的懸吊，再被撞才會變差 */ w.toe = w.side * dir * w.bend * 0.11; w.camber = w.bend * 0.16; w.line = clamp((w.bend - 0.35) / 0.5, 0, 0.85); /* 煞車油管受損 */ if (w.bend > 0.62) w.flat = 1;
+  });
+};
+
+P.place = function (x, z, yaw) {
+  var g = {}; this.world.query(x, z, g);
+  var f = [Math.sin(yaw), 0, Math.cos(yaw)], n = [g.nx, g.ny, g.nz];
+  var d = f[0] * n[0] + f[2] * n[2]; f = norm([f[0] - n[0] * d, -n[1] * d, f[2] - n[2] * d]);
+  var l = cross(n, f);
+  this.q = matToQuat([l[0], n[0], f[0], l[1], n[1], f[1], l[2], n[2], f[2]]);
+  var h = this.s.hcg; this.p = [x + n[0] * h, g.h + n[1] * h, z + n[2] * h];
+  this.v = [0, 0, 0]; this.o = [0, 0, 0]; this.rack = 0; this.impact = 0; this.gear = this.nextGear = 1; this.shiftT = 0;
+  this.we = this.s.idle * Math.PI / 30;
+  this.wheels.forEach(function (w) { w.q = w.qd = w.O = w.k = w.al = 0; });
+  this.updateR();
+};
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function matToQuat(m) {
+  var t = m[0] + m[4] + m[8], s;
+  if (t > 0) { s = Math.sqrt(t + 1) * 2; return [(m[7] - m[5]) / s, (m[2] - m[6]) / s, (m[3] - m[1]) / s, s / 4]; }
+  if (m[0] > m[4] && m[0] > m[8]) { s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; return [s / 4, (m[1] + m[3]) / s, (m[2] + m[6]) / s, (m[7] - m[5]) / s]; }
+  if (m[4] > m[8]) { s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; return [(m[1] + m[3]) / s, s / 4, (m[5] + m[7]) / s, (m[2] - m[6]) / s]; }
+  s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; return [(m[2] + m[6]) / s, (m[5] + m[7]) / s, s / 4, (m[3] - m[1]) / s];
+}
+P.updateR = function () {
+  var q = this.q, x = q[0], y = q[1], z = q[2], w = q[3];
+  this.R = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+};
+P.toWorld = function (a) { var R = this.R; return [R[0] * a[0] + R[1] * a[1] + R[2] * a[2], R[3] * a[0] + R[4] * a[1] + R[5] * a[2], R[6] * a[0] + R[7] * a[1] + R[8] * a[2]]; };
+P.toBody = function (a) { var R = this.R; return [R[0] * a[0] + R[3] * a[1] + R[6] * a[2], R[1] * a[0] + R[4] * a[1] + R[7] * a[2], R[2] * a[0] + R[5] * a[1] + R[8] * a[2]]; };
+/* 換上新胎；warm = 保溫毯溫度 */
+P.fit = function (t, warm) { this.tyre = t; var a = this.w.air; this.wheels.forEach(function (w) { w.wear = 0; w.flat = w.bend > 0.62 ? 1 : 0; w.T = warm || a + 28; }); };
+function wornGrip(w) { return 1 - 0.13 * w - 0.22 * smooth(0.72, 1, w); }
+/* 目前輪胎相對於全新中性胎的抓地倍率（給電腦車手與行車線估算速度） */
+P.tyreK = function () { var y = TYRES[this.tyre], m = Math.max(this.wheels[0].wear, this.wheels[1].wear, this.wheels[2].wear, this.wheels[3].wear), wl = this.w; return y.grip * wornGrip(m) * (wl.mu < 1 ? y.slick : 1) * (wl.water && y.water ? 1.08 : 1); };
+P.speed = function () { return this.R[2] * this.v[0] + this.R[5] * this.v[1] + this.R[8] * this.v[2]; };
+P.rpm = function () { return this.we * 30 / Math.PI; };
+P.totalMass = function () { return this.s.ev ? this.s.mass : this.s.mass + (this.fuel - 45) * 0.745; };
+
+P.shift = function (dir) {
+  if (this.shiftT > 0) return;
+  var g = clamp(this.gear + dir, -1, this.s.gears.length);
+  if (g === this.gear || (g === -1 && this.speed() > 2) || (this.gear === -1 && g > 0 && this.speed() < -2)) return;
+  if (dir < 0 && g > 0 && this.gearSpeed(g) > this.s.red * 1.04) return; // 會超轉就拒絕降檔
+  this.nextGear = g; this.shiftT = (this.s.shiftT || 0.16) * (1 + 3 * this.dmg.gear); this.gear = 0; this.shiftLock = 0.55;
+};
+P.ratio = function (g) { return g === 0 ? 0 : (g < 0 ? -this.s.rev : this.s.gears[g - 1]) * this.s.final; };
+P.wheelShare = function (w) { return (w.front ? this.s.split : 1 - this.s.split) / 2; };
+P.shaft = function () { var t = 0; for (var i = 0; i < 4; i++) t += this.wheelShare(this.wheels[i]) * this.wheels[i].O; return t; };
+P.gearSpeed = function (g) { return Math.abs(this.shaft() * this.ratio(g)) * 30 / Math.PI; };
+
+P.autoShift = function (thr) {
+  if (this.shiftT > 0 || this.gear < 1 || this.shiftLock > 0) return;
+  var rpm = this.gearSpeed(this.gear), s = this.s;
+  var slipping = this.wheels.some(function (w) { return this.wheelShare(w) > 0 && w.k > 0.2; }, this);
+  var up = lerp(s.red * 0.42, s.red * 0.965, clamp(thr * 1.15, 0, 1));
+  if (this.in.brake > 0.05) up = s.red * 0.965;
+  if (rpm > up && this.gear < s.gears.length && !slipping) this.shift(1);
+  else if (this.gear > 1) {
+    var down = lerp(s.red * 0.2, s.red * 0.56, clamp(Math.max(thr, this.in.brake * 0.9), 0, 1));
+    if (rpm < down && this.gearSpeed(this.gear - 1) < s.red * 0.86) this.shift(-1);
+  }
+};
+
+P.step = function () {
+  var s = this.s, dt = DT, I = this.in, W = this.wheels, i, w, self = this;
+  this.time += dt; this.updateR();
+  var R = this.R, U = [R[1], R[4], R[7]], F = [R[2], R[5], R[8]], Lf = [R[0], R[3], R[6]];
+  var mass = this.totalMass(), ms = mass - 4 * s.mu, spd = this.speed(), vabs = Math.hypot(this.v[0], this.v[1], this.v[2]);
+
+  // ── 轉向：齒條速度限制 + 阿克曼幾何
+  var target = clamp(I.steer, -1, 1) * s.maxSteer;
+  this.rack += clamp(target - this.rack, -3.2 * dt, 3.2 * dt);
+  var td = Math.tan(this.rack), DM = this.dmg, full;
+
+  // ── 電子輔助
+  var thr = I.throttle, brk = I.brake, drivenSlip = 0;
+  for (i = 0; i < 4; i++) if (this.wheelShare(W[i]) > 0) drivenSlip = Math.max(drivenSlip, W[i].k);
+  this.tcOn = false;
+  if (this.assist.tc && thr > 0) {
+    var lim = 0.085 * this.w.peak, want0 = clamp(1 - (drivenSlip - lim) / (0.07 * this.w.peak), 0.05, 1); this.tc = this.tc === undefined ? 1 : this.tc;
+    this.tc += (want0 - this.tc) * dt / (want0 < this.tc ? 0.02 : 0.08);
+    thr *= this.tc; this.tcOn = this.tc < 0.93;
+  }
+  var yaw = this.o[1], esc = 0; this.escOn = false;
+  if (this.assist.esc && spd > 7) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
+    var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;
+    ref = clamp(ref, -cap, cap); esc = yaw - ref;
+    var beta = Math.atan2(dot(this.v, Lf), spd);
+    if (Math.abs(esc) > 0.12 || Math.abs(beta) > 0.16) { this.escOn = true; thr *= clamp(1 - Math.abs(esc) * 2, 0.15, 1); } else esc = 0;
+  }
+  this.absOn = false;
+
+  var Fb = [0, 0, 0], Tb = [0, 0, 0]; // 車身座標合力、合力矩
+  function force(fb, r) { Fb[0] += fb[0]; Fb[1] += fb[1]; Fb[2] += fb[2]; var t = cross(r, fb); Tb[0] += t[0]; Tb[1] += t[1]; Tb[2] += t[2]; }
+
+  // ── 四輪：垂直動態與輪胎力
+  for (i = 0; i < 4; i++) {
+    w = W[i];
+    w.steer = (w.front ? Math.atan(s.wb * td / (s.wb - w.x * td)) : 0) + w.toe;
+    var hub = [w.x, w.y + w.q, w.z], hw = this.toWorld(hub), P0 = [this.p[0] + hw[0], this.p[1] + hw[1], this.p[2] + hw[2]];
+    var g = w.g; this.world.query(P0[0], P0[2], g, i);
+    var n = w.n; n[0] = g.nx; n[1] = g.ny; n[2] = g.nz;
+    var pen = s.R0 - (P0[1] - g.h) * g.ny, rl = s.R0 - Math.max(pen, 0), kt = w.flat ? 95000 : this.kt;
+    var cp = [P0[0] - n[0] * rl, P0[1] - n[1] * rl, P0[2] - n[2] * rl]; w.cp = cp;
+    var rc = this.toBody([cp[0] - this.p[0], cp[1] - this.p[1], cp[2] - this.p[2]]);
+    var vc = this.toWorld(cross(this.o, rc));
+    vc[0] += this.v[0] + U[0] * w.qd; vc[1] += this.v[1] + U[1] * w.qd; vc[2] += this.v[2] + U[2] * w.qd;
+    var Fz = pen > 0 ? Math.max(0, kt * pen - this.ct * dot(vc, n)) : 0; w.Fz = Fz; w.pen = pen;
+    // 輪胎接地座標
+    var sn = Math.sin(w.steer), cs = Math.cos(w.steer), wf = [F[0] * cs + Lf[0] * sn, F[1] * cs + Lf[1] * sn, F[2] * cs + Lf[2] * sn];
+    var d = dot(wf, n), fd = norm([wf[0] - n[0] * d, wf[1] - n[1] * d, wf[2] - n[2] * d]), ld = cross(n, fd); w.fd = fd; w.ld = ld;
+    var Vx = dot(vc, fd), Vy = dot(vc, ld), Re = s.R0 - Math.max(pen, 0) / 3, Vsx = Vx - w.O * Re; w.Re = Re; w.surf = g.surf;
+    var Fx = 0, Fy = 0;
+    if (Fz > 0) {
+      var wet = this.w, V = Math.hypot(Math.max(Math.abs(Vx), Math.abs(w.O * Re)), Vy);
+      // 抓地係數：路面 × 天氣 × 載重敏感度 × 胎溫 × 水滑
+      var tg = clamp(1 - 0.00004 * (w.T - 85) * (w.T - 85), 0.8, 1), road = g.surf < 2;
+      if (wet.mu < 0.5) tg = 1;
+      var ty = TYRES[this.tyre], mu = s.grip * ty.grip * wornGrip(w.wear) * (wet.mu < 1 ? ty.slick : 1) * (road ? 1 : s.dirt || 1) * g.mu * (road ? wet.mu : Math.min(1, wet.mu * 1.15)) * tg * clamp(1 - 0.09 * (Fz / 3800 - 1), 0.72, 1.12);
+      if (wet.water > 0 && road) mu *= 1 - 0.62 * (1 - ty.water) * smooth(24, 50, Math.abs(Vx)); // NASA 水滑公式臨界約 94 km/h（26 m/s）
+      if (w.flat) mu *= 0.58; w.mu = mu;
+      // 鬆弛長度：胎體像彈簧，滑移要滾過一段距離才建立
+      var ex = Math.exp(-V * dt / 0.25), ey = Math.exp(-V * dt / 0.45);
+      if (V > 1e-6) { var sx = -Vsx / V, sy = -Vy / V; w.k = sx + (w.k - sx) * ex; w.al = sy + (w.al - sy) * ey; }
+      var peak = wet.peak * (g.surf >= 2 ? 1.8 : 1), kp = 0.105 * peak, ap = 0.145 * peak;
+      var kx = w.k / kp, ky = w.al / ap, rho = Math.hypot(kx, ky), rm = 1 + V * 2.5;
+      if (rho > rm) { w.k *= rm / rho; w.al *= rm / rho; kx *= rm / rho; ky *= rm / rho; rho = rm; }
+      w.rho = rho;
+      var D = mu * Fz;
+      if (rho > 1e-9) { // 合成滑移；完全滑動時摩擦力方向回到真正的滑動方向
+        var m = Math.hypot(w.k, w.al), b = smooth(1, 4, rho), dx = lerp(kx / rho, w.k / m, b), dy = lerp(ky / rho, w.al / m, b), dl = Math.hypot(dx, dy) || 1, mag = D * magic(rho);
+        Fx = mag * dx / dl; Fy = mag * dy / dl;
+      }
+      var camber = dot(Lf, n) + w.side * w.camber; Fy += -camber * Fz * 0.35; // 外傾推力
+      var lowc = 5000 * (1 - Math.min(V / 2.5, 1)); Fx -= lowc * Vsx; Fy -= lowc * Vy;
+      var ft = Math.hypot(Fx, Fy); if (ft > D) { Fx *= D / ft; Fy *= D / ft; }
+      // 胎溫：滑動摩擦功 + 滾動遲滯生熱，對空氣與路面散熱
+      var big = s.mass / 1400, slipP = Math.abs(Fx * Vsx) + Math.abs(Fy * Vy); w.slip = Math.hypot(Vsx, Vy);
+      if (this.use.wear) { w.wear += Math.min(slipP, 60000) * WEAR / big * this.use.wear * (s.rub || 1) * ty.wear * (wet.mu < 0.5 ? 0.12 : wet.water ? (ty.water ? 0.6 : 0.8) : ty.water ? 2.2 : 1) * (1 + 1.5 * smooth(105, 140, w.T)) * dt; if (w.wear >= 1) { w.wear = 1; if (!w.flat && abs1(this.time + i * 0.37) < 4e-5) w.flat = 1; } }
+      w.T += (slipP * 0.5 + 0.004 * Fz * Math.abs(Vx) - (8 + 0.8 * vabs) * (w.T - wet.air) - 12 * (w.T - wet.road) - (wet.water ? 25 * (w.T - wet.air) : 0)) / (5600 * big) * dt;
+      w.trail = 0.035 * clamp(1 - rho, -0.15, 1);
+    } else { w.k = w.al = w.rho = w.slip = 0; w.trail = 0; w.T += -(8 + 0.8 * vabs) * (w.T - this.w.air) / 5600 * dt; }
+    w.Fx = Fx; w.Fy = Fy; w.rc = rc; w.crr = g.crr + (w.flat ? 0.09 : 0) + w.bend * 0.03;
+  }
+
+  // ── 引擎
+  var rpm = this.rpm(), idle = s.idle, fr = s.ev ? 3 + 0.0006 * rpm : 16 + 0.0085 * rpm;
+  if (this.shiftT > 0) {
+    this.shiftT -= dt; thr = 0;
+    var want = this.nextGear > 0 ? this.gearSpeed(this.nextGear) : 0; if (want > rpm + 60) thr = 0.75; // 降檔補油
+    if (this.shiftT <= 0) this.gear = this.nextGear;
+  }
+  this.shiftLock -= dt;
+  if (this.assist.auto) this.autoShift(I.throttle);
+  if (rpm > s.red || (this.launch && rpm > s.red * 0.68)) this.cut = 0.05; /* 蓄力時離合器分離，斷油維持在起步轉速 */ this.cut -= dt;
+  var fire = this.fuel > 0;
+  thr = Math.max(thr, clamp((idle + 60 - rpm) / 350, 0, 0.5)); if (this.cut > 0 || !fire) thr = 0;
+  this.boost += (clamp(thr * smooth(1200, 3000, rpm), 0, 1) - this.boost) * dt / 0.35;
+  full = table(s.torque, rpm) * (1 - s.turbo + s.turbo * this.boost) * (1 - 0.6 * DM.engine) * (1 - 0.6 * smooth(118, 140, this.Tw));
+  var Te = thr * (full + fr) - fr; if (rpm < idle * 0.6 && fire) Te = Math.max(Te, 45);
+  // 起跑蓄能：電容把存下的能量經馬達送到曲軸，功率上限 110 kW，用完為止
+  this.kersP = 0; if (this.kers > 0 && this.gear > 0 && I.throttle > 0.5 && rpm > 1200 && !this.tcOn) { var kp = Math.min(110000, this.kers / dt); this.kers -= kp * dt; Te += kp / Math.max(this.we, 150); this.kersP = kp; }
+  this.we = Math.max(0, this.we + Te / s.Ie * dt); this.thr = thr; this.Te = Te;
+  // 冷卻：水箱破了散熱變差，水溫過高時引擎會自動降載
+  var heat = (s.ev ? 0.15 : 0.4) * thr * (full + fr) * this.we + 4000, UA = (190 + 42 * Math.abs(spd)) * (1 - 0.93 * DM.cooling);
+  this.Tw = Math.max(this.Tw + (heat - UA * (this.Tw - this.w.air)) / 65000 * dt, 88);
+  if (DM.leak > 0 && this.use.fuel) this.fuel = Math.max(0, this.fuel - DM.leak * 0.09 * dt); // 漏油，每秒最多 0.09 公升
+  if (thr > 0 && this.use.fuel) this.fuel = Math.max(0, this.fuel - this.use.fuel * (s.eat || 1) * thr * (full + fr) * this.we / (0.33 * 43e6) * dt / 0.745);
+
+  // ── 傳動：離合器 / 差速器用衝量求解，扣住就一起轉，超過容量就打滑
+  var O0 = [W[0].O, W[1].O, W[2].O, W[3].O], Gr = this.ratio(this.gear), inv = 1 / s.Ie, sh, imp;
+  for (i = 0; i < 4; i++) { w = W[i]; w.O -= w.Fx * w.Re / s.Iw * dt; sh = this.wheelShare(w); inv += Gr * Gr * sh * sh / s.Iw; }
+  this.clutchT = 0;
+  if (Gr) {
+    var wg = Gr * this.shaft(), grab = this.launch ? 0 : wg > (idle + 250) * Math.PI / 30 ? 1 : smooth(idle + 60, idle + 1500 + 1100 * I.throttle, rpm);
+    imp = clamp((this.we - wg) / inv, -s.clutch * grab * dt, s.clutch * grab * dt);
+    this.we = Math.max(0, this.we - imp / s.Ie); this.clutchT = imp / dt; this.lock = grab;
+    var eff = imp * Gr * this.speed() >= 0 ? s.eff : 1;
+    for (i = 0; i < 4; i++) W[i].O += imp * Gr * this.wheelShare(W[i]) * eff / s.Iw;
+  }
+  for (i = 0; i < 4; i += 2) if (this.wheelShare(W[i]) > 0) { // 限滑差速器
+    var capT = s.lsd[0] + s.lsd[1] * Math.abs(this.clutchT * Gr * this.wheelShare(W[i]) * 2);
+    imp = clamp((W[i + 1].O - W[i].O) * s.Iw / 2, -capT * dt, capT * dt); W[i].O += imp / s.Iw; W[i + 1].O -= imp / s.Iw;
+  }
+  if (s.center) { // 中央多片離合
+    imp = clamp((W[2].O + W[3].O - W[0].O - W[1].O) / 2 * s.Iw, -s.center * dt, s.center * dt);
+    for (i = 0; i < 4; i++) W[i].O += (i < 2 ? 1 : -1) * imp / 2 / s.Iw;
+  }
+
+  // ── 煞車：摩擦力矩只能減速、不能反推；含熱衰退、ABS、ESC
+  for (i = 0; i < 4; i++) {
+    w = W[i]; var fwd = Math.abs(spd) > 2.2, rel = w.k * (spd >= 0 ? 1 : -1);
+    if (this.assist.abs && fwd && brk > 0.02) {
+      var es = -rel / (0.095 * this.w.peak) - 1; w.abs = clamp(w.abs - (es > 0 ? 40 * Math.min(es, 1) : 9 * Math.max(es, -1)) * dt, 0.03, 1); // 把滑移率鎖在峰值附近
+      if (w.abs < 0.9) this.absOn = true;
+    } else w.abs = 1;
+    w.fade = 1 - 0.45 * smooth(520, 850, w.Tb);
+    var tq = brk * s.brake[w.ax] * w.abs * w.fade * (1 - w.line);
+    if (!w.front && I.hand) tq = Math.max(tq, I.hand * 2100);
+    if (esc) { // 過度轉向煞外前輪；轉向不足煞內後輪
+      var outer = w.side === (yaw > 0 ? -1 : 1), over = Math.abs(yaw) > Math.abs(yaw - esc) + 0.08;
+      if (over ? (w.front && outer) : (!w.front && !outer)) if (rel > -0.13 * this.w.peak) tq += Math.min(Math.abs(esc) * 2600, 1300);
+    }
+    w.tq = tq; var bO = w.O, resist = tq + w.crr * w.Fz * w.Re + 1.5;
+    w.O += clamp(-w.O, -resist * dt / s.Iw, resist * dt / s.Iw);
+    var pw = tq * Math.abs(bO + w.O) / 2; if (Math.abs(w.O) < 1e-6 && Math.abs(bO) < 1) pw = 0;
+    w.Tb += (pw - (9 + 1.6 * vabs) * (s.bq || 1) * (w.Tb - this.w.air) - 2.2e-9 * (Math.pow(w.Tb + 273, 4) - 7e9)) / ((w.front ? 5200 : 4000) * Math.sqrt(s.bq || 1)) * dt;
+    w.rot += w.O * dt;
+  }
+
+  // 電動車動能回收：煞車功率的一部分（上限 200 kW）充回電池
+  if (s.ev && this.use.fuel && brk > 0.02 && spd > 4) { var rg = 0; for (i = 0; i < 4; i++) rg += W[i].tq * Math.abs(W[i].O); this.regen = Math.min(rg, 200000); this.fuel = Math.min(s.tank, this.fuel + this.use.fuel * s.eat * this.regen * 0.62 / (0.33 * 43e6) * dt / 0.745); } else this.regen = 0;
+
+  // ── 把輪胎力、懸吊力傳到車身
+  for (i = 0; i < 4; i++) {
+    w = W[i]; var o = W[i ^ 1], f = w.fd, l = w.ld, nn = w.n;
+    var tb = this.toBody([f[0] * w.Fx + l[0] * w.Fy + nn[0] * w.Fz, f[1] * w.Fx + l[1] * w.Fy + nn[1] * w.Fz, f[2] * w.Fx + l[2] * w.Fy + nn[2] * w.Fz]);
+    var spring = Math.max(0, w.F0 + s.k[w.ax] * w.q), stop = 0;
+    if (w.q > 0.07) stop = (w.q - 0.07) * 260000; if (w.q < -0.085) stop = (w.q + 0.085) * 160000;
+    var damp = (w.qd > 0 ? s.cb[w.ax] : s.cr[w.ax]) * w.qd * (1 - 0.6 * w.bend); damp = clamp(damp, -5500, 5500); // 高速洩壓
+    var Fs = spring + stop + damp + s.arb[w.ax] * (w.q - o.q); w.Fs = Fs;
+    var J = -tb[0] * w.side * s.rc[w.ax] / s.track[w.ax]; // 側傾中心：連桿傳遞的頂升力
+    w.up = tb[1] - Fs - J; // 非簧載質量的淨力
+    force([tb[0], J, tb[2]], w.rc);
+    force([0, Fs, 0], [w.x, w.y, w.z]);
+    // 輪胎縱向力其實作用在輪軸，車身承受的是驅動/煞車反作用力矩
+    var Tq = (w.O - O0[i]) / dt * s.Iw + w.Fx * w.Re, cor = w.Fx * w.Re - Tq;
+    Tb[0] += cor * Math.cos(w.steer); Tb[2] -= cor * Math.sin(w.steer);
+    Tb[1] -= w.Fy * w.trail; // 回正力矩
+  }
+  this.align = W[0].Fy * (W[0].trail + 0.018) + W[1].Fy * (W[1].trail + 0.018);
+
+  // ── 空氣力學：阻力、側風面、前後下壓力
+  var vb = this.toBody(this.v), qd = 0.5 * RHO_AIR * vabs, qz = 0.5 * RHO_AIR * vb[2] * vb[2];
+  // 尾流：跟在前車後方時空氣較稀薄，阻力變小，但前輪下壓力也跟著變少
+  var dr = this.draft || 0, cda = s.CdA * (1 + DM.aero * 0.55) * (1 - 0.38 * dr), lift = 1 - 0.75 * DM.aero;
+  force([-qd * vb[0] * 1.9, 0, -qd * vb[2] * cda], [0, 0.05, -0.12]);
+  force([0, -qz * s.ClA[0] * lift * (1 - 0.3 * dr), 0], [0, 0, this.a]); force([0, -qz * s.ClA[1] * lift, 0], [0, 0, -this.b]);
+  Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
+
+  // ── 剛體運動方程（含車輪陀螺效應）
+  var In = s.I, om = this.o, Hw = 0; for (i = 0; i < 4; i++) Hw += s.Iw * W[i].O;
+  var gy = cross(om, [In[0] * om[0] + Hw, In[1] * om[1], In[2] * om[2]]);
+  var al = [(Tb[0] - gy[0]) / In[0], (Tb[1] - gy[1]) / In[1], (Tb[2] - gy[2]) / In[2]];
+  var ab = [Fb[0] / mass, Fb[1] / ms, Fb[2] / mass], aw = this.toWorld(ab);
+  var k = 1 - Math.exp(-dt * 12); // G 力表平滑
+  this.acc[0] += (ab[0] - this.acc[0]) * k; this.acc[1] += (ab[1] - this.acc[1]) * k; this.acc[2] += (ab[2] - this.acc[2]) * k;
+  for (i = 0; i < 4; i++) { // 車輪相對車身的上下運動
+    w = W[i]; var r = [w.x, w.y + w.q, w.z], ap2 = ab[1] + cross(al, r)[1] + cross(om, cross(om, r))[1];
+    w.qd += (w.up / s.mu - ap2) * dt; w.q += w.qd * dt;
+  }
+  this.v[0] += aw[0] * dt; this.v[1] += (aw[1] - G) * dt; this.v[2] += aw[2] * dt;
+  om[0] += al[0] * dt; om[1] += al[1] * dt; om[2] += al[2] * dt;
+  this.collide();
+  for (i = 0; i < 3; i++) this.p[i] += this.v[i] * dt;
+  var q = this.q, hx = om[0] * dt / 2, hy = om[1] * dt / 2, hz = om[2] * dt / 2, x = q[0], y = q[1], z = q[2], qw = q[3];
+  q[0] += qw * hx + y * hz - z * hy; q[1] += qw * hy + z * hx - x * hz; q[2] += qw * hz + x * hy - y * hx; q[3] += -x * hx - y * hy - z * hz;
+  var ql = Math.hypot(q[0], q[1], q[2], q[3]); q[0] /= ql; q[1] /= ql; q[2] /= ql; q[3] /= ql;
+};
+
+/* 車體碰撞：衝量法 + 塑性潰縮。板金扛得住就反彈，扛不住就凹進去並吸收動能 */
+P.velAt = function (rb) { var v = this.toWorld(cross(this.o, rb)); v[0] += this.v[0]; v[1] += this.v[1]; v[2] += this.v[2]; return v; };
+P.invMass = function (rb, d) { var c = cross(rb, this.toBody(d)), I = this.s.I; return 1 / this.totalMass() + c[0] * c[0] / I[0] + c[1] * c[1] / I[1] + c[2] * c[2] / I[2]; };
+P.push = function (rb, d, j) { var m = this.totalMass(), I = this.s.I, c = cross(rb, this.toBody(d)); for (var a = 0; a < 3; a++) { this.v[a] += d[a] * j / m; this.o[a] += c[a] * j / I[a]; } };
+P.dent = function (p, n, dc) { // 沿世界方向 n 把點推進 dc 公尺
+  var K = CRUSH[p.k], b = this.toBody(n), d = Math.min(dc, K[2] - p.d); if (d <= 0) return; for (var a = 0; a < 3; a++) { p.c[a] += b[a] * d; p.r[a] += b[a] * d; }
+  p.d = Math.hypot(p.c[0], p.c[1], p.c[2]); this.stale = true;
+  // 板金相連：鄰近的點會被一起扯進去
+  for (var i = 0; i < this.box.length; i++) { var q = this.box[i]; if (q === p || q.k === 'floor') continue; var dx = q.r0[0] - p.r0[0], dy = q.r0[1] - p.r0[1], dz = q.r0[2] - p.r0[2], w = Math.exp(-(dx * dx + dy * dy + dz * dz) / 0.16) * 0.55; if (w < 0.03 || q.d >= p.d * 0.8) continue; for (a = 0; a < 3; a++) { q.c[a] += b[a] * d * w; q.r[a] += b[a] * d * w; } q.d = Math.hypot(q.c[0], q.c[1], q.c[2]); }
+};
+P.note = function (p, x, n, vn, vt) { if (this.time - p.t > 0.12 && vn < -0.7) { if (-vn >= this.impact) this.hitP = p; this.impact = Math.max(this.impact, -vn); this.hits.push({ x: x, n: n, v: -vn, vt: vt, p: p }); } else if (vt > 4 && this.hits.length < 3 && Math.random() < 0.05) this.hits.push({ x: x, n: n, v: 0, vt: vt, p: p }); if (this.hits.length > 24) this.hits.shift(); p.t = this.time; };
+P.collide = function () {
+  var g = this.cg || (this.cg = {}), wall = {}, i, p, up = this.R[4], near = false, W = this.world;
+  if (W.locate) { W.locate(this.p[0], this.p[2], g); near = W.near ? W.near(g) : Math.abs(g.d) + 2.6 > W.wallD; }
+  for (i = 0; i < this.box.length; i++) {
+    p = this.box[i]; var ground = p.k === 'floor' || up < 0.93; if (!near && !ground) continue;
+    var r = this.toWorld(p.r), x = this.p[0] + r[0], y = this.p[1] + r[1], z = this.p[2] + r[2], pt = [x, y, z];
+    if (ground) { W.query(x, z, g, 4 + i); if (g.h > y) this.hit(p, pt, [g.nx, g.ny, g.nz], g.h - y, 0.1, 0.5 * this.w.mu + 0.1); } else W.locate(x, z, g);
+    if (near && W.wall(g, wall)) this.hit(p, pt, [wall.x, 0, wall.z], wall.pen, 0.15, 0.32);
+  }
+  if (this.stale && (this.assessT = (this.assessT || 0) + 1) > 20) { this.assessT = 0; this.stale = false; this.assess(); }
+};
+/* 與固定物或另一個物體 other 碰撞。other 需有 velAt/invMass/push */
+P.hit = function (p, x, n, pen, e, mu, other, orb, op) {
+  var vp = this.velAt(p.r), ov = other ? other.velAt(orb) : [0, 0, 0], neg = [-n[0], -n[1], -n[2]]; vp[0] -= ov[0]; vp[1] -= ov[1]; vp[2] -= ov[2];
+  var vn = dot(vp, n), bias = Math.min(Math.max(pen - 0.005, 0) * 6, 1.2); if (vn >= bias) return;
+  var t = [vp[0] - n[0] * vn, vp[1] - n[1] * vn, vp[2] - n[2] * vn], tl = Math.hypot(t[0], t[1], t[2]), im = this.invMass(p.r, n) + (other ? other.invMass(orb, n) : 0);
+  this.note(p, x, n, vn, tl);
+  var K = CRUSH[p.k], cap = this.dmgMode === 'off' || p.d >= K[2] - 1e-3 ? Infinity : (K[0] + K[1] * p.d) * DT, j = -vn / im;
+  if (op && op.d < CRUSH[op.k][2] - 1e-3) cap = Math.min(cap, (CRUSH[op.k][0] + CRUSH[op.k][1] * op.d) * DT);
+  if (j > cap) { j = cap; var dc = (-vn - j * im) * DT; if (op) { this.dent(p, n, dc / 2); other.dent(op, neg, dc / 2); } else this.dent(p, n, dc); }
+  else j = Math.max(0, (vn < -0.6 ? -(1 + e) * vn : bias - vn) / im);
+  this.push(p.r, n, j); if (other) other.push(orb, neg, j);
+  if (tl > 1e-4) { t = [t[0] / tl, t[1] / tl, t[2] / tl]; var jt = Math.min(mu * j, tl / (this.invMass(p.r, t) + (other ? other.invMass(orb, t) : 0))); this.push(p.r, t, -jt); if (other) other.push(orb, t, jt); }
+};
+/* 兩車互撞 */
+function carVsCar(A, B) {
+  var dx = A.p[0] - B.p[0], dy = A.p[1] - B.p[1], dz = A.p[2] - B.p[2]; var rr = (A.len || 2.4) + (B.len || 2.4); if (dx * dx + dy * dy + dz * dz > rr * rr) return;
+  for (var s = 0; s < 2; s++) { var a = s ? B : A, b = s ? A : B, S = b.spec || b.s, h = S.hcg;
+    for (var i = 0; i < a.box.length; i++) {
+      var p = a.box[i]; if (p.k === 'floor') continue; var r = a.toWorld(p.r), x = [a.p[0] + r[0], a.p[1] + r[1], a.p[2] + r[2]], l = b.toBody([x[0] - b.p[0], x[1] - b.p[1], x[2] - b.p[2]]);
+      if (l[1] < 0.05 - h || l[1] > (b.tall || 1.02) - h) continue; var bb = S.body, zf = b.a + 0.85 + bb.nose, zr = -b.b - 0.55 - bb.tail, best = null, bd = 1e9;
+      // 以對方已經凹陷的外形判斷是否接觸
+      for (var k = 0; k < b.box.length; k++) { var q = b.box[k]; if (q.k === 'floor' || q.k === 'roof') continue; var ex = q.r[0] - l[0], ez = q.r[2] - l[2], d = ex * ex + ez * ez + 0.2 * (q.r[1] - l[1]) * (q.r[1] - l[1]); if (d < bd) { bd = d; best = q; } }
+      var c = best.c, sx = (b.wide || 1.01) - Math.abs(l[0]) - (best.k === 'side' ? Math.abs(c[0]) : 0), sf = zf - l[2] - (best.k === 'front' ? Math.abs(c[2]) : 0), sr = l[2] - zr - (best.k === 'rear' ? Math.abs(c[2]) : 0); if (sx < 0 || sf < 0 || sr < 0) continue;
+      var n = sx < sf && sx < sr ? [l[0] > 0 ? 1 : -1, 0, 0] : sf < sr ? [0, 0, 1] : [0, 0, -1], pen = Math.min(sx, sf, sr); n = b.toWorld(n); n = norm([n[0], 0, n[2]]);
+      a.hit(p, x, n, Math.min(pen, 0.2), 0.12, 0.3, b, l, best);
+    } }
+}
+
+/* 可撞開的小物件：有質量、會翻滾，與車體以衝量交換動量 */
+function Prop(kind, pos, world) { this.kind = kind; this.world = world; this.home = pos.slice(); this.m = kind === 'cone' ? 3 : 38; this.r = kind === 'cone' ? 0.19 : 0.34; this.h = kind === 'cone' ? 0.27 : 0.44; this.reset(); }
+Prop.prototype.reset = function () { this.p = [this.home[0], this.home[1] + this.h, this.home[2]]; this.v = [0, 0, 0]; this.o = [0, 0, 0]; this.rot = [0, 0, 0]; this.live = false; };
+Prop.prototype.touch = function (car) {
+  var d = [this.p[0] - car.p[0], this.p[1] - car.p[1], this.p[2] - car.p[2]]; if (d[0] * d[0] + d[2] * d[2] > 11 || Math.abs(d[1]) > 1.6) return 0;
+  var l = car.toBody(d), zf = car.a + 0.82 + car.s.body.nose, zr = -car.b - 0.55 - car.s.body.tail, r = this.r, sx = 1.0 + r - Math.abs(l[0]), sf = zf + r - l[2], sr = l[2] - zr + r, y = l[1] + car.s.hcg; if (sx < 0 || sf < 0 || sr < 0 || y > 1.15 || y < -0.2) return 0;
+  var n = sx < sf && sx < sr ? [l[0] > 0 ? 1 : -1, 0, 0] : sf < sr ? [0, 0.12, 1] : [0, 0.12, -1]; n = norm(car.toWorld(n)); var rb = [clamp(l[0], -1, 1), clamp(l[1], -0.3, 0.2), clamp(l[2], zr, zf)], pen = Math.min(sx, sf, sr), vc = car.velAt(rb), vn = (this.v[0] - vc[0]) * n[0] + (this.v[1] - vc[1]) * n[1] + (this.v[2] - vc[2]) * n[2];
+  for (var a = 0; a < 3; a++) this.p[a] += n[a] * Math.min(pen, 0.02); if (vn >= 0) return 0; var j = -1.3 * vn / (1 / this.m + car.invMass(rb, n)); for (a = 0; a < 3; a++) this.v[a] += n[a] * j / this.m; car.push(rb, [-n[0], -n[1], -n[2]], j);
+  this.o = [this.v[2] * 1.2, (this.home[0] * 7 % 1 - 0.5) * 6, -this.v[0] * 1.2]; this.live = true; return -vn;
+};
+Prop.prototype.step = function (dt) {
+  if (!this.live) return; var g = this.g || (this.g = {}), v = this.v, a, w = {}; v[1] -= G * dt; for (a = 0; a < 3; a++) { this.p[a] += v[a] * dt; this.rot[a] += this.o[a] * dt; } var h = this.world.height(this.p[0], this.p[2], g) + this.r * 0.9;
+  if (this.world.wall(g, w)) { var vn = v[0] * w.x + v[2] * w.z; this.p[0] += w.x * w.pen; this.p[2] += w.z * w.pen; if (vn < 0) { v[0] -= 1.4 * vn * w.x; v[2] -= 1.4 * vn * w.z; } }
+  if (this.p[1] < h) { this.p[1] = h; if (v[1] < 0) v[1] *= -0.35; var f = Math.max(0, 1 - 2.6 * dt - (0.55 * G * dt) / Math.max(Math.hypot(v[0], v[2]), 0.01)); v[0] *= f; v[2] *= f; this.o[0] *= 1 - 3 * dt; this.o[1] *= 1 - 3 * dt; this.o[2] *= 1 - 3 * dt; if (Math.hypot(v[0], v[1], v[2]) < 0.15) this.live = false; }
+};
+
+/* 尾流強度 0～1：隨距離指數衰減，偏離前車正後方就迅速消失 */
+function slipstream(cars) {
+  cars.forEach(function (c) {
+    var best = 0; if (c.speed() > 15) cars.forEach(function (o) { if (o === c || o.speed() < 12) return; var l = c.toBody([o.p[0] - c.p[0], o.p[1] - c.p[1], o.p[2] - c.p[2]]); if (l[2] < 3.5 || l[2] > 45) return; best = Math.max(best, Math.exp(-(l[2] - 4.5) / 16) * clamp(1.6 - Math.abs(l[0]) / 1.3, 0, 1)); });
+    c.draft = Math.min(best, 1);
+  });
+}
+/* 性能平衡（BoP）：混合車款比賽時，把對手的馬力重量比與抓地調到和玩家同級，操控特性保留 */
+function balance(spec, ref) {
+  function pk(s) { return Math.max.apply(0, s.torque.map(function (t) { return t[0] * t[1]; })) / s.mass; } var k = pk(ref) / pk(spec), o = Object.assign({}, spec);
+  o.torque = spec.torque.map(function (t) { return [t[0], t[1] * k]; }); o.clutch = spec.clutch * Math.max(k, 1); o.grip = ref.grip; o.CdA = ref.CdA; o.ClA = ref.ClA; o.brake = spec.brake.map(function (b) { return b * Math.max(1, ref.grip / spec.grip); }); return o;
+}
