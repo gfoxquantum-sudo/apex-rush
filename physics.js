@@ -135,7 +135,7 @@ var CARS = {
     brake: [3900, 2500]
   },
   ev: {
-    perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 110000, ev: 1, tr: 'Shortest range, but braking recharges it. Instant torque', ref: 'Four-door electric performance car',
+    perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 110000, ev: 1, tr: 'Lifting off and braking recharge it. Instant torque', ref: 'Four-door electric performance car',
     name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric coupe', body: { nose: 0, tail: 0.06, roof: 0.14 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [62000, 65000], cb: [3900, 4000], cr: [6000, 6100], arb: [27000, 24000], rc: [0.05, 0.08],
     CdA: 0.62, ClA: [0.05, 0.14], grip: 1.21, maxSteer: 0.6,
@@ -218,7 +218,7 @@ var FEEL = {
   r9: { st: 3.9, kb: 1.05, gr: [0.972, 1.035], ap: [0.122, 0.13], C: 1.56, rx: [0.17, 0.3], eb: 1.7, sh: 0.07, trail: 0.048, ot: 92, t: 'Light nose, heavy tail. Trail the brakes in, then rocket out' },
   f2: { st: 4.4, kb: 1.2, gr: [1.028, 0.985], ap: [0.122, 0.132], C: 1.56, rx: [0.16, 0.3], lag: 0.12, sh: 0.05, ot: 90, t: 'Hyper-alert front end. Breathe on the wheel and it turns' },
   v12: { st: 3.1, gr: [0.99, 1.02], ap: [0.13, 0.135], C: 1.54, rx: [0.2, 0.36], eb: 1.6, sh: 0.055, ot: 92, t: 'A sledgehammer with four driven wheels. Wide, fast, dramatic' },
-  ev: { st: 2.8, kb: 0.95, ap: [0.14, 0.14], rx: [0.24, 0.42], eb: 26, ls: 0.1, sh: 0.05, t: 'Full power instantly, no gears to think about. Lifting off brakes for you' },
+  ev: { st: 2.8, kb: 0.95, ap: [0.14, 0.14], rx: [0.24, 0.42], ls: 0.1, sh: 0.05, t: 'Full power instantly, no gears to think about. Lifting off brakes for you' },
   kei: { st: 4.1, kb: 1.3, gr: [0.985, 1.03], ap: [0.16, 0.15], C: 1.4, rx: [0.2, 0.36], lag: 0.55, eb: 1.3, sh: 0.18, ls: 0.06, t: 'Changes direction like a fly. Slow, so never lose momentum' },
   drift: { st: 4.6, kb: 1.35, gr: [1.05, 0.97], kp: 0.13, ap: [0.18, 0.215], C: 1.3, rx: [0.26, 0.42], lag: 0.6, sh: 0.1, trail: 0.055, es: [0.5, 0.65], ek: 0.45, hb: 4200, t: 'Wants to be sideways. The wheel spins back by itself, so let it' },
   hyper: { st: 2.9, kb: 0.9, gr: [0.985, 1.02], ap: [0.128, 0.134], C: 1.56, rx: [0.2, 0.36], lag: 0.75, eb: 1.3, sh: 0.05, ls: 0.1, ot: 92, aa: 1, t: 'A pause, then an explosion. The wing flips up as an air brake' },
@@ -226,7 +226,32 @@ var FEEL = {
   truck: { st: 1.9, kb: 0.75, gr: [1.01, 0.955], kp: 0.14, ap: [0.19, 0.2], C: 1.32, rx: [0.42, 0.85], ls: 0.085, sh: 0.24, es: [0.2, 0.26], hb: 3200, t: 'Leans like a boat and the empty bed hops around. Great fun off road' },
   retro: { st: 2.3, kb: 0.85, gr: [1, 0.985], kp: 0.15, ap: [0.215, 0.225], C: 1.22, rx: [0.38, 0.72], eb: 1.4, sh: 0.32, trail: 0.06, es: [0.4, 0.5], ek: 0.4, ot: 70, t: 'Floats and slides like a dance. Four gears, long arms, big smile' }
 };
-Object.keys(CARS).forEach(function (id) { var s = CARS[id], f = s.f = Object.assign({}, FEEL0, FEEL[id]); f.B = Math.tan(Math.PI / 2 / f.C); s.shiftT = f.sh; });
+/* 招牌配備：每台車都有一項別台沒有的機構，全部在 step() 裡真的算。
+   a 是正在作用、b 是待命時的狀態文字（車況面板用）；沒有 a 的是隨時都在工作的零件 */
+var SIG = {
+  fr: { n: 'Ram-air intake', d: 'Speed pushes extra air into the engine: up to 5% more power', a: 'Feeding air', b: 'Needs speed' },
+  ff: { n: 'Overboost', d: 'Floor it for 8 seconds of 10% more boost, then let it recover', a: 'Overboosting', b: 'Ready' },
+  awd: { n: 'Magnetic dampers', d: 'The dampers stiffen in milliseconds when you brake or turn hard', a: 'Stiffened', b: 'Supple' },
+  muscle: { n: 'Cylinder shut-off', d: 'Rests four of its eight cylinders at light throttle to save fuel', a: 'Running on four', b: 'All eight firing' },
+  rally: { n: 'Anti-lag', d: 'Keeps the turbo spinning when you lift, so power is there on corner exit', a: 'Holding boost', b: 'Ready' },
+  gt: { n: 'Endurance brake ducts', d: 'Brakes shed heat 60% faster and hardly ever fade' },
+  suv: { n: 'Active anti-roll bars', d: 'Electric motors twist the bars to hold the tall body flat in corners', a: 'Holding flat', b: 'Relaxed' },
+  proto: { n: 'Drag-reduction flap', d: 'The rear flap opens on straights and snaps shut when you brake or turn', a: 'Flap open', b: 'Flap closed' },
+  lite: { n: 'Featherweight flywheel', d: 'The engine spins up and down 40% faster than normal' },
+  t86: { n: 'Second cam profile', d: 'A taller cam takes over above 5,600 rpm for 7% more power', a: 'High cam', b: 'Low cam' },
+  r9: { n: 'Rear-wheel steering', d: 'The rear wheels turn against the fronts in slow corners and with them at speed', a: 'Steering the rear', b: 'Rear wheels straight' },
+  f2: { n: 'Hybrid boost', d: 'Braking charges a small battery. Full throttle spends it as 60 hp', a: 'Boosting', b: 'Charging under braking' },
+  v12: { n: 'Split active flaps', d: 'One side presses down harder in a corner and helps swing the car in', a: 'Turning in', b: 'Level' },
+  ev: { n: 'One-pedal regeneration', d: 'Lifting off slows the car and puts the energy back in the battery', a: 'Recharging', b: 'Ready' },
+  kei: { n: 'Inside-wheel braking', d: 'Gently brakes the inside front wheel to pull the nose into the corner', a: 'Pulling in', b: 'Ready' },
+  drift: { n: 'Hydraulic handbrake', d: 'Pulling it also opens the clutch, so the rear locks while the engine stays on song', a: 'Clutch open', b: 'Ready' },
+  hyper: { n: 'Air-brake wing', d: 'Lies flat on straights and stands up when you brake', a: 'Air brake up', b: 'Ready' },
+  wasp: { n: 'Ground-effect floor', d: 'The closer the floor gets to the road, the harder it sucks the car down' },
+  truck: { n: 'Locking differentials', d: 'All four wheels lock together on grass, gravel and snow', a: 'Locked', b: 'Open' },
+  retro: { n: 'Electric overdrive', d: 'Adds a long fifth ratio when you cruise in top gear', a: 'Overdrive in', b: 'Out' }
+};
+CARS.lite.Ie *= 0.6; CARS.gt.bq = 1.6;
+Object.keys(CARS).forEach(function (id) { var s = CARS[id]; s.sig = id; var f = s.f = Object.assign({}, FEEL0, FEEL[id]); f.B = Math.tan(Math.PI / 2 / f.C); s.shiftT = f.sh; });
 /* 車庫用的手感評分（0～1），直接從物理數字換算 */
 function feelBars(s) {
   var f = s.f, n = function (a, b, x) { return clamp((x - a) / (b - a), 0.04, 1); };
@@ -272,7 +297,7 @@ function Car(spec, world, weather) {
     });
   }
   this.sprung = spec.mass - 4 * spec.mu;
-  this.fuel = Math.min(45, spec.tank || 45); this.use = USE.off; this.tyre = 'med'; this.kers = 0; this.kersP = 0; // 油量（公升）、消耗設定、輪胎配方、起跑蓄能（焦耳）
+  this.fuel = Math.min(45, spec.tank || 45); this.use = USE.off; this.off = false; this.tyre = 'med'; this.kers = 0; this.kersP = 0; // 油量（公升）、消耗設定、輪胎配方、起跑蓄能（焦耳）
   this.we = spec.idle * Math.PI / 30; this.gear = 1; this.shiftT = 0; this.nextGear = 1; this.cut = 0; this.boost = 0; this.clutchT = 0;
   this.rack = 0; this.acc = [0, 0, 0]; this.impact = 0; this.time = 0; this.tcOn = this.escOn = this.absOn = false; this.shiftLock = 0;
   this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -371,7 +396,7 @@ P.shift = function (dir) {
   if (dir < 0 && g > 0 && this.gearSpeed(g) > this.s.red * 1.04) return; // 會超轉就拒絕降檔
   this.nextGear = g; this.shiftT = (this.s.shiftT || this.s.f.sh) * (1 + 3 * this.dmg.gear); this.gear = 0; this.shiftLock = 0.55;
 };
-P.ratio = function (g) { return g === 0 ? 0 : (g < 0 ? -this.s.rev : this.s.gears[g - 1]) * this.s.final; };
+P.ratio = function (g) { return g === 0 ? 0 : (g < 0 ? -this.s.rev : this.s.gears[g - 1]) * this.s.final * (this.od && g === this.s.gears.length ? 0.82 : 1); };
 P.wheelShare = function (w) { return (w.front ? this.s.split : 1 - this.s.split) / 2; };
 P.shaft = function () { var t = 0; for (var i = 0; i < 4; i++) t += this.wheelShare(this.wheels[i]) * this.wheels[i].O; return t; };
 P.gearSpeed = function (g) { return Math.abs(this.shaft() * this.ratio(g)) * 30 / Math.PI; };
@@ -399,6 +424,13 @@ P.step = function () {
   var target = clamp(I.steer, -1, 1) * s.maxSteer;
   this.rack += clamp(target - this.rack, -f0.st * dt, f0.st * dt);
   var td = Math.tan(this.rack), DM = this.dmg, full;
+  // 招牌配備的狀態：on 是正在作用、e 是蓄能（0～1）
+  var sg = s.sig, SG = this.sg || (this.sg = { on: false, e: 1 }), latG = Math.abs(this.acc[0]) / G, arbK = 1, dampK = 1, loose = false, rs = 0;
+  if (sg === 'suv') { arbK = 1 + 0.9 * smooth(0.25, 0.7, latG); SG.on = arbK > 1.3; }
+  else if (sg === 'awd') { dampK = 1 + 0.5 * smooth(0.55, 1.2, Math.hypot(this.acc[0], this.acc[2]) / G); SG.on = dampK > 1.15; }
+  else if (sg === 'r9') { rs = this.rack * lerp(-0.14, 0.07, smooth(12, 28, spd)); SG.on = Math.abs(rs) > 0.004; }
+  else if (sg === 'truck') { for (i = 0; i < 4; i++) if (W[i].Fz > 0 && W[i].surf >= 2 || this.w.mu < 0.5) loose = true; SG.on = loose; }
+  else if (sg === 'retro') { if (this.gear === s.gears.length && this.shiftT <= 0 && spd > 32) { if (I.throttle < 0.55 && I.brake < 0.05) this.od = true; else if (I.throttle > 0.85 || I.brake > 0.05) this.od = false; } else if (this.gear) this.od = false; SG.on = !!this.od; }
 
   // ── 電子輔助
   var thr = I.throttle, brk = I.brake, drivenSlip = 0;
@@ -424,7 +456,7 @@ P.step = function () {
   // ── 四輪：垂直動態與輪胎力
   for (i = 0; i < 4; i++) {
     w = W[i];
-    w.steer = (w.front ? Math.atan(s.wb * td / (s.wb - w.x * td)) : 0) + w.toe;
+    w.steer = (w.front ? Math.atan(s.wb * td / (s.wb - w.x * td)) : rs) + w.toe;
     var hub = [w.x, w.y + w.q, w.z], hw = this.toWorld(hub), P0 = [this.p[0] + hw[0], this.p[1] + hw[1], this.p[2] + hw[2]];
     var g = w.g; this.world.query(P0[0], P0[2], g, i);
     var n = w.n; n[0] = g.nx; n[1] = g.ny; n[2] = g.nz;
@@ -472,7 +504,7 @@ P.step = function () {
   }
 
   // ── 引擎
-  var rpm = this.rpm(), idle = s.idle, fr = (s.ev ? 3 + 0.0006 * rpm : 16 + 0.0085 * rpm) * f0.eb * (s.ev && rpm < 700 ? rpm / 700 : 1);
+  var rpm = this.rpm(), idle = s.idle, fr = (s.ev ? 3 + 0.0006 * rpm : 16 + 0.0085 * rpm) * f0.eb * (s.ev && rpm < 700 ? rpm / 700 : 1), rgP = 0;
   if (this.shiftT > 0) {
     this.shiftT -= dt; thr = 0;
     var want = this.nextGear > 0 ? this.gearSpeed(this.nextGear) : 0; if (want > rpm + 60) thr = 0.75; // 降檔補油
@@ -481,11 +513,27 @@ P.step = function () {
   this.shiftLock -= dt;
   if (this.assist.auto) this.autoShift(I.throttle);
   if (rpm > s.red || (this.launch && rpm > s.red * 0.68)) this.cut = 0.05; /* 蓄力時離合器分離，斷油維持在起步轉速 */ this.cut -= dt;
-  var fire = this.fuel > 0;
+  var fire = this.fuel > 0 && !this.off;
   thr = Math.max(thr, clamp((idle + 60 - rpm) / 350, 0, 0.5)); if (this.cut > 0 || !fire) thr = 0;
   this.boost += (clamp(thr * smooth(1200, 3000, rpm), 0, 1) - this.boost) * dt / f0.lag;
+  if (sg === 'rally') { SG.on = I.throttle < 0.3 && rpm > 3600 && spd > 8 && fire; if (SG.on) this.boost = Math.max(this.boost, 0.6); }
   full = table(s.torque, rpm) * (1 - s.turbo + s.turbo * this.boost) * (1 - 0.6 * DM.engine) * (1 - 0.6 * smooth(118, 140, this.Tw));
-  var Te = thr * (full + fr) - fr; if (rpm < idle * 0.6 && fire) Te = Math.max(Te, 45);
+  var eatK = 1;
+  if (sg === 'fr') { var ra = smooth(20, 72, spd); full *= 1 + 0.05 * ra; SG.on = ra > 0.15; }
+  else if (sg === 'ff') { if (I.throttle > 0.9 && this.boost > 0.6 && spd > 6 && (SG.on || SG.e > 0.3)) { SG.on = true; SG.e = Math.max(0, SG.e - dt / 8); if (!SG.e) SG.on = false; } else { SG.on = false; SG.e = Math.min(1, SG.e + dt / 14); } if (SG.on) full *= 1.1; }
+  else if (sg === 't86') { var cm = smooth(5400, 5900, rpm); full *= 1 + 0.07 * cm; SG.on = cm > 0.5; }
+  else if (sg === 'muscle') { SG.on = I.throttle < 0.35 && spd > 8; if (SG.on) eatK = 0.65; }
+  var Te = thr * (full + fr) - fr;
+  if (sg === 'f2') { // 小電池：煞車約 5 秒充滿，全油門時馬達補 45 kW，約 7 秒用完
+    if (I.brake > 0.1 && spd > 10) SG.e = Math.min(1, SG.e + dt / 5 * Math.min(1, I.brake * 1.5)); SG.on = fire && I.throttle > 0.9 && spd > 18 && this.gear > 0 && this.cut <= 0 && !this.tcOn && SG.e > (SG.on ? 0 : 0.12);
+    if (SG.on) { Te += 45000 / Math.max(this.we, 200); SG.e = Math.max(0, SG.e - dt / 7); }
+  }
+  /* 電動車放開油門就回充：馬達反過來當發電機。輪上煞車力最多約 0.28 G、功率最多 140 kW，
+     快滿電、低速或輪胎開始打滑時會自動減弱（所以不會像以前那樣把輪子鎖死） */
+  if (s.ev && this.gear && this.shiftT <= 0 && !this.off) {
+    var lift = clamp(1 - I.throttle / 0.12, 0, 1), kn = 0; if (lift) { for (i = 0; i < 4; i++) kn = Math.max(kn, Math.abs(W[i].k));
+      var rgT = Math.min(0.28 * mass * G * s.R0 / Math.abs(this.ratio(this.gear)), 140000 / Math.max(this.we, 50)) * lift * smooth(1.5, 6, Math.abs(spd)) * clamp(1 - (kn - 0.03) / 0.05, 0, 1) * Math.min(1, this.w.mu * 1.3) * (1 - 0.8 * smooth(0.985, 1, this.fuel / s.tank)); Te -= rgT; rgP = rgT * this.we; }
+  } if (rpm < idle * 0.6 && fire) Te = Math.max(Te, 45);
   // 起跑蓄能：電容把存下的能量經馬達送到曲軸，功率上限 110 kW，用完為止
   this.kersP = 0; if (this.kers > 0 && this.gear > 0 && I.throttle > 0.5 && rpm > 1200 && !this.tcOn) { var kp = Math.min(110000, this.kers / dt); this.kers -= kp * dt; Te += kp / Math.max(this.we, 150); this.kersP = kp; }
   this.we = Math.max(0, this.we + Te / s.Ie * dt); this.thr = thr; this.Te = Te;
@@ -493,27 +541,29 @@ P.step = function () {
   var heat = (s.ev ? 0.15 : 0.4) * thr * (full + fr) * this.we + 4000, UA = (190 + 42 * Math.abs(spd)) * (1 - 0.93 * DM.cooling);
   this.Tw = Math.max(this.Tw + (heat - UA * (this.Tw - this.w.air)) / 65000 * dt, 88);
   if (DM.leak > 0 && this.use.fuel) this.fuel = Math.max(0, this.fuel - DM.leak * 0.09 * dt); // 漏油，每秒最多 0.09 公升
-  if (thr > 0 && this.use.fuel) this.fuel = Math.max(0, this.fuel - this.use.fuel * (s.eat || 1) * thr * (full + fr) * this.we / (0.33 * 43e6) * dt / 0.745);
+  if (thr > 0 && this.use.fuel) this.fuel = Math.max(0, this.fuel - this.use.fuel * (s.eat || 1) * eatK * thr * (full + fr) * this.we / (0.33 * 43e6) * dt / 0.745);
 
   // ── 傳動：離合器 / 差速器用衝量求解，扣住就一起轉，超過容量就打滑
   var O0 = [W[0].O, W[1].O, W[2].O, W[3].O], Gr = this.ratio(this.gear), inv = 1 / s.Ie, sh, imp;
   for (i = 0; i < 4; i++) { w = W[i]; w.O -= w.Fx * w.Re / s.Iw * dt; sh = this.wheelShare(w); inv += Gr * Gr * sh * sh / s.Iw; }
   this.clutchT = 0;
   if (Gr) {
-    var wg = Gr * this.shaft(), grab = this.launch ? 0 : wg > (idle + 250) * Math.PI / 30 ? 1 : smooth(idle + 60, idle + 1500 + 1100 * I.throttle, rpm);
+    var wg = Gr * this.shaft(), grab = this.launch || sg === 'drift' && I.hand > 0.3 ? 0 : wg > (idle + 250) * Math.PI / 30 ? 1 : smooth(idle + 60, idle + 1500 + 1100 * I.throttle, rpm);
     imp = clamp((this.we - wg) / inv, -s.clutch * grab * dt, s.clutch * grab * dt);
     this.we = Math.max(0, this.we - imp / s.Ie); this.clutchT = imp / dt; this.lock = grab;
     var eff = imp * Gr * this.speed() >= 0 ? s.eff : 1;
     for (i = 0; i < 4; i++) W[i].O += imp * Gr * this.wheelShare(W[i]) * eff / s.Iw;
   }
   for (i = 0; i < 4; i += 2) if (this.wheelShare(W[i]) > 0) { // 限滑差速器
-    var capT = s.lsd[0] + s.lsd[1] * Math.abs(this.clutchT * Gr * this.wheelShare(W[i]) * 2);
+    var capT = (loose ? 1800 : 0) + s.lsd[0] + s.lsd[1] * Math.abs(this.clutchT * Gr * this.wheelShare(W[i]) * 2);
     imp = clamp((W[i + 1].O - W[i].O) * s.Iw / 2, -capT * dt, capT * dt); W[i].O += imp / s.Iw; W[i + 1].O -= imp / s.Iw;
   }
   if (s.center) { // 中央多片離合
-    imp = clamp((W[2].O + W[3].O - W[0].O - W[1].O) / 2 * s.Iw, -s.center * dt, s.center * dt);
+    imp = clamp((W[2].O + W[3].O - W[0].O - W[1].O) / 2 * s.Iw, -(s.center + (loose ? 2200 : 0)) * dt, (s.center + (loose ? 2200 : 0)) * dt);
     for (i = 0; i < 4; i++) W[i].O += (i < 2 ? 1 : -1) * imp / 2 / s.Iw;
   }
+
+  if (sg === 'drift') SG.on = I.hand > 0.3; if (sg === 'kei') SG.on = I.brake < 0.05 && spd > 7 && spd < 45 && Math.abs(this.rack) > 0.035 && latG > 0.25;
 
   // ── 煞車：摩擦力矩只能減速、不能反推；含熱衰退、ABS、ESC
   for (i = 0; i < 4; i++) {
@@ -529,6 +579,7 @@ P.step = function () {
       var outer = w.side === (yaw > 0 ? -1 : 1), over = Math.abs(yaw) > Math.abs(yaw - esc) + 0.08;
       if (over ? (w.front && outer) : (!w.front && !outer)) if (rel > -0.13 * this.w.peak) tq += Math.min(Math.abs(esc) * 2600, 1300) * (this.stab ? Math.max(f0.ek, 0.9) : f0.ek) * Math.min(1, s.mass / 1200);
     }
+    if (sg === 'kei' && SG.on && w.front && w.side === (this.rack > 0 ? 1 : -1)) tq += 220 * smooth(0.03, 0.14, Math.abs(this.rack));
     w.tq = tq; var bO = w.O, resist = tq + w.crr * w.Fz * w.Re + 1.5;
     w.O += clamp(-w.O, -resist * dt / s.Iw, resist * dt / s.Iw);
     var pw = tq * Math.abs(bO + w.O) / 2; if (Math.abs(w.O) < 1e-6 && Math.abs(bO) < 1) pw = 0;
@@ -536,8 +587,8 @@ P.step = function () {
     w.rot += w.O * dt;
   }
 
-  // 電動車動能回收：煞車功率的一部分（上限 200 kW）充回電池
-  if (s.ev && this.use.fuel && brk > 0.02 && spd > 4) { var rg = 0; for (i = 0; i < 4; i++) rg += W[i].tq * Math.abs(W[i].O); this.regen = Math.min(rg, 200000); this.fuel = Math.min(s.tank, this.fuel + this.use.fuel * s.eat * this.regen * 0.62 / (0.33 * 43e6) * dt / 0.745); } else this.regen = 0;
+  // 電動車動能回收：放油門的馬達功率加上煞車功率的一部分（合計上限 250 kW），扣掉損耗充回電池
+  if (s.ev) { var rg = rgP; if (brk > 0.02 && spd > 4) { var rb = 0; for (i = 0; i < 4; i++) rb += W[i].tq * Math.abs(W[i].O); rg += Math.min(rb, 200000); } this.regen = Math.min(rg, 250000); SG.on = this.regen > 4000; if (this.use.fuel && this.regen) this.fuel = Math.min(s.tank, this.fuel + this.use.fuel * s.eat * this.regen * 0.62 / (0.33 * 43e6) * dt / 0.745); }
 
   // ── 把輪胎力、懸吊力傳到車身
   for (i = 0; i < 4; i++) {
@@ -545,8 +596,8 @@ P.step = function () {
     var tb = this.toBody([f[0] * w.Fx + l[0] * w.Fy + nn[0] * w.Fz, f[1] * w.Fx + l[1] * w.Fy + nn[1] * w.Fz, f[2] * w.Fx + l[2] * w.Fy + nn[2] * w.Fz]);
     var spring = Math.max(0, w.F0 + s.k[w.ax] * w.q), stop = 0;
     if (w.q > 0.07) stop = (w.q - 0.07) * 260000; if (w.q < -0.085) stop = (w.q + 0.085) * 160000;
-    var damp = (w.qd > 0 ? s.cb[w.ax] : s.cr[w.ax]) * w.qd * (1 - 0.6 * w.bend); damp = clamp(damp, -5500, 5500); // 高速洩壓
-    var Fs = spring + stop + damp + s.arb[w.ax] * (w.q - o.q); w.Fs = Fs;
+    var damp = (w.qd > 0 ? s.cb[w.ax] : s.cr[w.ax]) * w.qd * dampK * (1 - 0.6 * w.bend); damp = clamp(damp, -5500, 5500); // 高速洩壓
+    var Fs = spring + stop + damp + s.arb[w.ax] * arbK * (w.q - o.q); w.Fs = Fs;
     var J = -tb[0] * w.side * s.rc[w.ax] / s.track[w.ax]; // 側傾中心：連桿傳遞的頂升力
     w.up = tb[1] - Fs - J; // 非簧載質量的淨力
     force([tb[0], J, tb[2]], w.rc);
@@ -563,9 +614,12 @@ P.step = function () {
   // 尾流：跟在前車後方時空氣較稀薄，阻力變小，但前輪下壓力也跟著變少
   var dr = this.draft || 0, cda = s.CdA * (1 + DM.aero * 0.55) * (1 - 0.38 * dr), lift = 1 - 0.75 * DM.aero, la = lift;
   // 可動尾翼：全油門直線收平減阻，煞車時立起來當空氣煞車
-  if (f0.aa) { var aw0 = I.brake > 0.1 && spd > 25 ? 1 : spd > 45 && I.throttle > 0.8 && Math.abs(this.rack) < 0.03 ? -1 : 0; this.wingA = (this.wingA || 0) + clamp(aw0 - (this.wingA || 0), -4 * dt, 4 * dt); cda *= 1 + (this.wingA > 0 ? 0.6 : 0.16) * this.wingA; la *= 1 + (this.wingA > 0 ? 0.9 : 0.45) * this.wingA; }
+  if (f0.aa) { var aw0 = I.brake > 0.1 && spd > 25 ? 1 : spd > 45 && I.throttle > 0.8 && Math.abs(this.rack) < 0.03 ? -1 : 0; this.wingA = (this.wingA || 0) + clamp(aw0 - (this.wingA || 0), -4 * dt, 4 * dt); cda *= 1 + (this.wingA > 0 ? 0.6 : 0.16) * this.wingA; la *= 1 + (this.wingA > 0 ? 0.9 : 0.45) * this.wingA; SG.on = this.wingA > 0.3; }
+  if (sg === 'proto') { var fl0 = spd > 38 && I.throttle > 0.85 && I.brake < 0.02 && Math.abs(this.rack) < 0.025 ? -1 : 0; this.wingA = (this.wingA || 0) + clamp(fl0 - (this.wingA || 0), -5 * dt, 8 * dt); cda *= 1 + 0.14 * this.wingA; la *= 1 + 0.35 * this.wingA; SG.on = this.wingA < -0.3; }
+  if (sg === 'v12') { var sf = clamp(this.rack / 0.09, -1, 1) * smooth(18, 35, spd); Tb[1] += sf * qz * 0.3; cda *= 1 + 0.03 * Math.abs(sf); this.wingA = sf; SG.on = Math.abs(sf) > 0.25; }
+  var ge = sg === 'wasp' ? 1 + 0.18 * smooth(-0.01, 0.025, (W[0].q + W[1].q + W[2].q + W[3].q) / 4) : 1; la *= ge;
   force([-qd * vb[0] * 1.9, 0, -qd * vb[2] * cda], [0, 0.05, -0.12]);
-  force([0, -qz * s.ClA[0] * lift * (1 - 0.3 * dr), 0], [0, 0, this.a]); force([0, -qz * s.ClA[1] * la, 0], [0, 0, -this.b]);
+  force([0, -qz * s.ClA[0] * lift * ge * (1 - 0.3 * dr), 0], [0, 0, this.a]); force([0, -qz * s.ClA[1] * la, 0], [0, 0, -this.b]);
   Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
 
   // ── 剛體運動方程（含車輪陀螺效應）

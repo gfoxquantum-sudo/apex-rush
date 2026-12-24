@@ -11,8 +11,12 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 8 條賽道、2 條公路，20 輛手感各不相同的車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 20 cars that each drive differently, up to 9 AI drivers with their own styles
 - 快速比賽、錦標賽、公路飆車、計時賽、甩尾挑戰、自由駕駛 / Quick race, championship, highway traffic, time trial, drift trial, free drive
 - 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
+- 每台車各有一項真的會影響物理的招牌配備，例如單踏板動能回收、空氣煞車尾翼、後輪轉向 / Every car has one signature feature that really changes the physics, such as one-pedal regeneration, an air-brake wing or rear-wheel steering
+- 車漆、碳纖維、皮革、麂皮、格紋布、煞車碟和排氣管各有自己的表面質感 / Paint, carbon fibre, leather, suede, tartan, brake discs and exhausts each have their own surface
 - 撞擊會凹陷、掉零件，車速和操控跟著變 / Crashes bend panels and break parts, and the car drives accordingly
-- 進站換胎加油、路邊修胎、安全車 / Pit stops, roadside tyre changes, safety car
+- 進站加油規則人人相同：先熄火加油，油管拔掉才換胎，全空加到滿都是 9 秒；另有路邊修胎與安全車 / Pit stops with one refuelling rule for all: engine off and fuel first, tyres after, 9 seconds from empty to full. Roadside tyre changes and a safety car too
+- 車子全毀時站在場邊，等備用車真的開過來 / If your car is destroyed, you wait at the trackside while a spare is driven up
+- 完賽播放精彩片段，再用翻牌公布前三名 / Highlights after each race, then results on flipping cards
 - 改裝零件與調校、天氣、日夜 / Part upgrades and tuning, weather, day and night
 - 中英文介面，英文無線電與播報 / Chinese and English interface, English radio and commentary
 

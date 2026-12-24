@@ -29,7 +29,7 @@ var Tune = {
     o.lsd = [s.lsd[0] + [0, 25, 50, 85][t.lsd], Math.min(.7, s.lsd[1] + [0, .06, .13, .2][t.lsd])];
     var K = [1, 1.14, 1.34, 1.6][t.sus], C = Math.sqrt(K) * (1 + .05 * t.sus), A = [1, 1.08, 1.22, 1.4][t.sus], two = function (a, f, r) { return [a[0] * f, a[1] * (r === undefined ? f : r)]; };
     o.k = two(s.k, K); o.cb = two(s.cb, C); o.cr = two(s.cr, C); o.arb = two(s.arb, A * (1 - .07 * t.bal), A * (1 + .07 * t.bal)); o.hcg0 = s.hcg; o.hcg = s.hcg - [0, .015, .024, .034][t.sus] + .0045 * t.ride;
-    o.brake = two(s.brake, [1, 1.05, 1.13, 1.22][t.brk] * (1 + .025 * t.bb), [1, 1.05, 1.13, 1.22][t.brk] * (1 - .05 * t.bb)); o.bq = [1, 1.2, 1.5, 1.9][t.brk]; o.Iw = s.Iw * [1, 1, 1, .92][t.brk] * [1, 1, 1.05, 1.03][t.tyr];
+    o.brake = two(s.brake, [1, 1.05, 1.13, 1.22][t.brk] * (1 + .025 * t.bb), [1, 1.05, 1.13, 1.22][t.brk] * (1 - .05 * t.bb)); o.bq = [1, 1.2, 1.5, 1.9][t.brk] * (s.bq || 1); o.Iw = s.Iw * [1, 1, 1, .92][t.brk] * [1, 1, 1.05, 1.03][t.tyr];
     o.grip = s.grip * [1, 1.03, 1.06, 1.095][t.tyr]; o.rub = s.rub * [1, 1, .92, 1.2][t.tyr];
     var low = 1 - .012 * t.ride, w = t.wing; o.ClA = [Math.max(0, (s.ClA[0] + [0, .07, .19, .36][t.aer]) * low * (1 + .03 * w)), Math.max(0, (s.ClA[1] + [0, .09, .28, .56][t.aer]) * low * (1 + .07 * w))]; o.CdA = s.CdA + [0, .008, .035, .08][t.aer] + [0, 0, .012, .01][t.tyr] + (.004 + .007 * (o.ClA[1] > .3 ? 1 : 0)) * w;
     var m = [1, .965, .925, .88][t.wgt]; o.mass = Math.round(s.mass * m + [0, 12, 26, 20][u] + 4 * (t.aer > 1 ? 2 : 0)); o.I = s.I.map(function (x) { return x * o.mass / s.mass; }); return o;

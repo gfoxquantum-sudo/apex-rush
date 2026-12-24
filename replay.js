@@ -18,6 +18,7 @@ Recorder.prototype = {
     this.f.push(A); if (this.f.length > REC.MAX) { this.f.splice(0, 150); this.t0 = this.f[0][0]; }
   },
   hit: function (i, h) { this.ev.push({ t: this.T, i: i, k: 'hit', h: { x: h.x.slice(), n: h.n.slice(), v: h.v, vt: h.vt } }); },
+  /* 記下的事件供精彩片段使用，見 spare.js 的 Moments */
   mark: function (i, k, v) { this.ev.push({ t: this.T, i: i, k: k, v: v }); },
   /* 倒轉之後，把倒掉的那段記錄也剪掉 */
   cut: function (T) { while (this.f.length > 1 && this.f[this.f.length - 1][0] > T) this.f.pop(); this.ev = this.ev.filter(function (e) { return e.t <= T; }); this.T = T; this.sum = this.sum.map(function () { return -1; }); }

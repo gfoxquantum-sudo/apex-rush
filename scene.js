@@ -324,7 +324,7 @@ function Showroom(renderer) {
   var fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x111315 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -1; E.add(fl); S.environment = new THREE.PMREMGenerator(renderer).fromScene(E, .006).texture;
   var k = new THREE.SpotLight(0xfff4e6, 330, 30, .6, .8, 1.6); k.position.set(3.5, 7.5, 4); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -.0004; k.shadow.normalBias = .03; S.add(k, k.target);
   var tx = canvasTex(1024, 1024, function (g, w) { g.fillStyle = '#3a3d40'; g.fillRect(0, 0, w, w); speckle(g, w, w, 50000, function () { var v = 40 + rnd() * 50 | 0; return 'rgba(' + v + ',' + v + ',' + v + ',.35)'; }); g.strokeStyle = 'rgba(12,13,14,.8)'; g.lineWidth = 3; for (var i = 0; i <= 4; i++) { g.strokeRect(i * 256, -5, 256, w + 10); g.strokeRect(-5, i * 256, w + 10, 256); } }, true); tx.repeat.set(5, 5);
-  var f = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: tx, color: 0x6d7073, roughness: .4, metalness: .12 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; S.add(f); this.exposure = 1.05;
+  var f = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: tx, color: 0x6d7073, roughness: .4, metalness: .12 })); Surf.apply(f.material, 'co'); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; S.add(f); this.exposure = 1.05;
   var st = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.1, 3) }); [-3.4, 0, 3.4].forEach(function (x) { var b = new THREE.Mesh(rbox(.09, .05, 13, .015), st); b.position.set(x, 4.6, -1); S.add(b); });
 }
 /* 後製：HDR 多重取樣 → 環境遮蔽、濕地反射、光束 → 泛光 → ACES 色調映射、暗角、細顆粒 */

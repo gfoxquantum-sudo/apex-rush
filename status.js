@@ -26,6 +26,7 @@ var CarStatus = (function () {
     add('Engine and fuel', 'rad', s.ev ? 'Battery cooler' : 'Radiator', D.cooling > .5 ? 3 : D.cooling > .12 ? 2 : D.cooling > .01 ? 1 : 0, D.cooling > .5 ? 'Burst' : D.cooling > .01 ? 'Leaking' : 'OK', D.cooling > .01 ? 'Cooling down ' + pct(.93 * D.cooling) : '');
     add('Engine and fuel', 'tw', 'Water temperature', c.Tw > 126 ? 3 : c.Tw > 115 ? 2 : c.Tw > 106 ? 1 : 0, Math.round(c.Tw) + ' °C', hot > .02 ? 'Overheating, engine cutting power' : '');
     add('Engine and fuel', 'gear', 'Gearbox', D.gear > .5 ? 3 : D.gear > .15 ? 2 : D.gear > .01 ? 1 : 0, D.gear > .01 ? 'Damaged ' + pct(D.gear) : 'OK', D.gear > .01 ? 'Shifts take ' + (.16 * (1 + 3 * D.gear)).toFixed(2) + ' s' : '');
+    var sq = SIG[s.sig], so = c.sg || {}; if (sq) add('Engine and fuel', 'sig', sq.n, 0, sq.a ? (so.on ? sq.a : sq.b) : 'Always on', s.sig === 'ff' || s.sig === 'f2' ? 'Charge ' + pct(so.e) : s.ev && so.on ? 'Returning ' + Math.round(c.regen / 1000) + ' kW' : '');
     var fu = c.fuel / s.tank, lk = D.leak > .02 && c.use.fuel; add('Engine and fuel', 'fuel', s.ev ? 'Battery' : 'Fuel tank', fu <= 0 || lk && D.leak > .5 ? 3 : lk || fu < .1 ? 2 : fu < .2 ? 1 : 0, lk ? 'Leaking' : s.ev ? pct(fu) : c.fuel.toFixed(1) + ' L', lk ? (s.ev ? pct(fu) + ' left, pack damaged' : c.fuel.toFixed(1) + ' L left, losing ' + (D.leak * 5.4).toFixed(1) + ' L per minute') : life && life.left > life.laps ? 'Not enough to finish' : '');
     // 底盤：四輪各自的懸吊、輪胎、煞車
     W.forEach(function (w, i) {

@@ -24,7 +24,7 @@ ServiceVan.prototype.run = function (r, dt) { // r.fix 有值時出現
 };
 /* 路邊技師：沿用維修站的人物與工具，另外多備一組 */
 (function () {
-  var HID = new THREE.Matrix4().makeScale(0, 0, 0), HM = ['torso', 'head', 'leg', 'arm', 'boot', 'hand', 'tyr', 'band', 'gun', 'jackM', 'pole', 'noz', 'hose'], CN = [12, 12, 48, 48, 24, 24, 8, 8, 4, 2, 1, 1, 14];
+  var HID = new THREE.Matrix4().makeScale(0, 0, 0), HM = ['torso', 'head', 'leg', 'arm', 'boot', 'hand', 'tyr', 'band', 'gun', 'jackM', 'pole', 'noz', 'hose', 'ext'], CN = [12, 12, 48, 48, 24, 24, 8, 8, 4, 2, 1, 1, 14, 1];
   PitStage.prototype.aidHide = function () { var s = this, E = this.N; HM.forEach(function (k, j) { var m = s[k]; for (var i = 0; i < CN[j]; i++) m.setMatrixAt(E * CN[j] + i, HID); m.instanceMatrix.needsUpdate = true; }); this.aidOn = false; if (this.ballR) { this.ball.center.copy(this.ballC); this.ball.radius = this.ballR; } };
   PitStage.prototype.aid = function (r, dt, time) {
     var f = r && r.fix; if (!f || f.st !== 'stop') { if (this.aidOn) { this.aidHide(); if (r) r.wheelOff = null; } return; } var s = this, E = this.N, c = r.car, u = f.u, T = this.T, S = smooth, i;
@@ -132,7 +132,7 @@ function dressGarage(show) {
   [[7.6, 7.2], [8.3, 6.5], [-7.9, -6.9]].forEach(function (p) { A(rbox(.4, .035, .4, .015), 0x15181b, mat4(p[0], .02, p[1])); A(lathe([[.155, 0], [.028, .58], [0, .59]], 18), 0xf0641a, mat4(p[0], .035, p[1])); A(lathe([[.112, 0], [.077, .16]], 18), 0xecebe4, mat4(p[0], .245, p[1], 1.03)); });
   // 地上：低身千斤頂、手推車上的胎壓槍
   A(rbox(.36, .13, 1.0, .04), 0xb3321f, mat4(-5.6, .16, 5.2, 1, 1, 1, .7)); A(rod([-5.3, .24, 5.6], [-4.7, 1.0, 6.3], .02, 8), 0xc4c8cb); [-1, 1].forEach(function (s) { A(new THREE.CylinderGeometry(.07, .07, .05, 14).rotateZ(Math.PI / 2), 0x101112, mat4(-5.6 + s * .16, .07, 5.2 + .3 * s, 1, 1, 1, .7)); });
-  var m = new THREE.Mesh(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: .12, envMapIntensity: .42 })); m.receiveShadow = true; S.add(m);
+  var m = new THREE.Mesh(merge(L), Surf.apply(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: .12, envMapIntensity: .42 }), 'pm')); m.receiveShadow = true; S.add(m);
   m.material.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(.75+.95*max(dot(normalize(vNormal),vec3(.25,.72,.6)),0.));'); }; // 牆面自己的打光，不會在地板上留下光斑
   // 贊助布條、牆上的燈條與地上的燈圈
   var bn = canvasTex(2048, 128, function (g, w, h) { for (var i = 0; i < 8; i++) sponsor(g, i, i * w / 8, 0, w / 8, h); }); [1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2, b = new THREE.Mesh(new THREE.PlaneGeometry(15.4, .92), new THREE.MeshStandardMaterial({ map: bn, roughness: .8, envMapIntensity: .3, emissive: 0xffffff, emissiveMap: bn, emissiveIntensity: .1 })); b.position.set(Math.sin(a) * -(R - .3), k === 2 ? 4.72 : 4.1, Math.cos(a) * -(R - .3)); b.rotation.y = a; S.add(b); });
