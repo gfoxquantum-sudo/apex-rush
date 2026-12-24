@@ -385,10 +385,42 @@ var SHAPES = {};
     if (id === 'v12' || id === 'f2' || id === 'hyper') { var wy = s.top(0, -1.68) || .9, wv = id === 'v12' ? [1.62, .2, .115] : id === 'hyper' ? [1.5, .26, .1] : [1.4, .17, .085]; box('carbon', wv[0], .018, wv[1], 0, wy + wv[2], -1.74, -.12, 0, 0, 'wing'); both(function (q) { box('carbon', .014, wv[2] + .03, .12, q * .4, wy + wv[2] / 2, -1.7, .2, 0, 0, 'wing'); box('carbon', .012, .07, wv[1] + .04, q * wv[0] / 2, wy + wv[2] - .015, -1.74, -.12, 0, 0, 'wing'); }); }
     return out;
   }
+  /* ── 側面輪廓：車身和外掛件都做好之後，再整台拉開比例。輪子和軸距不動。
+     f 車頭懸長、r 車尾懸長（公尺）；w 擋風玻璃頂端往前（正=直立、負=更斜）；g 後玻璃頂端往前（正=掀背切短、負=直立尾門）；
+     h 車頂高低比例；n 車鼻下壓；k 車尾上翹（負=往下收）；b 腰線以下的車身厚度 ── */
+  var SIL = {
+    fr: { f: .16, r: -.03, g: .1, w: .04, k: -.03 }, ff: { f: -.05, r: -.05, g: -.13, w: .14, h: .06 }, awd: { f: .1, r: .06, w: -.1, n: .05, k: .05, h: -.06 }, muscle: { f: .12, r: .26, g: .16, w: .13, n: -.05, k: .05 },
+    rally: { f: -.03, r: -.07, g: -.16, w: .18, h: .04, k: .02 }, gt: { f: .14, r: -.03, h: -.05, w: -.03, n: .03 }, suv: { f: .02, r: .02, g: -.2, w: .2, h: .03, n: -.05 }, proto: { f: .16, r: .38, n: .02, h: .1, k: -.02 },
+    lite: { f: -.05, r: -.04, g: .14, w: .06, h: .1, k: -.05 }, t86: { f: .02, r: .12, g: -.04, w: .2, h: .02, n: -.05, k: .03 }, r9: { f: -.05, r: .1, w: .1, h: .06, k: -.1, n: .03 }, f2: { f: .08, r: .02, w: -.08, n: .04, k: .02 },
+    v12: { f: .22, r: .1, w: -.12, g: -.06, h: -.1, n: .05, k: .07 }, ev: { f: -.08, r: .24, w: -.04, g: -.1, h: .05, k: .05 }, kei: { f: -.06, r: -.08, g: -.2, w: .26, h: .08, n: -.04 }, drift: { f: .04, r: .1, g: .1, w: .07, k: .08, n: .03 },
+    hyper: { f: .02, r: .2, g: -.05, h: .04, k: -.09 }, wasp: { f: -.06, r: -.1, h: .16, w: -.03, n: .03, k: .04 }, truck: { f: .03, r: .34, w: .16, n: -.04 }, retro: { f: .2, r: .16, g: .04, h: .03, n: .03, k: -.1 }
+  };
+  // 車尾這個高度往後移了多少（車牌、尾翼、排氣火焰用）；front=true 是車頭
+  function reach(d, t) { t = clamp(t, 0, 1); return d * t * t * (2 - t); }
+  SHAPES.sil = function (id) { return SIL[id] || {}; };
+  function post(id) {
+    var s = SIL[id] || {}, f = s.f || 0, r = s.r || 0, w = s.w || 0, g = s.g || 0, h = s.h || 0, n = s.n || 0, k = s.k || 0;
+    return function (x, y, z, o, rigid) {
+      var Y = y, Z = z; if (!rigid) {
+        var up = S(.86, 1.16, y); Z += up * (w * S(.95, .45, z) * S(-.35, .15, z) + g * S(-1.45, -.95, z) * S(-.15, -.7, z)); if (y > .84) Y += h * (y - .84) * S(-1.6, -.9, z) * S(1.2, .7, z);
+        Y += k * S(-1.0, -1.7, z) * S(.5, .85, y) - n * S(1.45, 2.15, z) * S(.35, .7, y);
+      }
+      if (z > 1.74) Z += reach(f, (z - 1.74) / .44); else if (z < -1.55) Z -= reach(r, (-1.55 - z) / .24); o[0] = x; o[1] = Y; o[2] = Z;
+    };
+  }
+  function stretch(id, e) {
+    if (/^wheel|steer|mirror/.test(e.part)) return; var fn = post(id), p = e.g.attributes.position, n = e.g.attributes.normal, N = p.count, o = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], H = .002;
+    for (var i = 0; i < N; i++) {
+      var x = p.getX(i), y = p.getY(i), z = p.getZ(i), R = !e.kit && isRigid(e, x), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i); fn(x, y, z, o, R); fn(x, y + H, z, b, R); fn(x, y, z + H, c, R); p.setXYZ(i, x, o[1], o[2]);
+      var yy = (b[1] - o[1]) / H, zy = (b[2] - o[2]) / H, yz = (c[1] - o[1]) / H, zz = (c[2] - o[2]) / H, X = (yy * zz - zy * yz) * nx, Y = zz * ny - zy * nz, Z = yy * nz - yz * ny, l = Math.sqrt(X * X + Y * Y + Z * Z) || 1; n.setXYZ(i, X / l, Y / l, Z / l);
+    }
+    e.g.computeBoundingSphere(); e.g.boundingSphere.radius += .8;
+  }
   window.buildShape = function (id, base, pts, skin) {
     var fn = SHAPES[id], list = base.map(function (e) { return { mat: e.mat, part: e.part, g: e.part === 'wheel' || e.part === 'wheelFix' ? (/rim/.test(e.mat) ? rim(e.g, id) : e.g) : warpGeo(e, fn) }; }), K = kit(id, list), by = {};
+    list.forEach(function (e) { stretch(id, e); });
     K.forEach(function (e) { var k = e.part + '|' + e.mat; (by[k] = by[k] || []).push({ g: e.g }); });
-    for (var k in by) { var g = merge(by[k]), n = g.attributes.position.count; g.deleteAttribute('color'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('uv1', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.computeBoundingSphere(); g.boundingSphere.radius += .8; skin(g, pts); var a = k.split('|'); list.push({ g: g, part: a[0], mat: a[1], kit: true }); }
+    for (var k in by) { var g = merge(by[k]), n = g.attributes.position.count; stretch(id, { g: g, part: k.split('|')[0], kit: true }); g.deleteAttribute('color'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('uv1', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.computeBoundingSphere(); g.boundingSphere.radius += .8; skin(g, pts); var a = k.split('|'); list.push({ g: g, part: a[0], mat: a[1], kit: true }); }
     return list;
   };
 })();

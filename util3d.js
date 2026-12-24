@@ -13,21 +13,23 @@ function geo(pos, idx, uv, col) {
 function merge(list) { // [{g, c(color), m(matrix)}] → 單一幾何
   var p = [], n = [], c = [];
   list.forEach(function (e) {
-    var g = e.g.index ? e.g.toNonIndexed() : e.g.clone(); if (e.m) g.applyMatrix4(e.m); var a = g.attributes, col = new THREE.Color(e.c || 0xffffff);
-    for (var i = 0; i < a.position.count; i++) { p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); var k = e.v ? 1 - e.v * rnd() : 1; c.push(col.r * k, col.g * k, col.b * k); }
+    var g = e.g.index ? e.g.toNonIndexed() : e.g.clone(); if (e.m) g.applyMatrix4(e.m); var a = g.attributes, col = new THREE.Color(e.c || 0xffffff), K = e.k && a.color; // k：保留原本的頂點色，再乘上 c
+    for (var i = 0; i < a.position.count; i++) { p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); var k = e.v ? 1 - e.v * rnd() : 1; if (K) { var kr = K.getX(i), kg = K.getY(i), kb = K.getZ(i), W = Math.min(kr, kg, kb) > .98; c.push(W ? col.r : kr, W ? col.g : kg, W ? col.b : kb); } else c.push(col.r * k, col.g * k, col.b * k); }
   });
   var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return o;
 }
 function mat4(x, y, z, sx, sy, sz, ry, rx, rz) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(sx || 1, sy || sx || 1, sz || sx || 1)); }
 
 
+/* 打亂順序：之後只要調低 count，就會均勻變稀疏（低畫質用） */
+function shuffled(L) { for (var i = L.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = L[i]; L[i] = L[j]; L[j] = t; } return L; }
 /* 把散佈全場的實例依位置切成小塊，看不到的塊（包含陰影那一趟）就不必畫 */
 function chunkInst(par, im, cell, list) { // 沿較長的軸對半切，直到一塊夠小或只剩十幾個；稀疏的地方不會切成一棵一塊
   var m = new THREE.Matrix4(), c = new THREE.Color(), all = [], P = [], i; for (i = 0; i < im.count; i++) { im.getMatrixAt(i, m); P.push([m.elements[12], m.elements[14]]); all.push(i); }
   (function cut(L) {
     var lo = [1e9, 1e9], hi = [-1e9, -1e9]; L.forEach(function (s) { for (var a = 0; a < 2; a++) { lo[a] = Math.min(lo[a], P[s][a]); hi[a] = Math.max(hi[a], P[s][a]); } }); var ax = hi[0] - lo[0] > hi[1] - lo[1] ? 0 : 1;
-    if (L.length > 18 && hi[ax] - lo[ax] > cell) { L.sort(function (a, b) { return P[a][ax] - P[b][ax]; }); var h = L.length >> 1; cut(L.slice(0, h)); cut(L.slice(h)); return; } if (!L.length) return;
-    var q = new THREE.InstancedMesh(im.geometry, im.material, L.length); L.forEach(function (s, j) { im.getMatrixAt(s, m); q.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(s, c); q.setColorAt(j, c); } }); q.castShadow = im.castShadow; q.receiveShadow = im.receiveShadow; q.computeBoundingSphere(); par.add(q); if (list) list.push(q);
+    if (L.length > 18 && hi[ax] - lo[ax] > cell) { L.sort(function (a, b) { return P[a][ax] - P[b][ax]; }); var h = L.length >> 1; cut(L.slice(0, h)); cut(L.slice(h)); return; } if (!L.length) return; if (im.userData.thin) shuffled(L);
+    var q = new THREE.InstancedMesh(im.geometry, im.material, L.length); q.userData.thin = im.userData.thin; L.forEach(function (s, j) { im.getMatrixAt(s, m); q.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(s, c); q.setColorAt(j, c); } }); q.castShadow = im.castShadow; q.receiveShadow = im.receiveShadow; q.computeBoundingSphere(); par.add(q); if (list) list.push(q);
   })(all);
 }
 

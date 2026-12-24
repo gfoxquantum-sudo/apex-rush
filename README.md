@@ -10,6 +10,8 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 
 - 8 條賽道、2 條公路，20 輛手感各不相同的車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 20 cars that each drive differently, up to 9 AI drivers with their own styles
 - 快速比賽、錦標賽、公路飆車、計時賽、甩尾挑戰、自由駕駛 / Quick race, championship, highway traffic, time trial, drift trial, free drive
+- 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞 / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars
+- 第一次比賽有逐步提示，手機會自動調整畫質保持順暢 / First-race tips, and automatic quality that keeps phones smooth
 - 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
 - 每台車各有一項真的會影響物理的招牌配備，例如單踏板動能回收、空氣煞車尾翼、後輪轉向 / Every car has one signature feature that really changes the physics, such as one-pedal regeneration, an air-brake wing or rear-wheel steering
 - 車漆、碳纖維、皮革、麂皮、格紋布、煞車碟和排氣管各有自己的表面質感 / Paint, carbon fibre, leather, suede, tartan, brake discs and exhausts each have their own surface
@@ -60,6 +62,12 @@ python3 -m http.server 8000
 
 On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. The phone vibrates on crashes, kerbs, grass, slides and gear changes, with adjustable strength. iPhone browsers cannot vibrate, so the speaker plays a deep hum you can feel; turn the volume up. Both devices need internet access. PeerJS's public server pairs them; the control data then goes directly between the two devices whenever the network allows it.
 
+### 和朋友連線 Racing friends online
+
+主選單按「朋友對戰」開房間，把連結、QR 碼或代碼傳給朋友，由房主按「開始比賽」。連線期間房主的頁面要一直開著。連線對戰沒有電腦對手、安全車和倒轉。連線由 PeerJS 的公用伺服器配對，有些公司或學校的網路會擋住。
+
+Choose Race Friends in the main menu, open a room and share the link, QR code or room code. The host starts the race and must keep the page open. Online races have no AI drivers, safety car or rewind. Players are matched through the public PeerJS server, which some work or school networks block.
+
 ## 測試 Tests (macOS)
 
 ```bash
@@ -67,6 +75,7 @@ JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
 $JSC physics.js track.js test-physics.js
 $JSC physics.js track.js ai.js test-ai.js
 $JSC physics.js track.js ai.js pit.js test-pit.js -- forest 6 3
+$JSC physics.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
 ```
 
 其他測試的指令寫在各檔案開頭。The other test files list their command at the top.

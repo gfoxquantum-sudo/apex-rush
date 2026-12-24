@@ -46,8 +46,8 @@ SpareCar.prototype = {
 };
 /* 幾個站在場邊的人，姿勢由 pit3d.js 的 man() 用反向運動學算 */
 function People(W, n, suits, hats) {
-  var G = PitStage.body(), M = function (r) { return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r }); }, a = M(.7), b = M(.24), s = this, c = new THREE.Color(); this.W = W; this.T = W.T; this.cam = null; this.cars = []; this.m = [];
-  [['torso', 1, a], ['head', 1, b], ['leg', 4, a], ['arm', 4, a], ['boot', 2, a], ['hand', 2, a]].forEach(function (q) { var g = new THREE.InstancedMesh(G[q[0]], q[2], n * q[1]); g.castShadow = true; g.frustumCulled = false; for (var i = 0; i < n * q[1]; i++) { var p = i / q[1] | 0; c.set(q[0] === 'head' ? hats[p] : q[0] === 'boot' || q[0] === 'hand' ? '#ffffff' : suits[p]); if (q[0] === 'leg' && p) c.set('#20242b'); g.setColorAt(i, c); } s[q[0]] = g; s.m.push(g); W.scene.add(g); });
+  var G = PitStage.body(), M = function (r) { return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r }); }, a = M(.8), b = PitStage.cloth(M(.22), 4), CL = { torso: PitStage.cloth(M(.82), 1), arm: PitStage.cloth(M(.82), 2), leg: PitStage.cloth(M(.86), 3) }, s = this, c = new THREE.Color(); this.W = W; this.T = W.T; this.cam = null; this.cars = []; this.m = [];
+  [['torso', 1, a], ['head', 1, b], ['leg', 4, a], ['arm', 4, a], ['boot', 2, a], ['hand', 2, a]].forEach(function (q) { var g = new THREE.InstancedMesh(G[q[0]], CL[q[0]] || q[2], n * q[1]); g.castShadow = true; g.frustumCulled = false; for (var i = 0; i < n * q[1]; i++) { var p = i / q[1] | 0; c.set(q[0] === 'head' ? hats[p] : q[0] === 'boot' || q[0] === 'hand' ? '#ffffff' : suits[p]); if (q[0] === 'leg' && p) c.set('#20242b'); g.setColorAt(i, c); } s[q[0]] = g; s.m.push(g); W.scene.add(g); });
   this.ext = new THREE.InstancedMesh(PitStage.bottle(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .3, roughness: .35 }), 1); this.ext.castShadow = true; this.ext.frustumCulled = false; this.m.push(this.ext); W.scene.add(this.ext);
 }
 ['man', 'bone', 'basis', 'toW', 'dodge'].forEach(function (k) { People.prototype[k] = PitStage.prototype[k]; });

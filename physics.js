@@ -19,7 +19,7 @@ function table(t, x) { // 線性內插查表 [[x,y],...]
 var CARS = {
   fr: {
     perf: [5.7, 279], tank: 62, eat: 1, rub: 1, price: 0, tr: 'Balanced tank, fuel use and tyre wear. The easiest to learn',
-    name: 'Gale S30', kind: 'Front engine, RWD', eng: 'front', look: 'Long-nose classic GT', body: { nose: 0, tail: 0, roof: 0.04 }, mass: 1450, mu: 40, I: [2150, 2350, 520], wb: 2.575, front: 0.52, hcg: 0.46,
+    name: 'Gale S30', kind: 'Front engine, RWD', eng: 'front', look: 'Long-nose classic GT', body: { nose: 0.16, tail: -0.03, roof: 0.04 }, mass: 1450, mu: 40, I: [2150, 2350, 520], wb: 2.575, front: 0.52, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [36000, 40000], cb: [2300, 2400], cr: [4000, 4200], arb: [17000, 7000], rc: [0.05, 0.09],
     CdA: 0.66, ClA: [0.06, 0.14], grip: 1.14, maxSteer: 0.62,
     torque: [[0, 120], [1000, 230], [1800, 400], [4800, 410], [6000, 370], [7000, 310], [7600, 230]], idle: 850, red: 7200, Ie: 0.17, turbo: 0.35, clutch: 720,
@@ -28,7 +28,7 @@ var CARS = {
   },
   ff: {
     perf: [6.3, 272], tank: 50, eat: 0.8, rub: 0.92, price: 0, tr: 'Small tank but thrifty. Front tyres wear faster than the rears',
-    name: 'Swift R20', kind: 'Front engine, FWD', eng: 'front', look: 'Tall hot hatch', body: { nose: -0.1, tail: 0, roof: 0.25 }, mass: 1360, mu: 38, I: [1950, 2150, 480], wb: 2.575, front: 0.62, hcg: 0.48,
+    name: 'Swift R20', kind: 'Front engine, FWD', eng: 'front', look: 'Tall hot hatch', body: { nose: -0.15, tail: -0.05, roof: 0.276 }, mass: 1360, mu: 38, I: [1950, 2150, 480], wb: 2.575, front: 0.62, hcg: 0.48,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.15, k: [37000, 34000], cb: [2400, 2000], cr: [4100, 3600], arb: [9000, 24000], rc: [0.05, 0.1],
     CdA: 0.7, ClA: [0.03, 0.1], grip: 1.12, maxSteer: 0.62,
     torque: [[0, 100], [1000, 180], [2300, 390], [4500, 400], [6200, 350], [6900, 290], [7300, 200]], idle: 850, red: 7000, Ie: 0.15, turbo: 0.5, clutch: 640,
@@ -37,7 +37,7 @@ var CARS = {
   },
   awd: {
     perf: [3.6, 318], tank: 73, eat: 1.22, rub: 1.05, price: 125000, tr: 'High-revving, naturally aspirated. Big tank, big thirst',
-    name: 'Falcon V10', kind: 'Mid engine, AWD', eng: 'mid', look: 'Low, wide supercar', body: { nose: 0.08, tail: 0.1, roof: -0.05 }, mass: 1520, mu: 42, I: [1900, 2150, 540], wb: 2.575, front: 0.43, hcg: 0.43,
+    name: 'Falcon V10', kind: 'Mid engine, AWD', eng: 'mid', look: 'Low, wide supercar', body: { nose: 0.18, tail: 0.16, roof: -0.058 }, mass: 1520, mu: 42, I: [1900, 2150, 540], wb: 2.575, front: 0.43, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [48000, 62000], cb: [2900, 3400], cr: [4700, 5400], arb: [26000, 17000], rc: [0.04, 0.07],
     CdA: 0.72, ClA: [0.35, 0.6], grip: 1.28, maxSteer: 0.58,
     torque: [[0, 150], [1000, 330], [3000, 450], [5000, 520], [6500, 560], [8000, 510], [8800, 400]], idle: 950, red: 8500, Ie: 0.14, turbo: 0, clutch: 900,
@@ -46,7 +46,7 @@ var CARS = {
   },
   muscle: {
     perf: [6.6, 294], tank: 70, eat: 1.3, rub: 1.22, price: 32000, tr: 'Huge torque. Eats rear tyres and fuel',
-    name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'Square-cut muscle car', body: { nose: 0.06, tail: 0.04, roof: 0.14 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
+    name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'Square-cut muscle car', body: { nose: 0.18, tail: 0.3, roof: 0.14 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [38000, 40000], cb: [2500, 2600], cr: [4300, 4400], arb: [19000, 8000], rc: [0.05, 0.1],
     CdA: 0.78, ClA: [0.05, 0.12], grip: 1.15, maxSteer: 0.62,
     torque: [[0, 200], [1000, 430], [2500, 560], [4200, 610], [5500, 560], [6500, 460], [7000, 340]], idle: 750, red: 6600, Ie: 0.24, turbo: 0, clutch: 980,
@@ -55,7 +55,7 @@ var CARS = {
   },
   rally: {
     perf: [5.0, 268], tank: 55, eat: 0.95, rub: 0.86, price: 28000, tr: 'Tyres last, and grass or gravel barely slow it',
-    name: 'Fox R4', kind: 'Front engine, AWD', eng: 'front', look: 'Rally hatch for any surface', body: { nose: -0.08, tail: 0, roof: 0.3 }, mass: 1290, mu: 38, I: [1850, 2050, 480], wb: 2.575, front: 0.57, hcg: 0.52, dirt: 1.28,
+    name: 'Fox R4', kind: 'Front engine, AWD', eng: 'front', look: 'Rally hatch for any surface', body: { nose: -0.11, tail: -0.07, roof: 0.32 }, mass: 1290, mu: 38, I: [1850, 2050, 480], wb: 2.575, front: 0.57, hcg: 0.52, dirt: 1.28,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [33000, 33000], cb: [2500, 2400], cr: [4200, 4100], arb: [10000, 15000], rc: [0.05, 0.1],
     CdA: 0.76, ClA: [0.1, 0.26], grip: 1.14, maxSteer: 0.66,
     torque: [[0, 120], [1000, 200], [2400, 440], [4500, 460], [6000, 390], [7000, 300], [7500, 200]], idle: 900, red: 7000, Ie: 0.14, turbo: 0.55, clutch: 760,
@@ -64,7 +64,7 @@ var CARS = {
   },
   gt: {
     perf: [4.9, 305], tank: 74, eat: 1.1, rub: 1, price: 88000, tr: 'AWD and a big tank: fast with long range',
-    name: 'Wolf GT4', kind: 'Front engine, AWD', eng: 'front', look: 'Wide-body coupe with a giant wing', body: { nose: 0.04, tail: 0.05, roof: 0.16 }, mass: 1610, mu: 43, I: [2300, 2500, 580], wb: 2.575, front: 0.54, hcg: 0.46,
+    name: 'Wolf GT4', kind: 'Front engine, AWD', eng: 'front', look: 'Wide-body coupe with a giant wing', body: { nose: 0.18, tail: 0.02, roof: 0.143 }, mass: 1610, mu: 43, I: [2300, 2500, 580], wb: 2.575, front: 0.54, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.4, k: [50000, 52000], cb: [3000, 3000], cr: [4900, 5000], arb: [20000, 19000], rc: [0.04, 0.08],
     CdA: 0.76, ClA: [0.3, 0.55], grip: 1.24, maxSteer: 0.6,
     torque: [[0, 150], [1000, 260], [2600, 540], [5200, 600], [6400, 540], [7200, 430], [7700, 300]], idle: 900, red: 7300, Ie: 0.16, turbo: 0.5, clutch: 960,
@@ -73,7 +73,7 @@ var CARS = {
   },
   suv: {
     perf: [4.6, 289], tank: 88, eat: 1.35, rub: 1.2, price: 65000, tr: 'Largest tank, but heavy and thirsty',
-    name: 'Mastiff X8', kind: 'Front engine, AWD', eng: 'front', look: 'High-riding performance SUV', body: { nose: 0, tail: 0.02, roof: 0.52 }, mass: 2050, mu: 48, I: [3300, 3500, 900], wb: 2.575, front: 0.54, hcg: 0.6, dirt: 1.16,
+    name: 'Mastiff X8', kind: 'Front engine, AWD', eng: 'front', look: 'High-riding performance SUV', body: { nose: 0.02, tail: 0.04, roof: 0.541 }, mass: 2050, mu: 48, I: [3300, 3500, 900], wb: 2.575, front: 0.54, hcg: 0.6, dirt: 1.16,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [54000, 56000], cb: [3700, 3700], cr: [5400, 5400], arb: [36000, 34000], rc: [0.08, 0.12],
     CdA: 0.98, ClA: [0.02, 0.06], grip: 1.165, maxSteer: 0.6,
     torque: [[0, 220], [1000, 380], [2000, 760], [4500, 780], [5800, 680], [6600, 520], [7000, 380]], idle: 750, red: 6700, Ie: 0.22, turbo: 0.45, clutch: 1200,
@@ -82,7 +82,7 @@ var CARS = {
   },
   proto: {
     perf: [3.9, 298], tank: 75, eat: 0.95, rub: 0.82, price: 320000, tr: 'Built for endurance: gentle on tyres, long range',
-    name: 'Owl P1', kind: 'Mid engine, RWD', eng: 'mid', look: 'Endurance prototype with huge downforce', body: { nose: 0.14, tail: 0.2, roof: -0.08 }, mass: 1080, mu: 34, I: [1500, 1700, 360], wb: 2.575, front: 0.46, hcg: 0.36,
+    name: 'Owl P1', kind: 'Mid engine, RWD', eng: 'mid', look: 'Endurance prototype with huge downforce', body: { nose: 0.3, tail: 0.58, roof: -0.069 }, mass: 1080, mu: 34, I: [1500, 1700, 360], wb: 2.575, front: 0.46, hcg: 0.36,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [82000, 88000], cb: [4200, 4300], cr: [5600, 5700], arb: [22000, 14000], rc: [0.03, 0.05],
     CdA: 0.86, ClA: [1.05, 1.4], grip: 1.36, maxSteer: 0.52,
     torque: [[0, 150], [1000, 280], [3000, 430], [5000, 500], [6500, 520], [7800, 480], [8500, 380]], idle: 1100, red: 8200, Ie: 0.1, turbo: 0.2, clutch: 820,
@@ -91,7 +91,7 @@ var CARS = {
   },
   lite: {
     perf: [6.4, 233], tank: 45, eat: 0.72, rub: 0.72, price: 12000, tr: 'Lightest petrol car. Fuel and tyres last for ages', ref: 'Light Japanese roadster',
-    name: 'Sparrow M5', kind: 'Front engine, RWD', eng: 'front', look: 'Small sports car, barely over a tonne', body: { nose: -0.12, tail: -0.02, roof: 0.02 }, mass: 1080, mu: 32, I: [1480, 1640, 370], wb: 2.575, front: 0.51, hcg: 0.43,
+    name: 'Sparrow M5', kind: 'Front engine, RWD', eng: 'front', look: 'Small sports car, barely over a tonne', body: { nose: -0.17, tail: -0.06, roof: 0.041 }, mass: 1080, mu: 32, I: [1480, 1640, 370], wb: 2.575, front: 0.51, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.95, k: [27000, 26000], cb: [1800, 1750], cr: [3100, 3000], arb: [10500, 4200], rc: [0.05, 0.09],
     CdA: 0.62, ClA: [0.03, 0.08], grip: 1.12, maxSteer: 0.64,
     torque: [[0, 80], [1000, 140], [2500, 185], [4000, 205], [6000, 198], [7000, 184], [7700, 140]], idle: 850, red: 7500, Ie: 0.09, turbo: 0, clutch: 360,
@@ -100,7 +100,7 @@ var CARS = {
   },
   t86: {
     perf: [7.0, 224], tank: 50, eat: 0.75, rub: 0.85, price: 15000, tr: 'Light, thrifty and tail-happy. Great for drifting', ref: 'Eighties Japanese hatchback',
-    name: 'Kite T86', kind: 'Front engine, RWD', eng: 'front', look: 'Boxy eighties hatchback', body: { nose: -0.08, tail: 0, roof: 0.18 }, mass: 960, mu: 30, I: [1380, 1520, 340], wb: 2.575, front: 0.53, hcg: 0.46,
+    name: 'Kite T86', kind: 'Front engine, RWD', eng: 'front', look: 'Boxy eighties hatchback', body: { nose: -0.06, tail: 0.12, roof: 0.187 }, mass: 960, mu: 30, I: [1380, 1520, 340], wb: 2.575, front: 0.53, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.9, k: [25000, 24000], cb: [1700, 1600], cr: [2900, 2800], arb: [9500, 4800], rc: [0.05, 0.12],
     CdA: 0.67, ClA: [0.02, 0.05], grip: 1.09, maxSteer: 0.68,
     torque: [[0, 60], [1000, 100], [3000, 142], [5200, 160], [7000, 157], [7800, 146], [8300, 105]], idle: 950, red: 8000, Ie: 0.075, turbo: 0, clutch: 300,
@@ -109,7 +109,7 @@ var CARS = {
   },
   r9: {
     perf: [3.9, 291], tank: 64, eat: 1.02, rub: 0.9, price: 150000, tr: '9,000 rpm flat-six. Weight on the rear, superb corner exits', ref: 'Rear-engine track special',
-    name: 'Cicada R9', kind: 'Rear engine, RWD', eng: 'rear', look: 'Round lights, wide hips, built for the track', body: { nose: 0, tail: 0.02, roof: 0.1 }, mass: 1450, mu: 38, I: [1950, 2150, 500], wb: 2.575, front: 0.41, hcg: 0.42,
+    name: 'Cicada R9', kind: 'Rear engine, RWD', eng: 'rear', look: 'Round lights, wide hips, built for the track', body: { nose: -0.05, tail: 0.12, roof: 0.117 }, mass: 1450, mu: 38, I: [1950, 2150, 500], wb: 2.575, front: 0.41, hcg: 0.42,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [48000, 68000], cb: [2800, 3500], cr: [4600, 5600], arb: [24000, 9000], rc: [0.04, 0.06],
     CdA: 0.84, ClA: [0.7, 1.4], grip: 1.3, maxSteer: 0.6,
     torque: [[0, 150], [1000, 280], [3000, 380], [5000, 430], [6300, 465], [8000, 452], [8500, 438], [9200, 330]], idle: 950, red: 9000, Ie: 0.11, turbo: 0, clutch: 820,
@@ -118,7 +118,7 @@ var CARS = {
   },
   f2: {
     perf: [4.3, 334], tank: 65, eat: 0.88, rub: 1.08, price: 210000, tr: 'Thrifty hybrid. All 800 hp goes to the rear wheels', ref: 'Mid-engine V6 hybrid supercar',
-    name: 'Eagle F2', kind: 'Mid engine, RWD', eng: 'mid', look: 'Curvy hybrid supercar', body: { nose: 0.02, tail: 0.02, roof: 0 }, mass: 1500, mu: 40, I: [1850, 2100, 520], wb: 2.575, front: 0.42, hcg: 0.42,
+    name: 'Eagle F2', kind: 'Mid engine, RWD', eng: 'mid', look: 'Curvy hybrid supercar', body: { nose: 0.1, tail: 0.04, roof: 0 }, mass: 1500, mu: 40, I: [1850, 2100, 520], wb: 2.575, front: 0.42, hcg: 0.42,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.35, k: [47000, 62000], cb: [2850, 3400], cr: [4700, 5400], arb: [24000, 11000], rc: [0.04, 0.06],
     CdA: 0.7, ClA: [0.4, 0.75], grip: 1.3, maxSteer: 0.58,
     torque: [[0, 350], [1000, 480], [3000, 700], [6000, 740], [7500, 740], [8000, 725], [8700, 520]], idle: 950, red: 8500, Ie: 0.12, turbo: 0.12, clutch: 1200,
@@ -127,7 +127,7 @@ var CARS = {
   },
   v12: {
     perf: [3.3, 354], tank: 78, eat: 1.4, rub: 1.15, price: 280000, tr: '1,000 hp V12. Big tank that still empties fast', ref: 'V12 hybrid flagship',
-    name: 'Shark V12', kind: 'Mid engine, AWD', eng: 'mid', look: 'Sharp wedge with a 1,000 hp V12', body: { nose: 0.12, tail: 0.12, roof: -0.03 }, mass: 1780, mu: 44, I: [2250, 2550, 620], wb: 2.575, front: 0.44, hcg: 0.43,
+    name: 'Shark V12', kind: 'Mid engine, AWD', eng: 'mid', look: 'Sharp wedge with a 1,000 hp V12', body: { nose: 0.34, tail: 0.22, roof: -0.046 }, mass: 1780, mu: 44, I: [2250, 2550, 620], wb: 2.575, front: 0.44, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.5, k: [56000, 70000], cb: [3300, 3900], cr: [5400, 6200], arb: [28000, 17000], rc: [0.04, 0.07],
     CdA: 0.76, ClA: [0.42, 0.72], grip: 1.31, maxSteer: 0.58,
     torque: [[0, 480], [1000, 600], [3000, 800], [5500, 890], [7000, 900], [8500, 840], [9300, 755], [9800, 560]], idle: 1000, red: 9500, Ie: 0.17, turbo: 0, clutch: 1600,
@@ -136,7 +136,7 @@ var CARS = {
   },
   ev: {
     perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 110000, ev: 1, tr: 'Lifting off and braking recharge it. Instant torque', ref: 'Four-door electric performance car',
-    name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric coupe', body: { nose: 0, tail: 0.06, roof: 0.14 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
+    name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric coupe', body: { nose: -0.08, tail: 0.3, roof: 0.157 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [62000, 65000], cb: [3900, 4000], cr: [6000, 6100], arb: [27000, 24000], rc: [0.05, 0.08],
     CdA: 0.62, ClA: [0.05, 0.14], grip: 1.21, maxSteer: 0.6,
     torque: [[0, 650], [8000, 650], [10000, 535], [12000, 445], [14000, 380], [16000, 325], [16600, 200]], idle: 60, red: 16000, Ie: 0.045, turbo: 0, clutch: 1100,
@@ -145,7 +145,7 @@ var CARS = {
   },
   kei: {
     perf: [7.0, 217], tank: 36, eat: 0.6, rub: 0.7, price: 9000, tr: 'Under 800 kg. Darts into corners, but the front pushes wide on power', ref: 'Japanese kei hot hatch',
-    name: 'Bean K6', kind: 'Front engine, FWD', eng: 'front', look: 'Short, tall city hatch', body: { nose: -0.16, tail: 0, roof: 0.36 }, mass: 790, mu: 25, I: [1010, 1090, 300], wb: 2.575, front: 0.61, hcg: 0.5,
+    name: 'Bean K6', kind: 'Front engine, FWD', eng: 'front', look: 'Short, tall city hatch', body: { nose: -0.22, tail: -0.08, roof: 0.404 }, mass: 790, mu: 25, I: [1010, 1090, 300], wb: 2.575, front: 0.61, hcg: 0.5,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.72, k: [21000, 19500], cb: [1400, 1250], cr: [2450, 2250], arb: [5000, 14500], rc: [0.05, 0.1],
     CdA: 0.66, ClA: [0.01, 0.03], grip: 1.07, maxSteer: 0.68,
     torque: [[0, 60], [1200, 90], [2600, 185], [4200, 190], [6000, 168], [7500, 128], [8200, 80]], idle: 950, red: 7800, Ie: 0.055, turbo: 0.55, clutch: 330,
@@ -154,7 +154,7 @@ var CARS = {
   },
   drift: {
     perf: [6.0, 310], tank: 60, eat: 1.15, rub: 1.35, price: 58000, tr: 'Huge steering lock and a locked rear axle. Built to go sideways', ref: 'Nineties Japanese drift coupe',
-    name: 'Crane D15', kind: 'Front engine, RWD', eng: 'front', look: 'Low, wide drift coupe', body: { nose: 0.02, tail: 0.04, roof: 0.14 }, mass: 1240, mu: 36, I: [1700, 1880, 430], wb: 2.575, front: 0.53, hcg: 0.43,
+    name: 'Crane D15', kind: 'Front engine, RWD', eng: 'front', look: 'Low, wide drift coupe', body: { nose: 0.06, tail: 0.14, roof: 0.14 }, mass: 1240, mu: 36, I: [1700, 1880, 430], wb: 2.575, front: 0.53, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.1, k: [44000, 30000], cb: [2600, 2000], cr: [4300, 3500], arb: [23000, 4500], rc: [0.04, 0.09],
     CdA: 0.86, ClA: [0.12, 0.14], grip: 1.18, maxSteer: 0.95,
     torque: [[0, 110], [1500, 220], [3200, 400], [4600, 590], [6200, 600], [7200, 530], [7800, 380]], idle: 950, red: 7600, Ie: 0.12, turbo: 0.48, clutch: 1050,
@@ -163,7 +163,7 @@ var CARS = {
   },
   hyper: {
     perf: [3.5, 416], tank: 100, eat: 1.7, rub: 1.3, price: 520000, tr: 'Four turbos and 1,500 hp. Nothing is faster in a straight line, but it is heavy', ref: 'Quad-turbo W16 hypercar',
-    name: 'Comet W16', kind: 'Mid engine, AWD', eng: 'mid', look: 'Rounded hypercar with a moving wing', body: { nose: 0.05, tail: 0.06, roof: 0.06 }, mass: 1990, mu: 50, I: [2700, 3000, 740], wb: 2.575, front: 0.44, hcg: 0.44,
+    name: 'Comet W16', kind: 'Mid engine, AWD', eng: 'mid', look: 'Rounded hypercar with a moving wing', body: { nose: 0.07, tail: 0.26, roof: 0.07 }, mass: 1990, mu: 50, I: [2700, 3000, 740], wb: 2.575, front: 0.44, hcg: 0.44,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.75, k: [60000, 76000], cb: [3700, 4300], cr: [5900, 6700], arb: [30000, 20000], rc: [0.04, 0.07],
     CdA: 0.74, ClA: [0.35, 0.6], grip: 1.31, maxSteer: 0.56,
     torque: [[0, 500], [1000, 800], [2000, 1500], [5000, 1600], [6000, 1570], [6700, 1560], [7200, 1050]], idle: 800, red: 6950, Ie: 0.32, turbo: 0.55, clutch: 2500,
@@ -172,7 +172,7 @@ var CARS = {
   },
   wasp: {
     perf: [3.7, 262], tank: 40, eat: 0.7, rub: 0.78, price: 74000, tr: '620 kg and 11,500 rpm. Feels like a kart: instant, twitchy, unforgiving', ref: 'Ultralight track toy',
-    name: 'Wasp 620', kind: 'Mid engine, RWD', eng: 'mid', look: 'Tiny track car with bulging arches', body: { nose: 0.02, tail: 0, roof: -0.05 }, mass: 620, mu: 21, I: [730, 830, 195], wb: 2.575, front: 0.43, hcg: 0.34,
+    name: 'Wasp 620', kind: 'Mid engine, RWD', eng: 'mid', look: 'Tiny track car with bulging arches', body: { nose: -0.04, tail: -0.1, roof: -0.028 }, mass: 620, mu: 21, I: [730, 830, 195], wb: 2.575, front: 0.43, hcg: 0.34,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.7, k: [36000, 43000], cb: [1500, 1750], cr: [2450, 2850], arb: [7500, 3500], rc: [0.03, 0.05],
     CdA: 0.82, ClA: [0.45, 0.72], grip: 1.35, maxSteer: 0.56,
     torque: [[0, 50], [2000, 110], [5000, 165], [8000, 203], [10000, 205], [11000, 192], [11800, 130]], idle: 1300, red: 11500, Ie: 0.032, turbo: 0, clutch: 380,
@@ -181,7 +181,7 @@ var CARS = {
   },
   truck: {
     perf: [5.9, 267], tank: 95, eat: 1.5, rub: 1.1, price: 46000, tr: 'Tall, heavy and light at the back. Leans, slides and shrugs off dirt', ref: 'Supercharged desert pickup',
-    name: 'Bison T8', kind: 'Front engine, AWD', eng: 'front', look: 'Off-road pickup with a V8', body: { nose: 0.02, tail: 0.04, roof: 0.6 }, mass: 2380, mu: 54, I: [4000, 4300, 1050], wb: 2.575, front: 0.61, hcg: 0.66, dirt: 1.34,
+    name: 'Bison T8', kind: 'Front engine, AWD', eng: 'front', look: 'Off-road pickup with a V8', body: { nose: 0.05, tail: 0.38, roof: 0.6 }, mass: 2380, mu: 54, I: [4000, 4300, 1050], wb: 2.575, front: 0.61, hcg: 0.66, dirt: 1.34,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.95, k: [47000, 44000], cb: [3600, 3000], cr: [5200, 4600], arb: [40000, 12000], rc: [0.08, 0.16],
     CdA: 1.45, ClA: [0, 0.02], grip: 1.1, maxSteer: 0.62,
     torque: [[0, 250], [1000, 520], [2400, 840], [4000, 880], [5500, 800], [6200, 690], [6700, 480]], idle: 700, red: 6400, Ie: 0.28, turbo: 0.1, clutch: 1450,
@@ -190,7 +190,7 @@ var CARS = {
   },
   retro: {
     perf: [6.1, 249], tank: 64, eat: 1.05, rub: 0.8, price: 36000, tr: 'Thin tyres, soft springs, slow steering. Slides early, but always gently', ref: 'Sixties grand tourer',
-    name: 'Heron 63', kind: 'Front engine, RWD', eng: 'front', look: 'Long-bonnet sixties classic', body: { nose: 0.04, tail: 0.02, roof: 0.1 }, mass: 1190, mu: 40, I: [1750, 1900, 420], wb: 2.575, front: 0.51, hcg: 0.48,
+    name: 'Heron 63', kind: 'Front engine, RWD', eng: 'front', look: 'Long-bonnet sixties classic', body: { nose: 0.24, tail: 0.18, roof: 0.109 }, mass: 1190, mu: 40, I: [1750, 1900, 420], wb: 2.575, front: 0.51, hcg: 0.48,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [23000, 22000], cb: [1700, 1600], cr: [2900, 2750], arb: [8500, 1500], rc: [0.06, 0.12],
     CdA: 0.72, ClA: [-0.02, -0.02], grip: 1.05, maxSteer: 0.66,
     torque: [[0, 130], [1000, 240], [2500, 330], [4000, 365], [5200, 340], [6000, 290], [6500, 200]], idle: 750, red: 6100, Ie: 0.24, turbo: 0, clutch: 640,

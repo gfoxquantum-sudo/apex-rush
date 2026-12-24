@@ -76,6 +76,8 @@ TP.locate = function (x, z, o) {
 };
 TP.height = function (x, z, o) {
   this.locate(x, z, o); var ad = Math.abs(o.d), w = this.wallO(o), road = o.y - o.bank * clamp(o.d, -18, 18);
+  var e = w > this.wallD + .01 ? (w - this.wallD) / (this.pit.out - this.wallD) : 0; // 維修大樓底下整平，草坡退到樓房後面
+  if (e > 0) { var q = w + 12 * e; road -= .3 * e * smooth(w + .3, w + 1.4, ad); return ad < q ? road : lerp(road, this.hills(x, z), smooth(q, q + (this.def.theme === 'city' ? 14 : 30), ad)); }
   if (ad < w - 2) return road; return lerp(road, this.hills(x, z), smooth(w - 2, w + (this.def.theme === 'city' ? 14 : 30), ad));
 };
 var tmpA = {}, tmpB = {};
