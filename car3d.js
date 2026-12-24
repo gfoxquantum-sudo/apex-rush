@@ -15,7 +15,13 @@ var SKINS = {
   r9: { paint: '#c4c9c9', stripe: '#1c8a3c', stripeW: 0, rim: 0x1c8a3c, rim2: 0x26a24a, accent: 0x1a1b1d, cal: 0xd8b400, wing: 'gt', wy: .13, wz: -.02, top: 9, num: '09' },
   f2: { paint: '#c8150f', stripe: '#0b0c0e', stripeW: 0, rim: 0x55585c, rim2: 0xc3a24a, accent: 0x6a3a20, cal: 0xd8b400, wing: '', top: 9, num: '29' },
   v12: { paint: '#6aa522', stripe: '#0b0c0e', stripeW: 0, rim: 0x17181a, rim2: 0x44474b, accent: 0x20351a, cal: 0x6aa522, wing: '', top: 9, num: '12' },
-  ev: { paint: '#2b6f9e', stripe: '#0b0c0e', stripeW: 0, rim: 0x2a2c2f, rim2: 0xd4d7da, accent: 0xd8d2c4, cal: 0xb8c21a, wing: '', top: 9, num: '07' }
+  ev: { paint: '#2b6f9e', stripe: '#0b0c0e', stripeW: 0, rim: 0x2a2c2f, rim2: 0xd4d7da, accent: 0xd8d2c4, cal: 0xb8c21a, wing: '', top: 9, num: '07' },
+  kei: { paint: '#e8b81c', stripe: '#0b0c0e', stripeW: 0, rim: 0xe6e4dc, rim2: 0xe6e4dc, accent: 0x20242a, cal: 0xc02018, wing: '', top: 1.2, num: '66' },
+  drift: { paint: '#d9dde0', stripe: '#0b0c0e', stripeW: 0, rim: 0xc48a2c, rim2: 0xe0b45c, accent: 0x501418, cal: 0xc02018, wing: 'gt', wy: .1, top: 9, num: '15' },
+  hyper: { paint: '#123a86', stripe: '#0b0c0e', stripeW: 0, rim: 0x9ba0a6, rim2: 0xd4d7da, accent: 0x6a3f22, cal: 0x7fb4ff, wing: '', top: 9, num: '16' },
+  wasp: { paint: '#f0c400', stripe: '#0b0c0e', stripeW: .16, rim: 0x141517, rim2: 0x3a3c40, accent: 0x1a1a1c, cal: 0xf0c400, wing: 'gt', wy: -.02, wz: -.05, top: 9, num: '62' },
+  truck: { paint: '#7a8a5c', stripe: '#0b0c0e', stripeW: 0, rim: 0x1b1c1e, rim2: 0xb08a4a, accent: 0x3a2a1c, cal: 0xc84a0a, wing: '', top: 9, num: '08' },
+  retro: { paint: '#1d4a3a', stripe: '#e8dcc0', stripeW: 0, rim: 0xd4d7da, rim2: 0xf0f0ee, accent: 0x7a3f1c, cal: 0x55585c, wing: '', top: 9, num: '63' }
 };
 /* 塗裝：k 是圖案、a/b 是兩個配色、f 是側看時泛出的變色漆光澤；直接在車漆著色器裡畫，撞壞、弄髒時會跟著板金一起變形 */
 var LIVERY = { none: 0, dip: 1, slash: 2, hex: 3, dart: 4, retro: 5, bands: 6, fade: 7 };
@@ -24,7 +30,8 @@ var LIV = {
   fr: { k: 'dip', a: '#0d0e10', b: '#e8e6e0', f: '#ff5a2a' }, ff: { k: 'hex', a: '#07090d', b: '#ffc21a', f: '#30a0ff' }, awd: { k: 'slash', a: '#0b0c0e', b: '#f4f2ea', f: '#ff6a00' }, muscle: { k: 'dart', a: '#0b0c0e', b: '#f0eee6', f: '#ffb020' },
   rally: { k: 'bands', a: '#1551a8', b: '#d8261c', f: '#cfe0ff' }, gt: { k: 'slash', a: '#0c0d10', b: '#d8a010', f: '#8fb0d0' }, suv: { k: 'dip', a: '#0c0d0e', b: '#c07a3a', f: '#3fd090' }, proto: { k: 'bands', a: '#ffb020', b: '#ff3d1a', f: '#d040ff' },
   lite: { k: 'dart', a: '#f0eee8', b: '#101114', f: '#ff6a3a' }, t86: { k: 'retro', a: '#c8201c', b: '#f0921c', f: '#ffffff' }, r9: { k: 'slash', a: '#1c8a3c', b: '#0d0e10', f: '#ffffff' }, f2: { k: 'dip', a: '#0b0c0e', b: '#e8c040', f: '#ff7a30' },
-  v12: { k: 'hex', a: '#07090a', b: '#e8ff3a', f: '#f0ff40' }, ev: { k: 'fade', a: '#3a18a8', b: '#18e0d0', f: '#30ffe0' }
+  v12: { k: 'hex', a: '#07090a', b: '#e8ff3a', f: '#f0ff40' }, ev: { k: 'fade', a: '#3a18a8', b: '#18e0d0', f: '#30ffe0' },
+  kei: { k: 'dip', a: '#f2f1ec', b: '#0b0c0e', f: '#ffe860' }, drift: { k: 'slash', a: '#c81838', b: '#14181d', f: '#ff80c0' }, hyper: { k: 'fade', a: '#05070c', b: '#7fb4ff', f: '#40a0ff' }, wasp: { k: 'dart', a: '#0b0c0e', b: '#ffffff', f: '#ffff60' }, truck: { k: 'bands', a: '#0c0d0e', b: '#e0782a', f: '#d0e0a0' }, retro: { k: 'dart', a: '#e8dcc0', b: '#b08a4a', f: '#60d0a0' }
 };
 var PAINTS = ['#a80f12', '#0f3f8c', '#d99a00', '#e9e9e6', '#0c0d0f', '#5b6268', '#0d5a3c', '#c84a0a', '#4a1d6e', '#7fa9c4', '#e0c7a0', '#d3578a', '#1fa39a', '#6f1a2a'];
 var CarAssets = {
@@ -75,7 +82,7 @@ var LVG = 'uniform int uLv;uniform vec3 uA,uB,uF;uniform float uTop0;float ed(fl
 function Car3D(id, o) {
   o = o || {}; var spec = CARS[id], sk = SKINS[id], self = this, lod = o.lod || 0, T = CarAssets.tex; this.id = id; this.spec = spec; this.lod = lod;
   var a = spec.wb * (1 - spec.front), root = this.root = new THREE.Group(), B = this.body = new THREE.Group(); B.position.set(0, -spec.hcg, a - MODEL_FZ); root.add(B);
-  var U = this.U = { uC: { value: CarAssets.pts.map(function () { return new THREE.Vector3(); }) }, uDirt: { value: 0 }, uStripe: { value: new THREE.Color(sk.stripe) }, uSW: { value: sk.stripeW }, uLv: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uF: { value: new THREE.Color(LIV[id].f) }, uCrack: { value: 0 }, uIn: { value: 0 }, uTop0: { value: { suv: .12, ff: .07, rally: .08, t86: .06, muscle: .06, ev: .05, proto: -.08, v12: -.04, f2: -.02 }[id] || 0 }, uCrT: { value: T.crack }, uTop: { value: sk.top }, uTwo: { value: sk.two || -9 }, uNum: { value: 0 }, uNT: { value: null } }, NP = CarAssets.pts.length;
+  var U = this.U = { uC: { value: CarAssets.pts.map(function () { return new THREE.Vector3(); }) }, uDirt: { value: 0 }, uStripe: { value: new THREE.Color(sk.stripe) }, uSW: { value: sk.stripeW }, uLv: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uF: { value: new THREE.Color(LIV[id].f) }, uCrack: { value: 0 }, uIn: { value: 0 }, uTop0: { value: { suv: .12, ff: .07, rally: .08, t86: .06, muscle: .06, ev: .05, proto: -.08, v12: -.04, f2: -.02, kei: .1, truck: .2, wasp: -.05 }[id] || 0 }, uCrT: { value: T.crack }, uTop: { value: sk.top }, uTwo: { value: sk.two || -9 }, uNum: { value: 0 }, uNT: { value: null } }, NP = CarAssets.pts.length;
   function patch(m, kind) {
     m.onBeforeCompile = function (s) {
       for (var k in U) s.uniforms[k] = U[k];
@@ -99,7 +106,7 @@ function Car3D(id, o) {
   var M = this.M = {
     paint: patch(new THREE.MeshPhysicalMaterial({ color: o.paint || sk.paint, metalness: .55, roughness: .3, clearcoat: 1, clearcoatRoughness: .025, normalMap: rep(T.noiseN, 30, 30), normalScale: new THREE.Vector2(.1, .1), side: D2, envMapIntensity: 1.1 }), 'paint'),
     carbon: patch(new THREE.MeshPhysicalMaterial({ color: 0x17181a, metalness: .4, roughness: .34, clearcoat: .5, clearcoatRoughness: .1, normalMap: rep(T.noiseN, 30, 30), normalScale: new THREE.Vector2(.3, .3), side: D2 }), 'std'),
-    glass: patch(new THREE.MeshPhysicalMaterial({ color: 0x07090a, roughness: .02, metalness: 0, transparent: true, opacity: lod ? .93 : .42, envMapIntensity: 1.7, specularIntensity: 1, side: D2, depthWrite: false }), 'glass'),
+    glass: patch(new THREE.MeshPhysicalMaterial({ color: 0x07090a, roughness: .02, metalness: 0, transparent: true, opacity: lod ? .66 : .42, envMapIntensity: 1.7, specularIntensity: 1, side: D2, depthWrite: false }), 'glass'),
     panel: patch(std(0x0b0b0c, .62, .1, { side: D2 }), 'std'), int1: patch(std(0x0e0e0f, .75), 'std'), int2: patch(std(0x18181a, .7), 'std'), mat: patch(std(0x0a0a0a, .95), 'std'), accent: patch(std(sk.accent, .5, 0, { normalMap: rep(T.hexN, 200, 400), side: D2 }), 'std'), hard: patch(std(0x777a7e, .4, .9), 'std'),
     dash: patch(new S({ color: 0x020202, roughness: .4, emissive: 0xff5a14, emissiveMap: T.dashE, emissiveIntensity: 2.2 }), 'std'), mech: patch(std(0x3a3b3d, .55, .7, { normalMap: T.mechN }), 'std'), mirror: patch(new S({ color: 0xffffff, roughness: 0, metalness: 1 }), 'std'),
     signal: patch(new S({ color: 0x120800, roughness: .3, emissive: 0xff7a00, emissiveIntensity: .35 }), 'std'), brakelight: patch(new S({ color: 0x180101, roughness: .3, emissive: 0xff0a04, emissiveIntensity: .6 }), 'std'), headlight: patch(new S({ color: 0x10141a, roughness: .2, emissive: 0xcfe2ff, emissiveIntensity: 2 }), 'std'),
@@ -138,7 +145,8 @@ function Car3D(id, o) {
     beams.visible = false; B.add(beams);
   }
   root.traverse(function (m) { if (m.isMesh) m.userData.keep = true; });
-  this.eye = new THREE.Vector3(0, { fr: .86, ff: .95, awd: .8, muscle: .92, rally: .97, gt: .92, suv: 1.13, proto: .77, lite: .91, t86: .95, r9: .93, f2: .86, v12: .83, ev: .98 }[id], c0.z - .46); if (o.num) { this.setNum(o.num); } if (!lod) { var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; this.dg = cv.getContext('2d'); this.dt = new THREE.CanvasTexture(cv); this.dt.flipY = false; this.dt.colorSpace = THREE.SRGBColorSpace; M.dash.emissiveMap = this.dt; M.dash.emissive.set(0xffffff); M.dash.emissiveIntensity = 1.3; this.dn = 0; }
+  this.sw = c0.clone(); this.eye = new THREE.Vector3(0, { fr: .86, ff: .95, awd: .8, muscle: .92, rally: .97, gt: .92, suv: 1.13, proto: .77, lite: .91, t86: .95, r9: .93, f2: .86, v12: .83, ev: .98, kei: 1.02, drift: .92, hyper: .87, wasp: .82, truck: 1.2, retro: .9 }[id], c0.z - .46); if (o.num) { this.setNum(o.num); } if (!lod) { var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; this.dg = cv.getContext('2d'); this.dt = new THREE.CanvasTexture(cv); this.dt.flipY = false; this.dt.colorSpace = THREE.SRGBColorSpace; M.dash.emissiveMap = this.dt; M.dash.emissive.set(0xffffff); M.dash.emissiveIntensity = 1.3; this.dn = 0; }
+  if (!o.ghost && typeof Pilot !== 'undefined') this.pilot = new Pilot(this, this.sw, LIV[id].b, o.num);
   this.setLivery(o.liv); this.gone = {}; this.loose = 0; this.dirt = 0; this.home = {}; for (var k in P) this.home[k] = P[k].parent;
   if (o.ghost) root.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = false; m.material = o.ghost; } }), sh.visible = false;
 }

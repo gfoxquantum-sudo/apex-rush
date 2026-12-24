@@ -4,7 +4,8 @@
 var CABIN = { // 內裝風格：ana 圓形指針、dig 賽車數位、ev 大螢幕
   fr: { s: 'ana', w: 'round', trim: 'alu', a: 0x8f1512 }, ff: { s: 'ana', w: 'round', trim: 'carbon', a: 0x2a5fb0 }, awd: { s: 'dig', w: 'gt', trim: 'carbon', a: 0xd99a00, cage: 1 }, muscle: { s: 'ana', w: 'round', trim: 'alu', a: 0xc84a0a },
   rally: { s: 'dig', w: 'round', trim: 'carbon', a: 0x1551a8, cage: 1 }, gt: { s: 'dig', w: 'gt', trim: 'carbon', a: 0xd8a010, cage: 1 }, suv: { s: 'dig', w: 'round', trim: 'wood', a: 0x7a5230 }, proto: { s: 'dig', w: 'gt', trim: 'carbon', a: 0x8b4bd0, mid: 1, cage: 1 },
-  lite: { s: 'ana', w: 'round', trim: 'alu', a: 0x9a4a2c }, t86: { s: 'ana', w: 'round', trim: 'black', a: 0xb02020 }, r9: { s: 'ana', w: 'round', trim: 'carbon', a: 0x26a24a, cage: 1 }, f2: { s: 'dig', w: 'gt', trim: 'carbon', a: 0xc8150f }, v12: { s: 'dig', w: 'gt', trim: 'carbon', a: 0x6aa522 }, ev: { s: 'ev', w: 'round', trim: 'wood', a: 0x3f86a8 }
+  lite: { s: 'ana', w: 'round', trim: 'alu', a: 0x9a4a2c }, t86: { s: 'ana', w: 'round', trim: 'black', a: 0xb02020 }, r9: { s: 'ana', w: 'round', trim: 'carbon', a: 0x26a24a, cage: 1 }, f2: { s: 'dig', w: 'gt', trim: 'carbon', a: 0xc8150f }, v12: { s: 'dig', w: 'gt', trim: 'carbon', a: 0x6aa522 }, ev: { s: 'ev', w: 'round', trim: 'wood', a: 0x3f86a8 },
+  kei: { s: 'ana', w: 'round', trim: 'black', a: 0xe8b81c }, drift: { s: 'ana', w: 'round', trim: 'carbon', a: 0xc81838, cage: 1 }, hyper: { s: 'dig', w: 'gt', trim: 'alu', a: 0x3f7fe0 }, wasp: { s: 'dig', w: 'gt', trim: 'carbon', a: 0xf0c400, cage: 1 }, truck: { s: 'dig', w: 'round', trim: 'black', a: 0xe0782a }, retro: { s: 'ana', w: 'round', trim: 'wood', a: 0xb08a4a }
 };
 function Cockpit(model) {
   var id = model.id, C = this.C = CABIN[id], V3 = THREE.Vector3, self = this, ey = model.eye.y, ez = model.eye.z, dx = this.dx = C.mid ? 0 : .29, S = THREE.MeshStandardMaterial, T = CarAssets.tex, i, k;

@@ -45,7 +45,7 @@ var CARS = {
     brake: [3300, 2000]
   },
   muscle: {
-    perf: [6.1, 294], tank: 70, eat: 1.3, rub: 1.22, price: 32000, tr: 'Huge torque. Eats rear tyres and fuel',
+    perf: [6.6, 294], tank: 70, eat: 1.3, rub: 1.22, price: 32000, tr: 'Huge torque. Eats rear tyres and fuel',
     name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'Square-cut muscle car', body: { nose: 0.06, tail: 0.04, roof: 0.14 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [38000, 40000], cb: [2500, 2600], cr: [4300, 4400], arb: [19000, 8000], rc: [0.05, 0.1],
     CdA: 0.78, ClA: [0.05, 0.12], grip: 1.15, maxSteer: 0.62,
@@ -142,8 +142,96 @@ var CARS = {
     torque: [[0, 650], [8000, 650], [10000, 535], [12000, 445], [14000, 380], [16000, 325], [16600, 200]], idle: 60, red: 16000, Ie: 0.045, turbo: 0, clutch: 1100,
     gears: [1.95, 1], rev: 1.9, final: 8.1, split: 0.42, lsd: [60, 0.3], center: 200, eff: 0.94,
     brake: [4300, 2700]
+  },
+  kei: {
+    perf: [7.0, 217], tank: 36, eat: 0.6, rub: 0.7, price: 9000, tr: 'Under 800 kg. Darts into corners, but the front pushes wide on power', ref: 'Japanese kei hot hatch',
+    name: 'Bean K6', kind: 'Front engine, FWD', eng: 'front', look: 'Short, tall city hatch', body: { nose: -0.16, tail: 0, roof: 0.36 }, mass: 790, mu: 25, I: [1010, 1090, 300], wb: 2.575, front: 0.61, hcg: 0.5,
+    track: [0.898, 0.903], R0: 0.356, Iw: 0.72, k: [21000, 19500], cb: [1400, 1250], cr: [2450, 2250], arb: [5000, 14500], rc: [0.05, 0.1],
+    CdA: 0.66, ClA: [0.01, 0.03], grip: 1.07, maxSteer: 0.68,
+    torque: [[0, 60], [1200, 90], [2600, 185], [4200, 190], [6000, 168], [7500, 128], [8200, 80]], idle: 950, red: 7800, Ie: 0.055, turbo: 0.55, clutch: 330,
+    gears: [3.6, 2.15, 1.5, 1.14, 0.9], rev: 3.4, final: 4.4, split: 1, lsd: [35, 0.25], center: 0, eff: 0.92,
+    brake: [1520, 520]
+  },
+  drift: {
+    perf: [6.0, 310], tank: 60, eat: 1.15, rub: 1.35, price: 58000, tr: 'Huge steering lock and a locked rear axle. Built to go sideways', ref: 'Nineties Japanese drift coupe',
+    name: 'Crane D15', kind: 'Front engine, RWD', eng: 'front', look: 'Low, wide drift coupe', body: { nose: 0.02, tail: 0.04, roof: 0.14 }, mass: 1240, mu: 36, I: [1700, 1880, 430], wb: 2.575, front: 0.53, hcg: 0.43,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.1, k: [44000, 30000], cb: [2600, 2000], cr: [4300, 3500], arb: [23000, 4500], rc: [0.04, 0.09],
+    CdA: 0.86, ClA: [0.12, 0.14], grip: 1.18, maxSteer: 0.95,
+    torque: [[0, 110], [1500, 220], [3200, 400], [4600, 590], [6200, 600], [7200, 530], [7800, 380]], idle: 950, red: 7600, Ie: 0.12, turbo: 0.48, clutch: 1050,
+    gears: [3.3, 2.1, 1.55, 1.2, 0.96, 0.8], rev: 3.3, final: 3.75, split: 0, lsd: [230, 0.85], center: 0, eff: 0.9,
+    brake: [2500, 1200]
+  },
+  hyper: {
+    perf: [3.5, 416], tank: 100, eat: 1.7, rub: 1.3, price: 520000, tr: 'Four turbos and 1,500 hp. Nothing is faster in a straight line, but it is heavy', ref: 'Quad-turbo W16 hypercar',
+    name: 'Comet W16', kind: 'Mid engine, AWD', eng: 'mid', look: 'Rounded hypercar with a moving wing', body: { nose: 0.05, tail: 0.06, roof: 0.06 }, mass: 1990, mu: 50, I: [2700, 3000, 740], wb: 2.575, front: 0.44, hcg: 0.44,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.75, k: [60000, 76000], cb: [3700, 4300], cr: [5900, 6700], arb: [30000, 20000], rc: [0.04, 0.07],
+    CdA: 0.74, ClA: [0.35, 0.6], grip: 1.31, maxSteer: 0.56,
+    torque: [[0, 500], [1000, 800], [2000, 1500], [5000, 1600], [6000, 1570], [6700, 1560], [7200, 1050]], idle: 800, red: 6950, Ie: 0.32, turbo: 0.55, clutch: 2500,
+    gears: [2.9, 1.95, 1.42, 1.08, 0.86, 0.7, 0.57], rev: 3, final: 3.8, split: 0.42, lsd: [100, 0.4], center: 420, eff: 0.88,
+    brake: [4700, 2950]
+  },
+  wasp: {
+    perf: [3.7, 262], tank: 40, eat: 0.7, rub: 0.78, price: 74000, tr: '620 kg and 11,500 rpm. Feels like a kart: instant, twitchy, unforgiving', ref: 'Ultralight track toy',
+    name: 'Wasp 620', kind: 'Mid engine, RWD', eng: 'mid', look: 'Tiny track car with bulging arches', body: { nose: 0.02, tail: 0, roof: -0.05 }, mass: 620, mu: 21, I: [730, 830, 195], wb: 2.575, front: 0.43, hcg: 0.34,
+    track: [0.898, 0.903], R0: 0.356, Iw: 0.7, k: [36000, 43000], cb: [1500, 1750], cr: [2450, 2850], arb: [7500, 3500], rc: [0.03, 0.05],
+    CdA: 0.82, ClA: [0.45, 0.72], grip: 1.35, maxSteer: 0.56,
+    torque: [[0, 50], [2000, 110], [5000, 165], [8000, 203], [10000, 205], [11000, 192], [11800, 130]], idle: 1300, red: 11500, Ie: 0.032, turbo: 0, clutch: 380,
+    gears: [2.7, 2, 1.6, 1.32, 1.12, 0.97], rev: 2.8, final: 5.5, split: 0, lsd: [55, 0.45], center: 0, eff: 0.93,
+    brake: [1350, 880]
+  },
+  truck: {
+    perf: [5.9, 267], tank: 95, eat: 1.5, rub: 1.1, price: 46000, tr: 'Tall, heavy and light at the back. Leans, slides and shrugs off dirt', ref: 'Supercharged desert pickup',
+    name: 'Bison T8', kind: 'Front engine, AWD', eng: 'front', look: 'Off-road pickup with a V8', body: { nose: 0.02, tail: 0.04, roof: 0.6 }, mass: 2380, mu: 54, I: [4000, 4300, 1050], wb: 2.575, front: 0.61, hcg: 0.66, dirt: 1.34,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.95, k: [47000, 44000], cb: [3600, 3000], cr: [5200, 4600], arb: [40000, 12000], rc: [0.08, 0.16],
+    CdA: 1.45, ClA: [0, 0.02], grip: 1.1, maxSteer: 0.62,
+    torque: [[0, 250], [1000, 520], [2400, 840], [4000, 880], [5500, 800], [6200, 690], [6700, 480]], idle: 700, red: 6400, Ie: 0.28, turbo: 0.1, clutch: 1450,
+    gears: [4.2, 2.7, 1.9, 1.42, 1.12, 0.9], rev: 3.6, final: 3.3, split: 0.3, lsd: [110, 0.4], center: 160, eff: 0.86,
+    brake: [5200, 2300]
+  },
+  retro: {
+    perf: [6.1, 249], tank: 64, eat: 1.05, rub: 0.8, price: 36000, tr: 'Thin tyres, soft springs, slow steering. Slides early, but always gently', ref: 'Sixties grand tourer',
+    name: 'Heron 63', kind: 'Front engine, RWD', eng: 'front', look: 'Long-bonnet sixties classic', body: { nose: 0.04, tail: 0.02, roof: 0.1 }, mass: 1190, mu: 40, I: [1750, 1900, 420], wb: 2.575, front: 0.51, hcg: 0.48,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [23000, 22000], cb: [1700, 1600], cr: [2900, 2750], arb: [8500, 1500], rc: [0.06, 0.12],
+    CdA: 0.72, ClA: [-0.02, -0.02], grip: 1.05, maxSteer: 0.66,
+    torque: [[0, 130], [1000, 240], [2500, 330], [4000, 365], [5200, 340], [6000, 290], [6500, 200]], idle: 750, red: 6100, Ie: 0.24, turbo: 0, clutch: 640,
+    gears: [2.95, 1.9, 1.33, 1], rev: 3, final: 3.2, split: 0, lsd: [35, 0.2], center: 0, eff: 0.9,
+    brake: [2200, 1000]
   }
 };
+/* 手感表：每台車的方向盤、輪胎、變速箱、電子系統都不一樣，全部是物理引擎真的會用到的數字。
+   st 方向盤轉動速度 rad/s、kb 鍵盤轉向靈敏度、gr 前/後輪抓地比例（前大=靈活、後大=穩定）、
+   kp/ap 縱向/側向的峰值滑移（小=反應利、大=滑得早但好控制）、C 過了峰值後掉多快（大=說滑就滑）、
+   rx 胎壁鬆弛長度 m（小=指哪打哪、大=軟綿綿）、lag 渦輪遲滯秒數、eb 引擎煞車倍率、sh 換檔秒數、
+   trail 回正力臂、es/ek 穩定系統介入門檻與力道、ls 載重敏感度、ot 最佳胎溫、hb 手煞車扭矩、aa 可動空力 */
+var FEEL0 = { st: 3.2, kb: 1, gr: [1, 1], kp: 0.105, ap: [0.145, 0.145], C: 1.5, rx: [0.25, 0.45], lag: 0.35, eb: 1, sh: 0.16, trail: 0.035, es: [0.12, 0.16], ek: 1, ls: 0.09, ot: 85, hb: 2100, aa: 0 };
+var FEEL = {
+  fr: { st: 3, trail: 0.04, sh: 0.17, t: 'Calm and honest. It tells you early when grip runs out' },
+  ff: { st: 3.6, kb: 1.1, gr: [0.985, 1.035], ap: [0.15, 0.14], lag: 0.45, eb: 1.25, t: 'Pulls itself through corners. Lift off to tuck the nose in' },
+  awd: { st: 3.8, kb: 1.1, gr: [1, 1.01], ap: [0.128, 0.13], rx: [0.18, 0.32], eb: 1.4, sh: 0.06, ot: 90, t: 'Razor quick and planted. Lives above 6,000 rpm' },
+  muscle: { st: 2.4, kb: 0.85, gr: [1, 0.985], ap: [0.165, 0.175], C: 1.42, rx: [0.32, 0.62], eb: 1.5, sh: 0.21, es: [0.2, 0.26], ek: 0.7, t: 'Lazy steering, wild rear end. Squeeze the throttle, never stamp' },
+  rally: { st: 3.7, kb: 1.15, gr: [1.01, 0.985], kp: 0.13, ap: [0.175, 0.18], C: 1.36, lag: 0.28, sh: 0.11, es: [0.24, 0.3], ek: 0.7, hb: 2900, t: 'Happy sliding on anything. Flick it in and stay on the power' },
+  gt: { st: 3.3, gr: [0.995, 1.015], ap: [0.135, 0.135], C: 1.54, rx: [0.2, 0.36], sh: 0.08, ot: 92, t: 'Heavy but glued down. Brake late, get on the power early' },
+  suv: { st: 2.2, kb: 0.8, gr: [0.985, 1.02], ap: [0.17, 0.165], C: 1.44, rx: [0.36, 0.7], ls: 0.1, sh: 0.2, t: 'Big, soft and slow to turn. Plan every corner early' },
+  proto: { st: 4.5, kb: 1.15, kp: 0.085, ap: [0.108, 0.112], C: 1.6, rx: [0.13, 0.22], eb: 1.6, sh: 0.04, ot: 98, es: [0.09, 0.12], t: 'The faster you go, the more it sticks. Snaps if you overdo it' },
+  lite: { st: 3.5, kb: 1.1, gr: [1.012, 0.995], ap: [0.15, 0.155], C: 1.42, eb: 1.2, trail: 0.045, sh: 0.15, t: 'Light on its feet, chatty steering. Carry speed, do not brake much' },
+  t86: { st: 3.4, kb: 1.1, gr: [1.02, 0.965], kp: 0.12, ap: [0.15, 0.185], C: 1.34, sh: 0.19, es: [0.3, 0.38], ek: 0.55, hb: 2600, t: 'The tail steps out slowly and waits for you. A drifting teacher' },
+  r9: { st: 3.9, kb: 1.05, gr: [0.972, 1.035], ap: [0.122, 0.13], C: 1.56, rx: [0.17, 0.3], eb: 1.7, sh: 0.07, trail: 0.048, ot: 92, t: 'Light nose, heavy tail. Trail the brakes in, then rocket out' },
+  f2: { st: 4.4, kb: 1.2, gr: [1.028, 0.985], ap: [0.122, 0.132], C: 1.56, rx: [0.16, 0.3], lag: 0.12, sh: 0.05, ot: 90, t: 'Hyper-alert front end. Breathe on the wheel and it turns' },
+  v12: { st: 3.1, gr: [0.99, 1.02], ap: [0.13, 0.135], C: 1.54, rx: [0.2, 0.36], eb: 1.6, sh: 0.055, ot: 92, t: 'A sledgehammer with four driven wheels. Wide, fast, dramatic' },
+  ev: { st: 2.8, kb: 0.95, ap: [0.14, 0.14], rx: [0.24, 0.42], eb: 26, ls: 0.1, sh: 0.05, t: 'Full power instantly, no gears to think about. Lifting off brakes for you' },
+  kei: { st: 4.1, kb: 1.3, gr: [0.985, 1.03], ap: [0.16, 0.15], C: 1.4, rx: [0.2, 0.36], lag: 0.55, eb: 1.3, sh: 0.18, ls: 0.06, t: 'Changes direction like a fly. Slow, so never lose momentum' },
+  drift: { st: 4.6, kb: 1.35, gr: [1.05, 0.97], kp: 0.13, ap: [0.18, 0.215], C: 1.3, rx: [0.26, 0.42], lag: 0.6, sh: 0.1, trail: 0.055, es: [0.5, 0.65], ek: 0.45, hb: 4200, t: 'Wants to be sideways. The wheel spins back by itself, so let it' },
+  hyper: { st: 2.9, kb: 0.9, gr: [0.985, 1.02], ap: [0.128, 0.134], C: 1.56, rx: [0.2, 0.36], lag: 0.75, eb: 1.3, sh: 0.05, ls: 0.1, ot: 92, aa: 1, t: 'A pause, then an explosion. The wing flips up as an air brake' },
+  wasp: { st: 5.6, kb: 1.35, gr: [1.012, 0.99], kp: 0.088, ap: [0.105, 0.112], C: 1.62, rx: [0.1, 0.17], eb: 1.9, sh: 0.045, trail: 0.05, ls: 0.05, ot: 80, es: [0.16, 0.2], ek: 0.6, t: 'No weight, no filter. Every twitch of your hands goes to the road' },
+  truck: { st: 1.9, kb: 0.75, gr: [1.01, 0.955], kp: 0.14, ap: [0.19, 0.2], C: 1.32, rx: [0.42, 0.85], ls: 0.085, sh: 0.24, es: [0.2, 0.26], hb: 3200, t: 'Leans like a boat and the empty bed hops around. Great fun off road' },
+  retro: { st: 2.3, kb: 0.85, gr: [1, 0.985], kp: 0.15, ap: [0.215, 0.225], C: 1.22, rx: [0.38, 0.72], eb: 1.4, sh: 0.32, trail: 0.06, es: [0.4, 0.5], ek: 0.4, ot: 70, t: 'Floats and slides like a dance. Four gears, long arms, big smile' }
+};
+Object.keys(CARS).forEach(function (id) { var s = CARS[id], f = s.f = Object.assign({}, FEEL0, FEEL[id]); f.B = Math.tan(Math.PI / 2 / f.C); s.shiftT = f.sh; });
+/* 車庫用的手感評分（0～1），直接從物理數字換算 */
+function feelBars(s) {
+  var f = s.f, n = function (a, b, x) { return clamp((x - a) / (b - a), 0.04, 1); };
+  return { turn: n(0.6, 4.6, 0.55 * f.st * f.kb * Math.pow(1700 / (s.I[1] / s.mass * 1160), 0.6) + 0.5 * (0.145 / f.ap[0]) - 0.8 * f.rx[1]), slide: n(-0.07, 0.11, (f.gr[0] - f.gr[1]) + (1 - s.split) * 0.03 - 0.02 + (f.es[0] - 0.12) * 0.05), forgive: n(1.66, 1.18, f.C - (f.ap[1] - 0.145) * 0.6), weight: n(500, 2500, s.mass), punch: s.ev ? 1 : n(1, 0.05, s.turbo * (0.35 + f.lag) + f.sh * 0.8) };
+}
 /* 輪胎配方：grip 抓地倍率、wear 磨耗倍率、water 對水滑的抵抗、cold 低溫/濕滑路面加成 */
 var TYRES = {
   soft: { name: 'Soft', note: 'Most grip, wears fast', color: '#e0281f', grip: 1.05, wear: 1.75, water: 0, slick: 1 },
@@ -163,7 +251,7 @@ var WEATHER = { // mu 倍率、滑移峰值倍率、水膜 mm、氣溫、路溫
 
 /* Magic Formula（已正規化：x=1 為峰值） */
 var MF_C = 1.5, MF_B = Math.tan(Math.PI / 2 / MF_C);
-function magic(x) { return Math.sin(MF_C * Math.atan(MF_B * x)); }
+function magic(x, C, B) { return Math.sin((C || MF_C) * Math.atan((B || MF_B) * x)); }
 
 var WEAR = 4.2e-8; function abs1(x) { x = Math.sin(x * 12.9898) * 43758.5453; return x - Math.floor(x); }
 function Car(spec, world, weather) {
@@ -281,7 +369,7 @@ P.shift = function (dir) {
   var g = clamp(this.gear + dir, -1, this.s.gears.length);
   if (g === this.gear || (g === -1 && this.speed() > 2) || (this.gear === -1 && g > 0 && this.speed() < -2)) return;
   if (dir < 0 && g > 0 && this.gearSpeed(g) > this.s.red * 1.04) return; // 會超轉就拒絕降檔
-  this.nextGear = g; this.shiftT = (this.s.shiftT || 0.16) * (1 + 3 * this.dmg.gear); this.gear = 0; this.shiftLock = 0.55;
+  this.nextGear = g; this.shiftT = (this.s.shiftT || this.s.f.sh) * (1 + 3 * this.dmg.gear); this.gear = 0; this.shiftLock = 0.55;
 };
 P.ratio = function (g) { return g === 0 ? 0 : (g < 0 ? -this.s.rev : this.s.gears[g - 1]) * this.s.final; };
 P.wheelShare = function (w) { return (w.front ? this.s.split : 1 - this.s.split) / 2; };
@@ -302,14 +390,14 @@ P.autoShift = function (thr) {
 };
 
 P.step = function () {
-  var s = this.s, dt = DT, I = this.in, W = this.wheels, i, w, self = this;
+  var s = this.s, f0 = s.f || (s.f = Object.assign({ B: MF_B }, FEEL0)), dt = DT, I = this.in, W = this.wheels, i, w, self = this;
   this.time += dt; this.updateR();
   var R = this.R, U = [R[1], R[4], R[7]], F = [R[2], R[5], R[8]], Lf = [R[0], R[3], R[6]];
   var mass = this.totalMass(), ms = mass - 4 * s.mu, spd = this.speed(), vabs = Math.hypot(this.v[0], this.v[1], this.v[2]);
 
   // ── 轉向：齒條速度限制 + 阿克曼幾何
   var target = clamp(I.steer, -1, 1) * s.maxSteer;
-  this.rack += clamp(target - this.rack, -3.2 * dt, 3.2 * dt);
+  this.rack += clamp(target - this.rack, -f0.st * dt, f0.st * dt);
   var td = Math.tan(this.rack), DM = this.dmg, full;
 
   // ── 電子輔助
@@ -317,7 +405,7 @@ P.step = function () {
   for (i = 0; i < 4; i++) if (this.wheelShare(W[i]) > 0) drivenSlip = Math.max(drivenSlip, W[i].k);
   this.tcOn = false;
   if (this.assist.tc && thr > 0) {
-    var lim = 0.085 * this.w.peak, want0 = clamp(1 - (drivenSlip - lim) / (0.07 * this.w.peak), 0.05, 1); this.tc = this.tc === undefined ? 1 : this.tc;
+    var lim = 0.81 * f0.kp * this.w.peak, want0 = clamp(1 - (drivenSlip - lim) / (0.67 * f0.kp * this.w.peak), 0.05, 1); this.tc = this.tc === undefined ? 1 : this.tc;
     this.tc += (want0 - this.tc) * dt / (want0 < this.tc ? 0.02 : 0.08);
     thr *= this.tc; this.tcOn = this.tc < 0.93;
   }
@@ -326,7 +414,7 @@ P.step = function () {
     var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;
     ref = clamp(ref, -cap, cap); esc = yaw - ref;
     var beta = Math.atan2(dot(this.v, Lf), spd);
-    if (Math.abs(esc) > 0.12 || Math.abs(beta) > 0.16) { this.escOn = true; thr *= clamp(1 - Math.abs(esc) * 2, 0.15, 1); } else esc = 0;
+    if (Math.abs(esc) > (this.stab ? Math.min(f0.es[0], 0.2) : f0.es[0]) || Math.abs(beta) > (this.stab ? Math.min(f0.es[1], 0.24) : f0.es[1])) { this.escOn = true; thr *= clamp(1 - Math.abs(esc) * 2 * (this.stab ? Math.max(f0.ek, 0.9) : f0.ek), 0.15, 1); } else esc = 0;
   }
   this.absOn = false;
 
@@ -354,21 +442,21 @@ P.step = function () {
     if (Fz > 0) {
       var wet = this.w, V = Math.hypot(Math.max(Math.abs(Vx), Math.abs(w.O * Re)), Vy);
       // 抓地係數：路面 × 天氣 × 載重敏感度 × 胎溫 × 水滑
-      var tg = clamp(1 - 0.00004 * (w.T - 85) * (w.T - 85), 0.8, 1), road = g.surf < 2;
+      var tg = clamp(1 - 0.00004 * (w.T - f0.ot) * (w.T - f0.ot), 0.8, 1), road = g.surf < 2;
       if (wet.mu < 0.5) tg = 1;
-      var ty = TYRES[this.tyre], mu = s.grip * ty.grip * wornGrip(w.wear) * (wet.mu < 1 ? ty.slick : 1) * (road ? 1 : s.dirt || 1) * g.mu * (road ? wet.mu : Math.min(1, wet.mu * 1.15)) * tg * clamp(1 - 0.09 * (Fz / 3800 - 1), 0.72, 1.12);
+      var ty = TYRES[this.tyre], mu = s.grip * f0.gr[w.ax] * ty.grip * wornGrip(w.wear) * (wet.mu < 1 ? ty.slick : 1) * (road ? 1 : s.dirt || 1) * g.mu * (road ? wet.mu : Math.min(1, wet.mu * 1.15)) * tg * clamp(1 - f0.ls * (Fz / 3800 - 1), 0.72, 1.12);
       if (wet.water > 0 && road) mu *= 1 - 0.62 * (1 - ty.water) * smooth(24, 50, Math.abs(Vx)); // NASA 水滑公式臨界約 94 km/h（26 m/s）
       if (w.flat) mu *= 0.58; w.mu = mu;
       // 鬆弛長度：胎體像彈簧，滑移要滾過一段距離才建立
-      var ex = Math.exp(-V * dt / 0.25), ey = Math.exp(-V * dt / 0.45);
+      var ex = Math.exp(-V * dt / f0.rx[0]), ey = Math.exp(-V * dt / f0.rx[1]);
       if (V > 1e-6) { var sx = -Vsx / V, sy = -Vy / V; w.k = sx + (w.k - sx) * ex; w.al = sy + (w.al - sy) * ey; }
-      var peak = wet.peak * (g.surf >= 2 ? 1.8 : 1), kp = 0.105 * peak, ap = 0.145 * peak;
+      var peak = wet.peak * (g.surf >= 2 ? 1.8 : 1), kp = f0.kp * peak, ap = f0.ap[w.ax] * peak;
       var kx = w.k / kp, ky = w.al / ap, rho = Math.hypot(kx, ky), rm = 1 + V * 2.5;
       if (rho > rm) { w.k *= rm / rho; w.al *= rm / rho; kx *= rm / rho; ky *= rm / rho; rho = rm; }
       w.rho = rho;
       var D = mu * Fz;
       if (rho > 1e-9) { // 合成滑移；完全滑動時摩擦力方向回到真正的滑動方向
-        var m = Math.hypot(w.k, w.al), b = smooth(1, 4, rho), dx = lerp(kx / rho, w.k / m, b), dy = lerp(ky / rho, w.al / m, b), dl = Math.hypot(dx, dy) || 1, mag = D * magic(rho);
+        var m = Math.hypot(w.k, w.al), b = smooth(1, 4, rho), dx = lerp(kx / rho, w.k / m, b), dy = lerp(ky / rho, w.al / m, b), dl = Math.hypot(dx, dy) || 1, mag = D * magic(rho, f0.C, f0.B);
         Fx = mag * dx / dl; Fy = mag * dy / dl;
       }
       var camber = dot(Lf, n) + w.side * w.camber; Fy += -camber * Fz * 0.35; // 外傾推力
@@ -378,13 +466,13 @@ P.step = function () {
       var big = s.mass / 1400, slipP = Math.abs(Fx * Vsx) + Math.abs(Fy * Vy); w.slip = Math.hypot(Vsx, Vy);
       if (this.use.wear) { w.wear += Math.min(slipP, 60000) * WEAR / big * this.use.wear * (s.rub || 1) * ty.wear * (wet.mu < 0.5 ? 0.12 : wet.water ? (ty.water ? 0.6 : 0.8) : ty.water ? 2.2 : 1) * (1 + 1.5 * smooth(105, 140, w.T)) * dt; if (w.wear >= 1) { w.wear = 1; if (!w.flat && abs1(this.time + i * 0.37) < 4e-5) w.flat = 1; } }
       w.T += (slipP * 0.5 + 0.004 * Fz * Math.abs(Vx) - (8 + 0.8 * vabs) * (w.T - wet.air) - 12 * (w.T - wet.road) - (wet.water ? 25 * (w.T - wet.air) : 0)) / (5600 * big) * dt;
-      w.trail = 0.035 * clamp(1 - rho, -0.15, 1);
+      w.trail = f0.trail * clamp(1 - rho, -0.15, 1);
     } else { w.k = w.al = w.rho = w.slip = 0; w.trail = 0; w.T += -(8 + 0.8 * vabs) * (w.T - this.w.air) / 5600 * dt; }
     w.Fx = Fx; w.Fy = Fy; w.rc = rc; w.crr = g.crr + (w.flat ? 0.09 : 0) + w.bend * 0.03;
   }
 
   // ── 引擎
-  var rpm = this.rpm(), idle = s.idle, fr = s.ev ? 3 + 0.0006 * rpm : 16 + 0.0085 * rpm;
+  var rpm = this.rpm(), idle = s.idle, fr = (s.ev ? 3 + 0.0006 * rpm : 16 + 0.0085 * rpm) * f0.eb * (s.ev && rpm < 700 ? rpm / 700 : 1);
   if (this.shiftT > 0) {
     this.shiftT -= dt; thr = 0;
     var want = this.nextGear > 0 ? this.gearSpeed(this.nextGear) : 0; if (want > rpm + 60) thr = 0.75; // 降檔補油
@@ -395,7 +483,7 @@ P.step = function () {
   if (rpm > s.red || (this.launch && rpm > s.red * 0.68)) this.cut = 0.05; /* 蓄力時離合器分離，斷油維持在起步轉速 */ this.cut -= dt;
   var fire = this.fuel > 0;
   thr = Math.max(thr, clamp((idle + 60 - rpm) / 350, 0, 0.5)); if (this.cut > 0 || !fire) thr = 0;
-  this.boost += (clamp(thr * smooth(1200, 3000, rpm), 0, 1) - this.boost) * dt / 0.35;
+  this.boost += (clamp(thr * smooth(1200, 3000, rpm), 0, 1) - this.boost) * dt / f0.lag;
   full = table(s.torque, rpm) * (1 - s.turbo + s.turbo * this.boost) * (1 - 0.6 * DM.engine) * (1 - 0.6 * smooth(118, 140, this.Tw));
   var Te = thr * (full + fr) - fr; if (rpm < idle * 0.6 && fire) Te = Math.max(Te, 45);
   // 起跑蓄能：電容把存下的能量經馬達送到曲軸，功率上限 110 kW，用完為止
@@ -431,15 +519,15 @@ P.step = function () {
   for (i = 0; i < 4; i++) {
     w = W[i]; var fwd = Math.abs(spd) > 2.2, rel = w.k * (spd >= 0 ? 1 : -1);
     if (this.assist.abs && fwd && brk > 0.02) {
-      var es = -rel / (0.095 * this.w.peak) - 1; w.abs = clamp(w.abs - (es > 0 ? 40 * Math.min(es, 1) : 9 * Math.max(es, -1)) * dt, 0.03, 1); // 把滑移率鎖在峰值附近
+      var es = -rel / (0.905 * f0.kp * this.w.peak) - 1; w.abs = clamp(w.abs - (es > 0 ? 40 * Math.min(es, 1) : 9 * Math.max(es, -1)) * dt, 0.03, 1); // 把滑移率鎖在峰值附近
       if (w.abs < 0.9) this.absOn = true;
     } else w.abs = 1;
     w.fade = 1 - 0.45 * smooth(520, 850, w.Tb);
     var tq = brk * s.brake[w.ax] * w.abs * w.fade * (1 - w.line);
-    if (!w.front && I.hand) tq = Math.max(tq, I.hand * 2100);
+    if (!w.front && I.hand) tq = Math.max(tq, I.hand * f0.hb);
     if (esc) { // 過度轉向煞外前輪；轉向不足煞內後輪
       var outer = w.side === (yaw > 0 ? -1 : 1), over = Math.abs(yaw) > Math.abs(yaw - esc) + 0.08;
-      if (over ? (w.front && outer) : (!w.front && !outer)) if (rel > -0.13 * this.w.peak) tq += Math.min(Math.abs(esc) * 2600, 1300);
+      if (over ? (w.front && outer) : (!w.front && !outer)) if (rel > -0.13 * this.w.peak) tq += Math.min(Math.abs(esc) * 2600, 1300) * (this.stab ? Math.max(f0.ek, 0.9) : f0.ek) * Math.min(1, s.mass / 1200);
     }
     w.tq = tq; var bO = w.O, resist = tq + w.crr * w.Fz * w.Re + 1.5;
     w.O += clamp(-w.O, -resist * dt / s.Iw, resist * dt / s.Iw);
@@ -473,9 +561,11 @@ P.step = function () {
   // ── 空氣力學：阻力、側風面、前後下壓力
   var vb = this.toBody(this.v), qd = 0.5 * RHO_AIR * vabs, qz = 0.5 * RHO_AIR * vb[2] * vb[2];
   // 尾流：跟在前車後方時空氣較稀薄，阻力變小，但前輪下壓力也跟著變少
-  var dr = this.draft || 0, cda = s.CdA * (1 + DM.aero * 0.55) * (1 - 0.38 * dr), lift = 1 - 0.75 * DM.aero;
+  var dr = this.draft || 0, cda = s.CdA * (1 + DM.aero * 0.55) * (1 - 0.38 * dr), lift = 1 - 0.75 * DM.aero, la = lift;
+  // 可動尾翼：全油門直線收平減阻，煞車時立起來當空氣煞車
+  if (f0.aa) { var aw0 = I.brake > 0.1 && spd > 25 ? 1 : spd > 45 && I.throttle > 0.8 && Math.abs(this.rack) < 0.03 ? -1 : 0; this.wingA = (this.wingA || 0) + clamp(aw0 - (this.wingA || 0), -4 * dt, 4 * dt); cda *= 1 + (this.wingA > 0 ? 0.6 : 0.16) * this.wingA; la *= 1 + (this.wingA > 0 ? 0.9 : 0.45) * this.wingA; }
   force([-qd * vb[0] * 1.9, 0, -qd * vb[2] * cda], [0, 0.05, -0.12]);
-  force([0, -qz * s.ClA[0] * lift * (1 - 0.3 * dr), 0], [0, 0, this.a]); force([0, -qz * s.ClA[1] * lift, 0], [0, 0, -this.b]);
+  force([0, -qz * s.ClA[0] * lift * (1 - 0.3 * dr), 0], [0, 0, this.a]); force([0, -qz * s.ClA[1] * la, 0], [0, 0, -this.b]);
   Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
 
   // ── 剛體運動方程（含車輪陀螺效應）

@@ -1,0 +1,81 @@
+/* 手機方向盤：手機這一端的畫面。左邊方向盤（傾斜手機或用手指轉），右邊煞車和油門，中間是時速、檔位和轉速燈；
+   遊戲在選單時換成方向鍵。直著拿也會自動把畫面轉成橫的。 */
+function PadUI(code) {
+  var zh = /^zh/i.test(navigator.language || ''), Z = { 'Phone wheel': '手機方向盤', 'Hold the phone sideways with both hands, like a steering wheel.': '把手機橫著、用兩隻手拿，就像握方向盤。', Start: '開始', 'Connecting…': '連線中…', Connected: '已連線', 'Connection lost. Trying again…': '斷線了，正在重連…', 'No game found with this code. Keep the phone wheel screen open on the computer.': '找不到這組代碼的遊戲。請讓電腦停在「手機方向盤」畫面。', 'Another phone is already connected.': '已經有另一支手機連上了。', 'Could not connect. Check the network and try again.': '連不上，請檢查網路再試一次。', 'Sign in to claude.ai on this phone with an account that can open this game, then scan again.': '請先在這支手機登入 claude.ai（要用能打開這個遊戲的帳號），再掃一次。', Gas: '油門', Brake: '煞車', Handbrake: '手煞車', Camera: '視角', Radio: '呼叫車隊', Pit: '進站', Reset: '回賽道', Pause: '暫停', Centre: '回正', Tilt: '傾斜', Touch: '手指', Steering: '方向盤', Sensitivity: '靈敏度', Low: '低', Medium: '中', High: '高', 'Tilt is not available here. Turn the wheel with your thumb.': '這裡不能用傾斜，請用手指轉方向盤。', Select: '確定', Back: '返回', Tyres: '輪胎', Fuel: '加油', Repair: '維修', 'Fix flat': '補胎', Rewind: '倒轉' };
+  var T = function (s) { return zh && Z[s] || s; }, $ = function (q) { return el.querySelector(q); }, store = function (k, v) { try { if (v === undefined) return localStorage.getItem('apex.pad.' + k); localStorage.setItem('apex.pad.' + k, v); } catch (e) { return null; } };
+  document.body.classList.add('pd'); var st = document.createElement('style'); st.textContent = `
+body.pd{background:#0a0d12;overflow:hidden;touch-action:none}body.pd>*:not(#pd){display:none!important}
+#pd{position:fixed;left:0;top:0;transform-origin:0 0;color:#fff;font:600 17px/1.2 "Barlow Condensed","PingFang TC","Noto Sans TC",sans-serif;background:radial-gradient(ellipse at 28% 40%,#1c2531,#0a0d12 70%);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#pd *{box-sizing:border-box;touch-action:none}#pd [hidden]{display:none!important}
+#pd button{font:inherit;color:inherit;border:0;background:rgba(255,255,255,.1);border-radius:99px;min-height:44px;padding:0 16px;text-align:center;flex:none;-webkit-tap-highlight-color:transparent}#pd button.dn{background:rgba(255,255,255,.34)}
+#pdW{position:absolute;left:3%;bottom:4%;height:76%;aspect-ratio:1}#pdW svg{width:100%;height:100%;display:block;will-change:transform}
+#pdT{position:absolute;left:3%;right:3%;top:3%;display:flex;gap:8px;justify-content:space-between}#pdT div{display:flex;gap:8px}
+#pdM{position:absolute;left:46%;width:19%;top:19%;text-align:center;font-variant-numeric:tabular-nums}#pdG{font:italic 800 min(calc(var(--h)*.2),96px)/.9 "Barlow Condensed",sans-serif}#pdV{font-size:min(calc(var(--h)*.062),24px)}#pdP{color:#aeb8c4;min-height:21px}
+#pdL{display:flex;gap:3px;justify-content:center;margin-bottom:8px}#pdL i{width:9px;height:9px;border-radius:50%;background:#2a333e}
+#pdH{position:absolute;left:46%;width:19%;bottom:5%;height:19%}#pdS{position:absolute;left:46%;width:19%;bottom:27%;display:flex;gap:8px}#pd #pdS button{flex:1;padding:0;min-height:min(52px,calc(var(--h)*.13));font-size:26px}
+.ped{position:absolute;bottom:4%;height:76%;border-radius:34px;background:rgba(255,255,255,.08);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-size:20px}.ped i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ff6a4a,#c92716)}.ped span{position:relative}#pdA i{background:linear-gradient(#4fe08a,#12834a)}
+#pdB{right:18.5%;width:14%}#pdA{right:3%;width:14%}
+#pdN{position:absolute;inset:18% 3% 4%;display:grid;grid-template-columns:1fr 1fr;gap:6%}#pdD{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px;aspect-ratio:1;height:100%;margin:auto}#pd #pdD button{border-radius:26px;font-size:30px;padding:0}#pdO{display:flex;flex-direction:column;justify-content:center;gap:16px}#pd #pdO button{height:34%;font-size:26px}#pd .go{background:linear-gradient(115deg,#ff3a2d,#ff7d2e)}
+#pd0{position:absolute;inset:0;background:#0d1218;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:4%}#pd0 h1{font:italic 800 44px/1 "Barlow Condensed","PingFang TC",sans-serif;margin:0}#pd0 p{margin:0;max-width:34em;color:#d3dae1;font-weight:500}#pd #pd0 .go{font-size:24px;min-width:200px;min-height:60px}
+.pdr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}#pd .pdr button[aria-pressed=true]{color:#10141a;background:#f4f6f8!important}.pdr span{color:#aeb8c4;margin-right:4px}
+#pd.sm #pdT button{padding:0 11px;font-size:15px}#pd.sm #pdT,#pd.sm #pdT div{gap:5px}#pd.mn #pdT [data-k],#pd.mn #pdT [data-c]{visibility:hidden}
+#pdC{position:absolute;left:0;right:0;bottom:0;background:#a83216;padding:7px;text-align:center}`; document.head.appendChild(st);
+  var el = document.createElement('div'); el.id = 'pd'; el.setAttribute('translate', 'no'); document.body.appendChild(el);
+  var B = function (k, t, x) { return '<button data-k="' + k + '"' + (x || '') + '>' + t + '</button>'; }, mode = 'race', sens = +store('sens') || 1, tilt = store('tilt') !== '0', live = false, started = false;
+  function draw() {
+    var a = { steer: S.s }; el.innerHTML = '<div id="pdT"><div>' + B('cam', T('Camera')) + B('rad', T('Radio')) + B('pit', T('Pit')) + '<span id="pdK" style="display:flex;gap:8px" hidden>' + B('d1', T('Tyres')) + B('d2', T('Fuel')) + B('d3', T('Repair')) + '</span></div><div><button data-c>' + T('Centre') + '</button>' + B('fix', T('Fix flat')) + B('rst', T('Reset')) + '<button data-o>' + T('Steering') + '</button>' + B('pau', T('Pause')) + '</div></div>' +
+      '<div id="pdR"><div id="pdW"><svg viewBox="-100 -100 200 200"><circle r="84" fill="none" stroke="#14181e" stroke-width="25"/><circle r="84" fill="none" stroke="#333c48" stroke-width="18"/><path d="M-59-59A84 84 0 0 0-84 0M59-59A84 84 0 0 1 84 0" fill="none" stroke="#1d232b" stroke-width="22" stroke-linecap="round"/><path d="M-9-84h18" stroke="#ff4632" stroke-width="20"/><path d="M-78-8C-50-14-40-20-26-20H26C40-20 50-14 78-8V10C54 12 44 22 34 34H-34C-44 22-54 12-78 10Z" fill="#20272f"/><path d="M-16 30-10 78H10L16 30Z" fill="#20272f"/><circle r="21" fill="#ff4632"/><path d="M-9 8 0-11 9 8M-5 3H5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      '<div id="pdM"><div id="pdL">' + '<i></i>'.repeat(9) + '</div><div id="pdG">N</div><div id="pdV">0 km/h</div><div id="pdP"></div></div><div id="pdS">' + B('dn', '−') + B('up', '+') + '</div><button id="pdH">' + T('Handbrake') + '</button><div class="ped" id="pdB"><i></i><span>' + T('Brake') + '</span></div><div class="ped" id="pdA"><i></i><span>' + T('Gas') + '</span></div></div>' +
+      '<div id="pdN" hidden><div id="pdD"><b></b>' + B('u', '▲') + '<b></b>' + B('l', '◀') + '<b></b>' + B('r', '▶') + '<b></b>' + B('d', '▼') + '<b></b></div><div id="pdO">' + B('ok', T('Select'), ' class="go"') + B('bk', T('Back')) + '</div></div><div id="pdC" hidden></div>' +
+      '<div id="pd0"' + (started ? ' hidden' : '') + '><h1>' + T('Phone wheel') + '</h1><p id="pdI"></p><div class="pdr"><span>' + T('Steering') + '</span><button data-t="1">' + T('Tilt') + '</button><button data-t="0">' + T('Touch') + '</button></div><div class="pdr"><span>' + T('Sensitivity') + '</span><button data-s="0.7">' + T('Low') + '</button><button data-s="1">' + T('Medium') + '</button><button data-s="1.4">' + T('High') + '</button></div><button class="go" data-go>' + T('Start') + '</button></div>';
+    opts(); info(); show();
+  }
+  function opts() { el.querySelectorAll('[data-t]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.t === '1') === tilt); }); el.querySelectorAll('[data-s]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.s === sens); }); }
+  var note = '', cs = 'open'; function info() { var m = { open: 'Connecting…', wait: 'Connecting…', on: 'Connected', lost: 'Connection lost. Trying again…', none: 'No game found with this code. Keep the phone wheel screen open on the computer.', busy: 'Another phone is already connected.', err: 'Could not connect. Check the network and try again.', denied: 'Sign in to claude.ai on this phone with an account that can open this game, then scan again.' }[cs], c = $('#pdC'); $('#pdI').textContent = T('Hold the phone sideways with both hands, like a steering wheel.') + ' ' + T(m); c.hidden = !started || cs === 'on' && !note; c.textContent = cs === 'on' ? note : T(m); }
+  function say(t, s) { note = t; info(); setTimeout(function () { note = ''; info(); }, s || 4000); }
+  function show() { $('#pdR').hidden = mode === 'menu'; el.classList.toggle('mn', mode === 'menu'); $('#pdN').hidden = mode !== 'menu'; if (mode === 'menu') S.t = S.b = S.h = 0; }
+  // ── 狀態：一直送出去的東西
+  var S = { i: Math.floor(Math.random() * 1e9) + 1, n: 0, s: 0, t: 0, b: 0, h: 0, k: {} }, cen = 0, raw = null, seen = 0, rot = false, W = 0, H = 0, turn = 0;
+  function size() { var w = innerWidth, h = innerHeight; rot = h > w; W = rot ? h : w; H = rot ? w : h; el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.setProperty('--h', H + 'px'); el.classList.toggle('sm', W < 780); el.style.transform = rot ? 'translateX(' + w + 'px) rotate(90deg)' : ''; }
+  var loc = function (e) { return rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]; }, box = function (q) { var r = $(q).getBoundingClientRect(); return rot ? { x: r.top, y: innerWidth - r.right, w: r.height, h: r.width } : { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  // ── 傾斜：算出「上」在手機平面上的方向，轉了幾度就是方向盤轉幾度
+  function ang() { var a = screen.orientation && screen.orientation.angle; return (a === undefined || a === null ? +window.orientation || 0 : a) + (rot ? 90 : 0); }
+  function onTilt(e) { if (e.beta === null || e.gamma === null) return; seen = performance.now(); var d = Math.PI / 180, b = e.beta * d, g = e.gamma * d, x = -Math.cos(b) * Math.sin(g), y = Math.sin(b); if (Math.hypot(x, y) < .25) return; /* 平放時分不出方向，維持原樣 */ var f = ang() - Math.atan2(x, y) / d; raw = ((f + 180) % 360 + 360) % 360 - 180; }
+  function motion() { // 一定要在點擊裡呼叫（iPhone 會跳出詢問）
+    var D = window.DeviceOrientationEvent, c = window.claude, off = function () { tilt = false; opts(); say(T('Tilt is not available here. Turn the wheel with your thumb.'), 6000); };
+    if (!D) return off(); var go = function () { removeEventListener('deviceorientation', onTilt); addEventListener('deviceorientation', onTilt); seen = 0; setTimeout(function () { if (tilt && !seen) off(); }, 1500); };
+    var ask = function () { if (D.requestPermission) D.requestPermission().then(function (r) { r === 'granted' ? go() : off(); }).catch(off); else go(); };
+    if (c && c.use) { ask(); Promise.resolve(c.use('permissions')).then(function (p) { if (p && p.request && !seen) return p.request(['motion']); }).catch(function () { }); } else ask();
+  }
+  function begin() { started = true; $('#pd0').hidden = true; cen = 0; info(); if (tilt) motion(); var r = document.documentElement; try { var f = r.requestFullscreen && r.requestFullscreen(); if (f) f.then(function () { return screen.orientation.lock('landscape'); }).catch(function () { }); } catch (e) { } wake(); }
+  function wake() { try { if (started && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
+  // ── 觸控：每根手指各自負責一樣東西
+  var F = new Map(), press = function (k) { S.k[k] = (S.k[k] || 0) + 1; buzz(12); }, buzz = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
+  function pedal(id, q, e) { var r = box(q), p = loc(e), v = Math.min(1, Math.max(.12, (r.y + r.h - p[1]) / (r.h * .72))); S[id] = v; $(q).firstElementChild.style.height = v * 100 + '%'; }
+  function grab(f, e) { var r = box('#pdW'), p = loc(e), a = Math.atan2(p[1] - r.y - r.h / 2, p[0] - r.x - r.w / 2); if (f.a !== undefined) { var d = a - f.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; turn = Math.min(2.4, Math.max(-2.4, turn + d)); } f.a = a; }
+  el.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); var t = e.target.closest('button,.ped,#pdW'); if (!t) return; var f = { t: t }; F.set(e.pointerId, f); try { el.setPointerCapture(e.pointerId); } catch (x) { } t.classList.add('dn'); var d = t.dataset;
+    if (d.k) press(d.k); else if (t.id === 'pdH') S.h = 1; else if (t.id === 'pdA') { f.p = ['t', '#pdA']; pedal('t', '#pdA', e); } else if (t.id === 'pdB') { f.p = ['b', '#pdB']; pedal('b', '#pdB', e); } else if (t.id === 'pdW' && !tilt) { f.w = 1; grab(f, e); } else if ('c' in d) { cen = raw || 0; turn = 0; buzz(20); }
+  });
+  el.addEventListener('pointermove', function (e) { var f = F.get(e.pointerId); if (!f) return; if (f.p) pedal(f.p[0], f.p[1], e); if (f.w) grab(f, e); });
+  function up(e) { var f = F.get(e.pointerId); if (!f) return; F.delete(e.pointerId); f.t.classList.remove('dn'); if (f.t.id === 'pdH') S.h = 0; if (f.p) { S[f.p[0]] = 0; var q = $(f.p[1]); if (q) q.firstElementChild.style.height = 0; }
+    if (e.type === 'pointerup') { var d = f.t.dataset; if (d.t) { tilt = d.t === '1'; store('tilt', d.t); opts(); } else if (d.s) { sens = +d.s; store('sens', d.s); opts(); } else if ('o' in d) { S.t = S.b = S.h = 0; $('#pd0').hidden = false; } } }
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // iPhone 只有在 click 裡才准許詢問傾斜權限
+  el.addEventListener('click', function (e) { if (e.target.closest('[data-go]')) begin(); });
+  function free() { F.clear(); S.t = S.b = S.h = 0; el.querySelectorAll('.dn').forEach(function (b) { b.classList.remove('dn'); }); el.querySelectorAll('.ped i').forEach(function (i) { i.style.height = 0; }); }
+  addEventListener('blur', free); document.addEventListener('visibilitychange', function () { document.hidden ? free() : wake(); }); addEventListener('resize', size); addEventListener('orientationchange', function () { setTimeout(size, 200); });
+  // ── 遊戲送回來的：時速、檔位、名次、震動
+  var vb = -1; function hear(m) {
+    if (!m || typeof m !== 'object') return; live = true; var n = function (x) { x = +x; return Number.isFinite(x) ? x : 0; }; if (typeof m.l === 'string' && (m.l === 'zh') !== zh) { zh = m.l === 'zh'; draw(); }
+    var md = m.m === 'menu' ? 'menu' : 'race'; if (md !== mode) { mode = md; free(); show(); } var g = n(m.g); $('#pdG').textContent = g < 0 ? 'R' : g ? String(Math.min(9, Math.floor(g))) : 'N'; $('#pdV').textContent = Math.round(n(m.v)) + ' km/h'; $('#pdP').textContent = n(m.c) > 1 ? 'P' + Math.round(n(m.p)) + ' / ' + Math.round(n(m.c)) : '';
+    var r = n(m.r), L = $('#pdL').children; for (var i = 0; i < 9; i++) L[i].style.background = r > .62 + i * .04 ? i < 4 ? '#35d07f' : i < 7 ? '#ffc53a' : '#ff4632' : '#2a333e'; $('#pdK').hidden = !m.pit; if (vb >= 0 && n(m.x) !== vb) buzz(Math.min(220, 40 + n(m.xs) * 30)); vb = n(m.x);
+  }
+  size(); draw(); var link = PadLink.open('pad', code, { state: function (x) { cs = x; if (x !== 'on') live = false; info(); }, msg: hear });
+  setInterval(function () {
+    if (tilt) { var a = raw === null ? 0 : ((raw - cen + 180) % 360 + 360) % 360 - 180, u = Math.min(1, Math.max(0, Math.abs(a) - 1.5) / (52 / sens)); S.s = Math.sign(a) * Math.pow(u, 1.2); } else { if (![].concat(Array.from(F.values())).some(function (f) { return f.w; })) turn *= .72; if (Math.abs(turn) < .004) turn = 0; S.s = Math.max(-1, Math.min(1, turn / (1.75 / sens))); }
+    var v = $('#pdW svg'); if (v) v.style.transform = 'rotate(' + (tilt ? S.s * 100 : turn * 57.3) + 'deg)'; S.n++; if (!started) return link.send({ i: S.i, n: S.n, s: 0, t: 0, b: 0, h: 0, k: S.k }); link.send({ i: S.i, n: S.n, s: Math.round(S.s * 1000) / 1000, t: Math.round(S.t * 100) / 100, b: Math.round(S.b * 100) / 100, h: S.h, k: Object.assign({}, S.k) });
+  }, 36);
+  return { S: S, link: link, tilt: onTilt, get cs() { return cs; }, begin: begin, get rot() { return rot; } };
+}
+if (/^#pad-[a-z0-9]{8}$/i.test(location.hash) && !window.PadOnly) { window.PadOnly = true; window.padUI = PadUI(location.hash.slice(5).toLowerCase()); }

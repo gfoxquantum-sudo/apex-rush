@@ -1,4 +1,4 @@
-/* 十四種車身：以同一份高精度車模為底，用連續的空間變形改出不同比例，再加上各自的外掛件。
+/* 二十種車身：以同一份高精度車模為底，用連續的空間變形改出不同比例，再加上各自的外掛件。
    變形只動輪拱以外的區域，輪子位置與物理一致；法線由變形的雅可比矩陣換算，光影不會破掉。
    body = 物理碰撞外形的差異（公尺）：nose 車頭長度、tail 車尾長度、roof 車頂高度。 */
 var SHAPES = {};
@@ -103,6 +103,44 @@ var SHAPES = {};
     var ax = Math.abs(x), nose = S(1.75, 2.2, z), w = S(.7, 1, ax) * (S(-.5, -.95, z) * S(-1.85, -1.5, z) * .05 + S(.75, 1.05, z) * S(2.0, 1.65, z) * .03);
     o[0] = x * (1 + .1 * nose) + (x > 0 ? w : -w); o[1] = y + LE(x, y, z, rigid) + .05 * S(.45, .7, y) * nose + .05 * S(.55, .75, ax) * S(.5, .72, y) * S(.8, 1.25, z) * S(2.05, 1.7, z); o[2] = z - .06 * S(-1.3, -1.79, z);
   };
+  // 豆 K6：短鼻、高車頂、直立車尾的迷你掀背
+  var LK = lift(curve([[-1.79, 1.2], [-1.68, 1.33], [-1.4, 1.4], [-1, 1.425], [-.5, 1.43], [0, 1.425], [.35, 1.4], [.65, 1.31], [.92, 1.16], [1.2, .985], [1.5, .885], [1.8, .83]]), .1, .5);
+  SHAPES.kei = function (x, y, z, o, rigid) {
+    var ax = Math.abs(x), nose = S(1.75, 2.2, z);
+    o[0] = x * (1 - .035 + .16 * nose); o[1] = y + LK(x, y, z, rigid) + .07 * S(.42, .7, y) * S(1.6, 2.1, z) + .04 * S(.52, .74, y) * S(.55, .8, ax) * S(.8, 1.25, z) * S(2.1, 1.7, z); o[2] = (z > 1.78 ? 1.78 + (z - 1.78) * .6 : z) - .17 * S(.7, 1, y) * S(-.9, -1.6, z);
+  };
+  // 鶴 D15：低車鼻、寬輪拱的雙門跑車，車尾收短上翹
+  var LD = lift(curve([[-1.79, 1.0], [-1.65, 1.03], [-1.4, 1.055], [-1.05, 1.1], [-.7, 1.175], [-.3, 1.22], [.05, 1.215], [.35, 1.155], [.62, 1.04], [.9, .92], [1.2, .845], [1.5, .8], [1.8, .74]]), .035, .54);
+  SHAPES.drift = function (x, y, z, o, rigid) {
+    var ax = Math.abs(x), nose = S(1.75, 2.2, z), z2 = cabin(x, y, z, -.2, rigid), w = S(.68, .98, ax) * (S(-.5, -.92, z) * S(-1.87, -1.55, z) * .085 + S(.75, 1.02, z) * S(2.02, 1.7, z) * .07);
+    o[0] = x * (1 + .14 * nose) + (x > 0 ? w : -w); o[1] = y + LD(x, y, z2, rigid) + .045 * S(.55, .78, y) * S(2.0, 1.6, z) * S(.5, 1, z) * (1 - S(.2, .42, ax)) + .035 * S(.6, .8, y) * S(.6, .85, ax) * S(-.6, -1, z); o[2] = z2 + .05 * nose * (1 - S(.4, .9, ax));
+  };
+  // 彗 W16：圓潤厚實的極速車，前低後高、車尾像水滴收起
+  var LW = lift(curve([[-1.79, .86], [-1.65, .92], [-1.4, .985], [-1.05, 1.055], [-.7, 1.115], [-.3, 1.15], [.05, 1.145], [.35, 1.09], [.62, .985], [.9, .88], [1.2, .8], [1.5, .745], [1.8, .695]]), .015, .46);
+  SHAPES.hyper = function (x, y, z, o, rigid) {
+    var ax = Math.abs(x), nose = S(1.7, 2.2, z), z2 = cabin(x, y, z, .12, rigid), w = S(.66, 1, ax) * (S(-.4, -.92, z) * S(-1.88, -1.5, z) * .1 + S(.78, 1.08, z) * S(2.02, 1.65, z) * .055), waist = .045 * S(.7, 1, ax) * S(-.7, -.3, z) * S(.6, .2, z);
+    o[0] = x * (1 + .05 * nose) + (x > 0 ? w - waist : waist - w); o[1] = y + LW(x, y, z2, rigid) * (rigid ? 1 : 1 - .45 * S(.55, .85, ax) * S(.9, 1.4, z)) + .085 * S(.52, .74, y) * S(.52, .78, ax) * S(.8, 1.25, z) * S(2.1, 1.68, z) + .07 * S(.58, .82, y) * S(.5, .82, ax) * S(-.4, -1, z) * S(-1.79, -1.5, z); o[2] = z2 + .05 * nose * (1 - S(.2, .8, ax)) - .07 * S(-1.5, -1.79, z);
+  };
+  // 蜂 620：低矮小巧、輪拱鼓起、水滴座艙的賽道玩具
+  var LQ = lift(curve([[-1.79, .8], [-1.65, .845], [-1.4, .88], [-1.05, .93], [-.7, .995], [-.35, 1.055], [0, 1.065], [.3, 1.025], [.6, .915], [.9, .79], [1.2, .72], [1.5, .68], [1.8, .62]]), -.005, .3);
+  SHAPES.wasp = function (x, y, z, o, rigid) {
+    var ax = Math.abs(x), nose = S(1.65, 2.2, z), z2 = cabin(x, y, z, .06, rigid), w = S(.7, 1, ax) * (S(-.7, -1, z) * S(-1.85, -1.55, z) + S(.88, 1.1, z) * S(1.98, 1.72, z)) * .05, waist = .11 * S(.66, 1, ax) * S(-.78, -.45, z) * S(.85, .5, z) * S(.75, .5, y), nar = rigid ? 0 : .09 * S(.72, .92, y) * S(-1.6, -.8, z) * S(1.4, .8, z);
+    o[0] = x * (1 - .05 * nose - nar) + (x > 0 ? w - waist : waist - w); o[1] = y + LQ(x, y, z2, rigid) * (rigid ? 1 : 1 - .6 * S(.55, .85, ax)) + .075 * S(.5, .74, y) * S(.55, .8, ax) * (S(.85, 1.25, z) * S(2.05, 1.65, z) + S(-.75, -1.1, z) * S(-1.79, -1.5, z)); o[2] = (z2 > 1.75 ? 1.75 + (z2 - 1.75) * .82 : z2) + .08 * nose * (1 - S(.25, .8, ax)) + .08 * S(-1.4, -1.79, z);
+  };
+  // 牛 T8：駕駛艙後面直接切下去接貨斗的皮卡；後擋玻璃往前壓成直立
+  var TT = curve([[-1.79, 1.06], [-1.2, 1.07], [-.86, 1.08], [-.72, 1.16], [-.62, 1.5], [-.52, 1.63], [-.35, 1.665], [0, 1.665], [.3, 1.63], [.55, 1.53], [.8, 1.36], [1.02, 1.2], [1.25, 1.12], [1.5, 1.085], [1.8, 1.05]]);
+  SHAPES.truck = function (x, y, z, o, rigid) {
+    var ax = Math.abs(x), nose = S(1.8, 2.2, z), t = T0(z), z2 = z, up, k = S(.74, .88, y);
+    if (!rigid && z < -.35) { var c = z > -1.32 ? -.35 + (z + .35) * .36 : -.699 + (z + 1.32) * 2.32; z2 = z + (c - z) * k; }
+    if (rigid) up = .3 * S(-1.7, -1, z); else { var e = Math.max(S(.58, .8, ax), 1 - S(.55, .95, z)); up = (TT(z2) - t) * S(.44 + .26 * e, Math.max(t - .01 - .1 * (1 - e), .74 - .06 * (1 - e)), y); }
+    o[0] = x * (1 + .2 * nose + .05 * S(-1.4, -1.79, z)); o[1] = y + up + .17 * S(.36, .7, y) * S(1.5, 2.05, z) + .1 * S(.42, .7, y) * S(-1.5, -1.79, z) * (rigid ? 0 : 1); o[2] = (z2 > 1.8 ? 1.8 + (z2 - 1.8) * .9 : z2) - (rigid ? 0 : .1 * S(-1.6, -1.79, z));
+  };
+  // 鷺 63：六〇年代長鼻 GT，座艙很後面、尾巴一路斜下去
+  var LC = lift(curve([[-1.79, .84], [-1.65, .9], [-1.4, .98], [-1.05, 1.085], [-.7, 1.165], [-.35, 1.19], [0, 1.165], [.25, 1.09], [.5, .985], [.8, .925], [1.2, .9], [1.5, .87], [1.8, .8]]), .03, .54);
+  SHAPES.retro = function (x, y, z, o, rigid) {
+    var ax = Math.abs(x), nose = S(1.65, 2.2, z), z2 = cabin(x, y, z, -.38, rigid), hump = .055 * S(.58, .78, y) * S(.45, .78, ax) * (S(.75, 1.25, z) * S(2.12, 1.65, z) + S(-.6, -1.05, z) * S(-1.79, -1.45, z));
+    o[0] = x * (1 - .02 - .06 * nose - .05 * S(-1.35, -1.79, z)); o[1] = y + LC(x, y, z2, rigid) + hump + .05 * S(.6, .78, y) * S(2.1, 1.7, z) * S(.4, .9, z) * (1 - S(.14, .3, ax)) + .05 * S(.4, .66, y) * nose; o[2] = z2 + .07 * nose * (1 - S(.3, .85, ax)) - .06 * S(-1.4, -1.79, z);
+  };
   var RIGID = { int1: 1, int2: 1, mat: 1, accent: 1, hard: 1, dash: 1 };
   function isRigid(e, x) { return e.part === 'steer' || e.part === 'mirrorL' || e.part === 'mirrorR' || (RIGID[e.mat] && e.part === 'body' && Math.abs(x) < .7); }
 
@@ -126,7 +164,7 @@ var SHAPES = {};
   }
   // 輪圈造型：依半徑扭轉輻條（渦輪）或往內凹
   function rim(g, id) {
-    if (id === 'fr' || id === 'rally') return g; var K = { muscle: [-.35, .07], gt: [-.75, .045], suv: [.95, 0], proto: [1.6, -.02], lite: [.42, .012], t86: [0, .085], r9: [-.18, .02], f2: [-.6, .035], v12: [.8, .055], ev: [1.35, -.01] }[id], q = g.clone(), p = q.attributes.position, i; 
+    if (id === 'fr' || id === 'rally') return g; var K = { muscle: [-.35, .07], gt: [-.75, .045], suv: [.95, 0], proto: [1.6, -.02], lite: [.42, .012], t86: [0, .085], r9: [-.18, .02], f2: [-.6, .035], v12: [.8, .055], ev: [1.35, -.01], kei: [0, .02], drift: [-.42, .095], hyper: [1.15, .03], wasp: [.3, .035], truck: [.7, .015], retro: [0, -.015] }[id], q = g.clone(), p = q.attributes.position, i; 
     for (i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.sqrt(y * y + z * z), a, c, s; if (K) { a = K[0] * S(.05, .26, r); c = Math.cos(a); s = Math.sin(a); p.setXYZ(i, x - (x > .02 ? K[1] * (1 - S(.05, .25, r)) : 0), y * c - z * s, y * s + z * c); } else if (id === 'ff') { a = 1.05 * S(.06, .25, r); c = Math.cos(a); s = Math.sin(a); p.setXYZ(i, x, y * c - z * s, y * s + z * c); } else { a = .5 * Math.sin(S(.05, .26, r) * 3.14); c = Math.cos(a); s = Math.sin(a); p.setXYZ(i, x - (x > .02 ? .05 * (1 - S(.05, .25, r)) : 0), y * c - z * s, y * s + z * c); } }
     q.deleteAttribute('normal'); q.computeVertexNormals(); return q;
   }
@@ -259,6 +297,54 @@ var SHAPES = {};
       tube('brakelight', 'rear', line([-.86, .8], [.86, .8], 28), .013, .01); tube('trim', 'rear', line([-.86, .765], [.86, .765], 28), .016, .004); box('trim', 1.5, .16, .1, 0, .21, -1.78); for (i = -3; i <= 3; i++) box('trim', .014, .12, .2, i * .18, .16, -1.78);
       cut([[.3, -.32], [.5, -.33], [.7, -.34], [.86, -.36]]); cut([[.52, -.92], [.66, -.98], [.8, -1.02], [.9, -1.04]]); cut(line([.3, -.32], [.32, -.8], 6)); box('carbon', 1.45, .02, .2, 0, .1, 2.04); var es = s.top(0, -1.7) || 1.02; box('paint', 1.15, .022, .16, 0, es + .025, -1.76, -.14);
     }
+    if (id === 'kei') {
+      patch('trim', 'front', -.3, .3, .47, .54, .008); patch('trim', 'front', -.5, .5, .2, .38, .008); for (i = 0; i < 4; i++) tube('trim2', 'front', line([-.46, .23 + i * .042], [.46, .23 + i * .042], 10), .005, .014); tube('accentp', 'front', line([-.52, .4], [.52, .4], 12), .009, .012); tube('steel', 'front', ring(0, .505, .045, .028, 14), .006, .018, true);
+      both(function (q) { var zf = (s.front(.62, .6) || 1.95); push('trim', new THREE.SphereGeometry(1, 22, 14).applyMatrix4(mat4(q * .62, .6, zf - .035, .12, .115, .075))); push('headlight', new THREE.TorusGeometry(.086, .011, 8, 28).translate(q * .62, .6, zf + .032)); push('headlight', new THREE.SphereGeometry(.036, 14, 10).translate(q * .62, .6, zf + .02)); tube('signal', 'front', ring(q * .7, .33, .034, .034, 12), .01, .008, true);
+        tube('brakelight', 'rear', ring(q * .66, .84, .055, .055, 16), .016, .028, true); tube('brakelight', 'rear', ring(q * .66, .69, .055, .055, 16), .013, .028, true); box('trim', .06, .08, 1.4, q * .97, .15, .1); tube('steel', 'top', line([q * .52, .3], [q * .52, -1.3], 10), .01, .025); });
+      flare('trim', FZ, .4, .036, .965, 1.15); flare('trim', RZ, .4, .036, .965, 1.15); pipe(.5, .24, -1.86, .05, .16); box('trim', 1.3, .14, .08, 0, .21, -1.79); var kh = s.top(0, 1.42) || .92; box('paint', .34, .05, .2, 0, kh + .012, 1.4, .1, 0, 0, 'hood'); box('trim', .28, .03, .02, 0, kh + .014, 1.505, .1, 0, 0, 'hood');
+      patch('trim', 'rear', -.52, .52, .97, 1.2, .02); tube('steel', 'rear', line([-.4, .9], [.4, .9], 12), .008, .02); var kr = s.top(0, -1.5) || 1.38; box('paint', 1.02, .026, .3, 0, kr + .03, -1.72, .06); both(function (q) { box('paint', .02, .1, .26, q * .51, kr - .01, -1.72, .06); }); box('brakelight', .3, .012, .012, 0, kr + .012, -1.875);
+    }
+    if (id === 'drift') {
+      patch('trim', 'front', -.62, .62, .18, .4, .008, function (u) { return 1 - .1 * u; }); patch('steel', 'front', -.42, .42, .22, .36, .002); for (i = 0; i < 5; i++) tube('trim2', 'front', line([-.42, .23 + i * .03], [.42, .23 + i * .03], 10), .0035, .012); patch('trim', 'front', -.3, .3, .5, .56, .008); box('carbon', 1.7, .02, .34, 0, .09, 2.1);
+      both(function (q) { tube('headlight', 'front', [[q * .46, .56], [q * .62, .58], [q * .8, .6]], .012, .008); tube('headlight', 'front', ring(q * .56, .535, .03, .026, 12), .008, .01, true); tube('headlight', 'front', ring(q * .7, .545, .03, .026, 12), .008, .01, true); tube('accentp', 'front', line([q * .72, .2], [q * .72, .36], 3), .018, .012);
+        [.42, .62, .8].forEach(function (x, k) { tube('brakelight', 'rear', ring(q * x, .73, k > 1 ? .045 : .06, .06, 16), .014, .008, true); }); box('carbon', .1, .03, 1.6, q * 1.06, .12, .06); box('carbon', .2, .012, .22, q * .93, .3, 2.0, -.24, q * .4, q * .12); box('carbon', .17, .012, .18, q * .95, .42, 1.93, -.28, q * .4, q * .12);
+        [FZ, RZ].forEach(function (z) { for (var b = 0; b < 7; b++) { var a = .35 + b * .4; push('steel', new THREE.CylinderGeometry(.009, .009, .012, 6).rotateZ(Math.PI / 2).translate(q * (z === RZ ? 1.075 : 1.055), .345 + Math.sin(a) * .435, z + Math.cos(a) * .435)); } }); box('steel', .02, .02, .5, q * .3, .5, 2.02, 1.2); });
+      flare('paint', FZ, .425, .062, 1.0, 1.3); flare('paint', RZ, .43, .07, 1.02, 1.35); pipe(.58, .26, -1.9, .075, .26); box('carbon', 1.5, .02, .46, 0, .16, -1.82, .24); for (i = -3; i <= 3; i++) box('carbon', .012, .18, .42, i * .2, .18, -1.84, .16); push('accentp', new THREE.TorusGeometry(.06, .012, 8, 20).translate(-.5, .3, 2.11));
+      var dh = s.top(0, 1.25) || .88; for (var v7 = 0; v7 < 4; v7++) box('trim', .46 - v7 * .04, .014, .055, 0, (s.top(0, 1.45 - v7 * .1) || dh) + .012, 1.45 - v7 * .1, .38, 0, 0, 'hood'); both(function (q) { box('trim', .2, .014, .16, q * .42, (s.top(.42, 1.2) || dh) + .008, 1.2, .12, 0, 0, 'hood'); });
+    }
+    if (id === 'hyper') {
+      patch('trim', 'front', -.26, .26, .2, .5, .01, function (u) { return .55 + .45 * Math.sin(u * 2.6 + .25); }); tube('steel', 'front', [[-.2, .2], [-.27, .3], [-.24, .42], [-.12, .5], [.12, .5], [.24, .42], [.27, .3], [.2, .2]], .011, .014); for (i = -3; i <= 3; i++) tube('trim2', 'front', line([i * .06, .22], [i * .058, .47], 5), .005, .016);
+      both(function (q) { patch('trim', 'front', q * .6 - .2, q * .6 + .2, .19, .36, .008); [0, 1, 2, 3].forEach(function (k) { var x = q * (.5 + k * .092), y = .565 + k * .006, z = (s.front(Math.abs(x), y) || 2) + .01; box('headlight', .062, .04, .014, x, y, z, 0, q * (.12 + k * .13)); });
+        var L = path('side', [[.98, -.62], [.93, -.8], [.8, -.9], [.6, -.9], [.4, -.78], [.28, -.5], [.24, -.1], [.24, .4]], .012); if (q < 0) L.forEach(function (v) { v.x *= -1; }); if (L.length > 2) push('steel', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 48, .014, 6)); push('trim', new THREE.SphereGeometry(1, 22, 14).applyMatrix4(mat4(q * .99, .58, -.7, .05, .17, .13, 0, .15)));
+        box('carbon', .1, .035, 1.55, q * 1.0, .12, .08); box('carbon', .2, .012, .22, q * .9, .28, 2.02, -.2, q * .4, q * .1); });
+      flare('paint', RZ, .41, .034, 1.05, 1.3); tube('brakelight', 'rear', line([-.88, .8], [.88, .8], 30), .015, .012); tube('trim', 'rear', line([-.86, .75], [.86, .75], 28), .02, .004); [-.12, -.04, .04, .12].forEach(function (x) { pipe(x, .4, -1.92, .036, .16); }); box('carbon', 1.65, .022, .36, 0, .09, 2.08); box('carbon', 1.6, .02, .52, 0, .165, -1.82, .24); for (i = -4; i <= 4; i++) if (i) box('carbon', .012, .2, .48, i * .17, .185, -1.84, .16);
+      var hr = s.top(0, -.6) || 1.12; tube('steel', 'top', line([0, 1.6], [0, .85], 10), .01, .004); tube('trim', 'top', line([0, -.5], [0, -1.55], 14), .022, .008); both(function (q) { push('trim', new THREE.SphereGeometry(1, 18, 10).applyMatrix4(mat4(q * .3, (s.top(.3, -.62) || hr) - .01, -.66, .13, .05, .2))); for (var k = 0; k < 4; k++) { var hy = s.top(.3, -1.0 - k * .1) || 1; box('trim', .32, .014, .05, q * .3, hy + .01, -1.0 - k * .1, .4); } });
+    }
+    if (id === 'wasp') {
+      patch('trim', 'front', -.34, .34, .18, .32, .008); box('carbon', 1.66, .02, .4, 0, .085, 1.98); box('carbon', 1.4, .02, .5, 0, .16, -1.72, .26); for (i = -3; i <= 3; i++) box('carbon', .012, .18, .44, i * .2, .18, -1.74, .16);
+      both(function (q) { var zf = s.front(.62, .5) || 1.9; [0, 1].forEach(function (k) { push('headlight', new THREE.TorusGeometry(.05 - k * .012, .01, 8, 22).translate(q * (.56 + k * .15), .52, (s.front(.56 + k * .15, .52) || zf) + .008)); push('headlight', new THREE.SphereGeometry(.022, 10, 8).translate(q * (.56 + k * .15), .52, (s.front(.56 + k * .15, .52) || zf) + .004)); }); tube('brakelight', 'rear', ring(q * .56, .64, .05, .05, 16), .014, .008, true); tube('brakelight', 'rear', ring(q * .73, .64, .038, .038, 14), .012, .008, true);
+        box('carbon', .3, .03, 1.2, q * .9, .12, .05); box('carbon', .02, .16, .5, q * .97, .2, -.4); push('trim', new THREE.SphereGeometry(1, 20, 14).applyMatrix4(mat4(q * .9, .58, -.58, .06, .12, .16, 0, .3))); box('carbon', .18, .012, .2, q * .88, .28, 1.9, -.24, q * .4, q * .1);
+        for (var k = 0; k < 5; k++) { [[FZ, .76], [RZ, .78]].forEach(function (w) { var zz = w[0] + .13 - k * .065, yy = s.top(w[1], zz); if (yy) box('trim', .2, .012, .03, q * w[1], yy + .008, zz, .4); }); } tube('steel', 'top', line([q * .3, -.6], [q * .42, -1.5], 8), .012, .03); });
+      pipe(0, .5, -1.8, .07, .2); var wt = s.top(0, -.2) || 1.05; push('carbon', new THREE.SphereGeometry(1, 20, 12).applyMatrix4(mat4(0, wt + .02, -.32, .13, .1, .3))); push('trim', new THREE.SphereGeometry(1, 16, 10).applyMatrix4(mat4(0, wt + .055, -.07, .095, .05, .08))); patch('trim', 'rear', -.42, .42, .48, .72, .006); for (i = 0; i < 5; i++) { var wz = -.8 - i * .13; box('trim', .6 - i * .03, .014, .08, 0, (s.top(0, wz) || .9) + .014, wz, .34); }
+    }
+    if (id === 'truck') {
+      patch('trim', 'front', -.74, .74, .5, .82, .012); for (i = 0; i < 3; i++) tube('trim2', 'front', line([-.68, .57 + i * .085], [.68, .57 + i * .085], 14), .016, .02); tube('accentp', 'front', line([-.76, .84], [.76, .84], 14), .012, .016); box('steel', 1.5, .09, .1, 0, .33, 2.13); box('steel', .9, .025, .3, 0, .22, 2.04, -.45); both(function (q) { push('steel', new THREE.TorusGeometry(.045, .014, 8, 18).translate(q * .4, .3, 2.2)); });
+      for (i = -1; i <= 1; i++) box('signal', .07, .02, .03, i * .16, .74, (s.front(0, .74) || 2.1) + .02);
+      both(function (q) { var zf = (s.front(.8, .7) || 2) + .012; box('headlight', .2, .05, .02, q * .8, .75, zf, 0, q * .25); box('headlight', .03, .16, .02, q * .72, .68, zf + .02, 0, q * .2); box('trim', .16, .07, 1.35, q * 1.04, .23, .05); box('steel', .15, .012, 1.25, q * 1.05, .27, .05); push('trim', new THREE.CylinderGeometry(.09, .09, .06, 20).rotateX(Math.PI / 2).translate(q * .62, .36, 2.2)); push('headlight', new THREE.CircleGeometry(.078, 20).translate(q * .62, .36, 2.232)); push('steel', new THREE.TorusGeometry(.03, .01, 6, 14).rotateY(Math.PI / 2).translate(q * 1.03, .86, -.35));
+        // 貨斗：左右欄板往下接到車身、內襯、斗緣護條、尾燈
+        box('paint', .06, .4, 1.06, q * .8, 1.02, -1.3, 0, 0, q * .06); box('trim', .09, .03, 1.1, q * .79, 1.23, -1.3); box('trim', .02, .2, 1.0, q * .755, 1.1, -1.3); for (var k = 0; k < 4; k++) box('steel', .03, .03, .03, q * .74, 1.18, -.92 - k * .26); box('brakelight', .09, .3, .05, q * .79, 1.03, -1.835); box('steel', .028, .52, .028, q * .62, 1.42, -.86, -.32); });
+      box('paint', 1.5, .4, .05, 0, 1.02, -1.815); box('trim', 1.66, .03, .08, 0, 1.235, -1.815); box('trim', .34, .06, .02, 0, 1.13, -1.845); box('accentp', .5, .018, .012, 0, 1.0, -1.845); box('trim', 1.5, .02, 1.0, 0, 1.075, -1.3); for (i = -5; i <= 5; i++) box('trim2', .05, .012, .98, i * .13, 1.09, -1.3); box('paint', 1.56, .24, .05, 0, 1.1, -.8);
+      box('steel', 1.26, .035, .035, 0, 1.66, -.94); for (i = -2; i <= 2; i++) { push('trim', new THREE.CylinderGeometry(.062, .05, .06, 18).rotateX(Math.PI / 2).translate(i * .22, 1.725, -.93)); push('headlight', new THREE.CircleGeometry(.054, 18).translate(i * .22, 1.725, -.899)); }
+      push('trim', new THREE.TorusGeometry(.26, .1, 12, 30).rotateX(Math.PI / 2 - .25).translate(0, 1.2, -1.45)); push('steel', new THREE.CylinderGeometry(.16, .16, .1, 20).rotateX(-.25).translate(0, 1.2, -1.45)); box('steel', 1.5, .1, .1, 0, .34, -1.93); pipe(.62, .3, -1.95, .06, .2); pipe(-.62, .3, -1.95, .06, .2); flare('trim', FZ, .43, .085, 1.0, 1.3); flare('trim', RZ, .43, .085, 1.0, 1.3);
+      var th = s.top(0, 1.35) || 1.12; box('paint', .62, .07, .56, 0, th + .015, 1.4, .05, 0, 0, 'hood'); box('trim', .52, .04, .02, 0, th + .018, 1.685, .05, 0, 0, 'hood');
+    }
+    if (id === 'retro') {
+      patch('trim', 'front', -.44, .44, .3, .46, .008, function (u) { return .7 + .3 * Math.sin(u * 3.14); }); tube('steel', 'front', ring(0, .38, .42, .085, 26), .013, .014, true); for (i = -5; i <= 5; i++) tube('steel', 'front', line([i * .07, .31], [i * .07, .45], 4), .004, .014); push('steel', new THREE.TorusGeometry(.035, .009, 8, 18).translate(0, .38, (s.front(0, .38) || 2.2) + .025));
+      both(function (q) { var zf = s.front(.64, .6) || 1.98; push('steel', new THREE.TorusGeometry(.1, .016, 10, 30).translate(q * .64, .6, zf + .02)); push('trim', new THREE.SphereGeometry(1, 22, 12).applyMatrix4(mat4(q * .64, .6, zf - .02, .098, .098, .05))); push('headlight', new THREE.TorusGeometry(.07, .012, 8, 26).translate(q * .64, .6, zf + .03)); push('headlight', new THREE.SphereGeometry(.03, 12, 8).translate(q * .64, .6, zf + .026)); push('signal', new THREE.SphereGeometry(.028, 12, 8).translate(q * .66, .42, (s.front(.66, .42) || 1.98) + .004));
+        tube('steel', 'front', [[q * .34, .27], [q * .5, .275], [q * .68, .29], [q * .82, .31]], .024, .03); tube('steel', 'rear', [[q * .3, .4], [q * .5, .4], [q * .7, .41], [q * .82, .43]], .024, .03); tube('brakelight', 'rear', ring(q * .56, .66, .05, .05, 16), .014, .008, true); tube('brakelight', 'rear', ring(q * .72, .65, .038, .038, 14), .012, .008, true); tube('steel', 'rear', ring(q * .56, .66, .068, .068, 18), .006, .01, true); pipe(q * .42, .24, -1.86, .036, .22); pipe(q * .52, .24, -1.86, .036, .22);
+        for (var k = 0; k < 3; k++) { var L = path('side', line([.66 - k * .05, .84], [.66 - k * .05, .66], 3), .006); if (q < 0) L.forEach(function (v) { v.x *= -1; }); if (L.length > 1) push('steel', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 8, .008, 5)); } var B = path('side', line([.3, .92], [.3, -.72], 14), .008); if (q < 0) B.forEach(function (v) { v.x *= -1; }); if (B.length > 1) push('steel', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(B), 40, .009, 6)); box('steel', .012, .02, .14, q * .985, .74, -.3); });
+      tube('steel', 'top', line([0, 1.75], [0, .75], 14), .007, .004); push('steel', new THREE.CylinderGeometry(.055, .055, .016, 22).translate(.42, (s.top(.42, -1.25) || .98) + .006, -1.25)); both(function (q) { tube('trim', 'top', line([q * .11, 1.55], [q * .11, .8], 10), .006, .003); });
+    }
     /* ── 造型強化：每台車都有的層次（尾部飾板、側面導流孔、肩線翼片、燈組黑框、鯊魚鰭通風口），尺寸與風格各車不同 ── */
     function panel(mat, kind, u0, u1, lo, hi, off, mir, part) { // 貼著曲面的四邊形飾板：u 是橫向（側面為車長方向），lo/hi 決定上下緣
       (mir ? [1, -1] : [1]).forEach(function (q) { var nx = 12, ny = 6, H = [], ix = [], p = [], a, b; for (b = 0; b <= ny; b++) for (a = 0; a <= nx; a++) { var t = a / nx, u = u0 + (u1 - u0) * t, v = lo(t) + (hi(t) - lo(t)) * b / ny, w = s[kind](kind === 'side' ? v : u, kind === 'side' ? u : v); H.push([u, v, w]); }
@@ -273,16 +359,18 @@ var SHAPES = {};
       muscle: { st: [.86, .62, .88, 0], lo: 1, gill: 2, eye: 0 }, rally: { st: [.86, .6, .78, 0], bar: .69, lo: 1, gill: 3, eye: [.6, .88, .53, .66] }, gt: { st: [.84, .63, .85, -.03], lo: 1, gill: 0, blade: 'carbon', eye: [.48, .86, .53, .66] },
       suv: { st: [.86, .73, .88, 0], bar: .81, lo: 0, gill: 2, eye: [.56, .9, .62, .755] }, proto: { st: [.84, .42, .74, 0], lo: 0, gill: 0, blade: 'carbon', eye: [.6, .88, .4, .57] }, lite: { st: [.8, .61, .81, -.05], lo: 1, gill: 2, eye: [.48, .78, .52, .62] },
       t86: { st: [.86, .64, .82, 0], lo: 1, gill: 2, eye: 0 }, r9: { st: [.86, .5, .7, 0], lo: 0, gill: 0, eye: 0 }, f2: { st: [.82, .47, .7, .06], bar: .735, lo: 0, gill: 3, eye: [.48, .84, .5, .61] },
-      v12: { st: [.84, .51, .75, .05], bar: .775, lo: 0, gill: 3, blade: 'carbon', eye: [.42, .86, .44, .57] }, ev: { st: [.88, .71, .86, 0], lo: 1, gill: 2, eye: [.56, .86, .57, .675] }
+      v12: { st: [.84, .51, .75, .05], bar: .775, lo: 0, gill: 3, blade: 'carbon', eye: [.42, .86, .44, .57] }, ev: { st: [.88, .71, .86, 0], lo: 1, gill: 2, eye: [.56, .86, .57, .675] },
+      kei: { st: [.62, .6, .74, 0], lo: 1, gill: 0, eye: 0 }, drift: { st: [.88, .62, .84, -.02], lo: 0, gill: 3, blade: 'carbon', eye: [.42, .86, .49, .62] }, hyper: { st: [.86, .5, .74, .04], lo: 0, gill: 2, eye: [.44, .86, .52, .61] },
+      wasp: { st: [.8, .44, .7, .05], lo: 0, gill: 0, eye: 0 }, truck: { st: [.8, .5, .78, 0], lo: 0, gill: 2, eye: [.62, .92, .58, .79] }, retro: { st: 0, lo: 0, gill: 0, eye: 0 }
     }[id];
     if (ST.st) { var q0 = ST.st, up1 = arc(q0[2], q0[3]), lo1 = arc(q0[1], q0[3] * .4 + .02); panel('trim', 'rear', -q0[0], q0[0], lo1, up1, id === 'rally' || id === 'suv' || id === 'ff' ? .022 : .01); if (ST.bar) { tube('brakelight', 'rear', line([-q0[0] * .97, ST.bar], [q0[0] * .97, ST.bar], 26), .012, .012); } tube('carbon', 'rear', line([-q0[0], q0[1] - .012], [q0[0], q0[1] - .012], 24), .009, .008); }
     if (ST.lo) { panel('trim', 'rear', .3, .8, L1(.33, .4), L1(.47, .5), .006, true); both(function (q) { for (var k = 0; k < 3; k++) tube('trim2', 'rear', line([q * .36, .37 + k * .035], [q * .74, .405 + k * .032], 6), .005, .014); }); }
-    if (ST.gill) { var gy = id === 'suv' ? .08 : 0; panel('trim', 'side', .93, .66, L1(.36 + gy, .5 + gy), L1(.74 + gy, .68 + gy), .004, true); for (i = 0; i < ST.gill; i++) both(function (q) { var z0 = .87 - i * .062, L = path('side', line([.44 + gy + i * .025, z0 + .03], [.69 + gy - i * .012, z0 - .035], 6), .012); if (q < 0) L.forEach(function (v) { v.x *= -1; }); if (L.length > 1) push(i === 0 ? 'accentk' : 'trim2', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 14, .008, 5)); }); }
+    if (ST.gill) { var gy = id === 'suv' || id === 'truck' ? .08 : 0; panel('trim', 'side', .93, .66, L1(.36 + gy, .5 + gy), L1(.74 + gy, .68 + gy), .004, true); for (i = 0; i < ST.gill; i++) both(function (q) { var z0 = .87 - i * .062, L = path('side', line([.44 + gy + i * .025, z0 + .03], [.69 + gy - i * .012, z0 - .035], 6), .012); if (q < 0) L.forEach(function (v) { v.x *= -1; }); if (L.length > 1) push(i === 0 ? 'accentk' : 'trim2', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 14, .008, 5)); }); }
     if (ST.blade) { panel(ST.blade, 'side', -.42, -.8, L1(.3, .42), L1(.41, .64), .014, true); }
     if (ST.eye) { var e1 = ST.eye; panel('trim', 'front', e1[0], e1[1], L1(e1[2] + .045, e1[2]), L1(e1[3] - .03, e1[3]), .002, true); }
     // 輪框外緣色圈與中央鎖定螺帽
     push('rimlip', new THREE.TorusGeometry(.262, .0065, 8, 56).rotateY(Math.PI / 2).translate(.13, 0, 0), 'wheel'); push('rimlip', new THREE.CylinderGeometry(.026, .034, .05, 6).rotateZ(-Math.PI / 2).translate(.115, 0, 0), 'wheel');
-    if (id === 'v12' || id === 'f2') { var wy = s.top(0, -1.68) || .9, wv = id === 'v12' ? [1.62, .2, .115] : [1.4, .17, .085]; box('carbon', wv[0], .018, wv[1], 0, wy + wv[2], -1.74, -.12, 0, 0, 'wing'); both(function (q) { box('carbon', .014, wv[2] + .03, .12, q * .4, wy + wv[2] / 2, -1.7, .2, 0, 0, 'wing'); box('carbon', .012, .07, wv[1] + .04, q * wv[0] / 2, wy + wv[2] - .015, -1.74, -.12, 0, 0, 'wing'); }); }
+    if (id === 'v12' || id === 'f2' || id === 'hyper') { var wy = s.top(0, -1.68) || .9, wv = id === 'v12' ? [1.62, .2, .115] : id === 'hyper' ? [1.5, .26, .1] : [1.4, .17, .085]; box('carbon', wv[0], .018, wv[1], 0, wy + wv[2], -1.74, -.12, 0, 0, 'wing'); both(function (q) { box('carbon', .014, wv[2] + .03, .12, q * .4, wy + wv[2] / 2, -1.7, .2, 0, 0, 'wing'); box('carbon', .012, .07, wv[1] + .04, q * wv[0] / 2, wy + wv[2] - .015, -1.74, -.12, 0, 0, 'wing'); }); }
     return out;
   }
   window.buildShape = function (id, base, pts, skin) {

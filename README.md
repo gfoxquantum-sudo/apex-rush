@@ -8,8 +8,9 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 
 ## 內容 Features
 
-- 8 條賽道、2 條公路，14 輛車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 14 cars, up to 9 AI drivers with their own styles
-- 快速比賽、公路飆車、計時賽、自由駕駛 / Quick race, highway traffic, time trial, free drive
+- 8 條賽道、2 條公路，20 輛手感各不相同的車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 20 cars that each drive differently, up to 9 AI drivers with their own styles
+- 快速比賽、錦標賽、公路飆車、計時賽、甩尾挑戰、自由駕駛 / Quick race, championship, highway traffic, time trial, drift trial, free drive
+- 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
 - 撞擊會凹陷、掉零件，車速和操控跟著變 / Crashes bend panels and break parts, and the car drives accordingly
 - 進站換胎加油、路邊修胎、安全車 / Pit stops, roadside tyre changes, safety car
 - 改裝零件與調校、天氣、日夜 / Part upgrades and tuning, weather, day and night
@@ -42,9 +43,18 @@ python3 -m http.server 8000
 | X | 車況 Car condition |
 | L | 中英切換 Switch language |
 | R | 回到賽道 Back to track |
+| Z | 倒轉 5 秒 Rewind 5 seconds |
 | Esc | 暫停 Pause |
 
 手機有觸控按鈕，也支援手把。Touch buttons on phones; gamepads work too.
+
+車庫裡拖曳可以轉動車子，滾輪或兩指可以縮放。Drag to turn the car in the garage; scroll or pinch to zoom.
+
+### 手機當方向盤 Phone as a steering wheel
+
+在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。油門和煞車在右手拇指。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦盡量直接互傳。
+
+On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. Both devices need internet access. PeerJS's public server pairs them; the control data then goes directly between the two devices whenever the network allows it.
 
 ## 測試 Tests (macOS)
 

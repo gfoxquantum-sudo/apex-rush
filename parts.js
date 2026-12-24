@@ -25,7 +25,7 @@ var Tune = {
     var s = CARS[id]; if (!this.any(t)) return s; var o = Object.assign({}, s), e = t.eng, u = s.ev ? 0 : t.tur, R = s.red, rv = s.ev ? 1 : [1, 1, 1.03, 1.06][e], mul = [1, 1.06, 1.13, 1.22][e], pk = 1;
     o.torque = s.torque.map(function (q) { var r = q[0], b = u === 1 ? .15 * smooth(1200, R * .38, r) * (1 - .4 * smooth(R * .75, R, r)) : u === 2 ? .24 * smooth(R * .22, R * .5, r) : u === 3 ? .34 * smooth(R * .36, R * .66, r) : 0; pk = Math.max(pk, 1 + b); return [r * rv, q[1] * mul * (1 + b)]; });
     o.red = R * rv; if (u) o.turbo = 1 - (1 - s.turbo) * .95 / pk; o.clutch = s.clutch * mul * pk * 1.08; o.Ie = s.Ie * [1, 1, .94, .85][e];
-    o.shiftT = [.16, .12, .085, .05][t.gbx]; o.eff = Math.min(.95, s.eff + .005 * t.gbx); o.final = s.final * (1 + .025 * t.fd);
+    o.shiftT = Math.max(.035, s.f.sh * [1, .75, .53, .32][t.gbx]); o.eff = Math.min(.95, s.eff + .005 * t.gbx); o.final = s.final * (1 + .025 * t.fd);
     o.lsd = [s.lsd[0] + [0, 25, 50, 85][t.lsd], Math.min(.7, s.lsd[1] + [0, .06, .13, .2][t.lsd])];
     var K = [1, 1.14, 1.34, 1.6][t.sus], C = Math.sqrt(K) * (1 + .05 * t.sus), A = [1, 1.08, 1.22, 1.4][t.sus], two = function (a, f, r) { return [a[0] * f, a[1] * (r === undefined ? f : r)]; };
     o.k = two(s.k, K); o.cb = two(s.cb, C); o.cr = two(s.cr, C); o.arb = two(s.arb, A * (1 - .07 * t.bal), A * (1 + .07 * t.bal)); o.hcg0 = s.hcg; o.hcg = s.hcg - [0, .015, .024, .034][t.sus] + .0045 * t.ride;
@@ -42,6 +42,6 @@ var Tune = {
   stats: function (id, t) { // 以原廠實測值校正模擬結果
     var key = id + JSON.stringify(t || 0), c = this.C[key]; if (c) return c; var s0 = CARS[id], s = this.spec(id, t), b = this.base[id] || (this.base[id] = { z: this.zero(s0), v: this.top(s0) }), un = s === s0;
     c = { hp: this.power(s), nm: Math.max.apply(null, s.torque.map(function (q) { return q[1]; })), z: un ? s0.perf[0] : s0.perf[0] * this.zero(s) / b.z, v: un ? s0.perf[1] : s0.perf[1] * this.top(s) / b.v, kg: s.mass, mu: s.grip, dn: (s.ClA[0] + s.ClA[1]) * .5 * RHO_AIR * 3086 / G, s: s };
-    c.pi = Math.round(clamp(90 + 400 * Math.pow(c.hp / s.mass / .62, .65) + 300 * (s.grip - 1.05) / .4 + 110 * (s.ClA[0] + s.ClA[1]) / 3 + 60 * clamp((s.brake[0] + s.brake[1]) / s.mass - 2.7, 0, 1.6), 100, 999)); c.cl = c.pi < 340 ? 'D' : c.pi < 450 ? 'C' : c.pi < 570 ? 'B' : c.pi < 700 ? 'A' : 'S'; return this.C[key] = c;
+    c.f = feelBars(s); c.pi = Math.round(clamp(90 + 400 * Math.pow(c.hp / s.mass / .62, .65) + 300 * (s.grip - 1.05) / .4 + 110 * (s.ClA[0] + s.ClA[1]) / 3 + 60 * clamp((s.brake[0] + s.brake[1]) / s.mass - 2.7, 0, 1.6), 100, 999)); c.cl = c.pi < 340 ? 'D' : c.pi < 450 ? 'C' : c.pi < 570 ? 'B' : c.pi < 700 ? 'A' : 'S'; return this.C[key] = c;
   }
 };

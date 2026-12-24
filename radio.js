@@ -1,8 +1,8 @@
 /* 車隊無線電：選手（你）、工程師、對手，以及場邊主播的語音。
-   語音檔在 voice.js（事先離線合成），播放時加上無線電的頻寬、失真和雜訊；一次只有一個人說話，重要的先說。 */
+   語音檔在 voice.js、voice2.js、voice3.js、voice4.js（事先離線合成），播放時加上無線電的頻寬、失真和雜訊；一次只有一個人說話，重要的先說。 */
 var Radio = {
   Q: [], cur: null, gap: 0, cd: {}, last: {}, seen: {}, bag: {}, cmt: true, mode: 'all', co: 'all', who: 0, vol: 80, muted: false, T: 0,
-  reset: function (names, colors) { this.stop(); this.cd = {}; this.names = names; this.colors = colors; this.w = null; this.T = 0; this.turn = null; },
+  reset: function (names, colors) { this.stop(); this.cd = {}; this.names = names; this.colors = colors; this.w = null; this.T = 0; this.turn = null; this.nCr = 0; if (typeof AI !== 'undefined') AI.news.length = 0; },
   stop: function () { this.Q.length = 0; if (this.cur && this.cur.src) try { this.cur.src.stop(); } catch (e) { } this.cur = null; this.gap = 0; if (this.show) this.show(null); if (typeof Sound !== 'undefined') Sound.talk = 0; },
   hush: function () { this.cut(); if (this.show) this.show(null); if (typeof Sound !== 'undefined') Sound.talk = 0; }, // 暫停時只停聲音，還沒講的留著
   /* who：'P' 選手、'E' 工程師、數字是對手編號。o = {pri 重要性 0–3, cd 冷卻秒數, wait 最多等幾秒, delay} */
@@ -113,7 +113,7 @@ var Radio = {
     if (on) this.say('E', 'onc', { pri: 2, co: 1, cd: 9, wait: .6 }); else if (near) { var l = free(me.d + 3.5), r = free(me.d - 3.5); if (l || r) this.say('E', l && r ? me.d > 0 ? 'gapR' : 'gapL' : l ? 'gapL' : 'gapR', { pri: 1.5, co: 1, cd: 7, wait: .7 }); else this.say('E', 'slow', { pri: 1.5, co: 1, cd: 9, wait: .7 }); }
   },
   /* 遊戲偵測到對手重撞時呼叫 */
-  crash: function (r, dv) { if (this.w && !(r.crT > this.T - 6)) { r.crT = this.T; (this.w.cr = this.w.cr || []).push({ r: r, t: this.T, v: dv }); if (dv > 5) { var o = { pri: .9, cd: 12, delay: 1.6, wait: 6, hype: .03, then: this.duo('aCr', .7) }, x = Math.random(); if (x < .3) this.say('C', 'xx' + r.vo, o); else if (x < .45) this.say('C', 'cr', o); else this.mix('C', ['n' + r.vo, 'hw', r.loc && this.TT ? 'w' + this.TT.where(r.loc.i) : null], o); } } },
+  crash: function (r, dv) { if (this.w && !(r.crT > this.T - 6)) { r.crT = this.T; (this.w.cr = this.w.cr || []).push({ r: r, t: this.T, v: dv }); if (dv > 5) { this.nCr = (this.nCr || 0) + 1; var o = { pri: .9, cd: 12, delay: 1.6, wait: 6, hype: .03, then: this.duo('aCr', .7) }, x = Math.random(); if (x < .3) this.say('C', 'xx' + r.vo, o); else if (x < .45) this.say('C', 'cr', o); else this.mix('C', ['n' + r.vo, 'hw', r.loc && this.TT ? 'w' + this.TT.where(r.loc.i) : null], o); } } },
   /* 哪裡出事：誰、在幾號彎、在前面還是後面、停在哪一側 */
   crashes: function (S, dt, w, v, busy) {
     var s = this, me = S.R[0], T = S.T, half = T.n / 2, rel = function (r) { var g = ((r.loc ? r.loc.i : 0) - (me.loc ? me.loc.i : 0)) % T.n; if (g > half) g -= T.n; if (g < -half) g += T.n; return g * T.ds; }, at = function (r) { var q = T.where(r.loc.i); if (T.turns().length) s.say('E', q ? 't' + q : 'atS', { pri: 2, cd: 0, wait: 6 }); };

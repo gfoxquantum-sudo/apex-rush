@@ -14,8 +14,8 @@ Object.keys(CARS).forEach(function (id) {
 
   c.in.throttle = 1; var t100 = 0, t200 = 0, mx = 0;
   var pk = 0, x0 = c.p[2]; run(c, 90, function (t) { var v = c.speed() * 3.6; if (!t100 && v >= 100) t100 = t; if (!t200 && v >= 200) t200 = t; mx = Math.max(mx, v); });
-  check('0-100 km/h', t100, 2.4, 7.2, 's'); print('      0-200 km/h = ' + t200 + ' s');
-  check('極速', mx, 220, 360, 'km/h');
+  check('0-100 km/h', t100, 2.1, 8.4, 's'); print('      0-200 km/h = ' + t200 + ' s');
+  check('極速', mx, 195, 440, 'km/h');
   var pw = 0; for (var r = 1000; r < S.red; r += 50) pw = Math.max(pw, table(S.torque, r) * r * Math.PI / 30);
   print('      最大馬力 = ' + (pw / 745.7).toFixed(0) + ' hp');
   var vt = Math.pow(2 * pw * S.eff / (RHO_AIR * S.CdA), 1 / 3) * 3.6; check('極速 / 理論上限(P=½ρCdAv³)', mx / vt, S.ev ? 0.6 : 0.8, 1.0); // 電動車受單一齒比限速，到不了阻力極限
@@ -26,7 +26,7 @@ Object.keys(CARS).forEach(function (id) {
     if (Math.abs(t - 1) < 5e-4) { dF = (c.wheels[0].Fz + c.wheels[1].Fz) - c.totalMass() * G * S.front; dT = -c.acc[2] * c.totalMass() * S.hcg / S.wb; }
     return c.speed() > 0.05;
   });
-  check('100-0 煞車距離', (c.p[2] - z) * Math.pow(27.78 / v0, 2), 28, 42, 'm'); check('煞車重量轉移 / 理論(mah/L)', dF / dT, 0.85, 1.2);
+  check('100-0 煞車距離', (c.p[2] - z) * Math.pow(27.78 / v0, 2), 27, 52, 'm'); check('煞車重量轉移 / 理論(mah/L)', dF / dT, 0.85, 1.2);
   run(c, 3); check('煞停後殘餘速度', Math.abs(c.speed()), 0, 0.01, 'm/s');
 
   // 定圓：逐漸加速直到抓地極限

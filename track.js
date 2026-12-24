@@ -139,6 +139,7 @@ TP.profile = function (mu) {
 };
 /* 電腦車手：ai = {off:橫向偏移, pace:速度倍率} */
 TP.drive = function (car, ai) {
+  car.stab = 1; // 自動駕駛與電腦車手用比較緊的穩定系統
   var o = this.locate(car.p[0], car.p[2], car.lo || (car.lo = {})), v = Math.max(car.speed(), 0), look = 5 + v * 0.4, k = (o.i + Math.round(look / this.ds)) % this.n, lim = this.hw - 1.3, off = ai && ai.path ? ai.path(k) : clamp(this.line[k] + (ai ? ai.off : 0), -lim, lim);
   var b = car.toBody([this.x[k] + this.lx[k] * off - car.p[0], this.y[k] - car.p[1], this.z[k] + this.lz[k] * off - car.p[2]]), d2 = b[0] * b[0] + b[2] * b[2];
   var de = Math.atan(2 * car.s.wb * b[0] / d2) * (1 + 0.0011 * v * v) - car.o[1] * 0.02 + (this.lc[o.i] * v) * 0.02; if (b[2] < 0) de = b[0] > 0 ? 0.5 : -0.5;
