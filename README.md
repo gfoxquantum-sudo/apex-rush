@@ -52,9 +52,9 @@ python3 -m http.server 8000
 
 ### 手機當方向盤 Phone as a steering wheel
 
-在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。油門和煞車在右手拇指。撞車、壓路緣、開上草地、打滑、換檔時手機會震動，強弱可以調；iPhone 的瀏覽器不支援完整震動，只有輕觸感（新版 iOS 可能沒有）和畫面抖動。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦盡量直接互傳。
+在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。油門和煞車在右手拇指。撞車、壓路緣、開上草地、打滑、換檔時手機會震動，強弱可以調；iPhone 的瀏覽器不能震動，改用喇叭低音讓機身發麻，音量要開大。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦盡量直接互傳。
 
-On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. The phone vibrates on crashes, kerbs, grass, slides and gear changes, with adjustable strength. iPhone browsers have no full vibration, so they get light taps where iOS allows them, plus a shaking wheel on screen. Both devices need internet access. PeerJS's public server pairs them; the control data then goes directly between the two devices whenever the network allows it.
+On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. The phone vibrates on crashes, kerbs, grass, slides and gear changes, with adjustable strength. iPhone browsers cannot vibrate, so the speaker plays a deep hum you can feel; turn the volume up. Both devices need internet access. PeerJS's public server pairs them; the control data then goes directly between the two devices whenever the network allows it.
 
 ## 測試 Tests (macOS)
 
