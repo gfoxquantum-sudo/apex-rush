@@ -23,7 +23,8 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 進站加油規則人人相同：先熄火加油，油管拔掉才換胎，全空加到滿都是 9 秒；另有路邊修胎與安全車 / Pit stops with one refuelling rule for all: engine off and fuel first, tyres after, 9 seconds from empty to full. Roadside tyre changes and a safety car too
 - 車子全毀時站在場邊，等備用車真的開過來 / If your car is destroyed, you wait at the trackside while a spare is driven up
 - 完賽播放精彩片段，再用翻牌公布前三名 / Highlights after each race, then results on flipping cards
-- 改裝零件與調校、天氣、日夜 / Part upgrades and tuning, weather, day and night
+- 26 種改裝零件、外觀改裝與調校，全部用比賽獎金購買 / 26 kinds of upgrade parts, looks and tuning, all bought with prize money
+- 天氣、日夜 / Weather, day and night
 - 中英文介面，英文無線電與播報 / Chinese and English interface, English radio and commentary
 
 ## 開始玩 Run it

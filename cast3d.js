@@ -96,16 +96,19 @@ function Marshals(W) {
   this.M = P.map(function (p) { return mat4(p.x, p.y, p.z, p.s * T.pit.side > 0 ? 1 : 1, 1, 1, p.yaw); }); this.Q = [B, this.arm, this.flag, this.led, this.sc]; var c = new THREE.Color(1, 1, 1);
   this.M.forEach(function (m, i) { self.Q.forEach(function (q) { q.setMatrixAt(i, m); }); self.flag.setColorAt(i, c); self.led.setColorAt(i, c); }); this.Q.forEach(function (q) { q.frustumCulled = false; W.scene.add(q); }); B.receiveShadow = true; this.run(null, null, 0, 0);
 }
-Marshals.COL = { y: [1, .72, .02], g: [.04, .62, .14], c: [1, 1, 1], '': [.02, .025, .03] };
+Marshals.FAR = 260; Marshals.COL = { y: [1, .72, .02], g: [.04, .62, .14], c: [1, 1, 1], '': [.02, .025, .03] };
 Marshals.prototype.run = function (R, SC, now, dt) { // now 是 Radio.T：用來判斷剛發生的碰撞
   var T = this.T, n = T.n, s = this, all = '', sc = !!(SC && SC.hold), c = new THREE.Color(), m = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); this.t += dt; this.U.value = this.t; this.fr++; if (sc) all = 'y'; else if (SC && SC.rs > 14) all = 'g';
   var fin = R && R.some(function (r) { return r.fin != null; }), bad = this.bad || []; if (this.fr % 10 === 1) bad = this.bad = R ? R.filter(function (r) { return r.loc && !(r.pit && (r.pit.st || r.pit.inLane)) && r.fin == null && r.prog > .02 * n && (r.boom || r.fix || r.car.speed() < 3.5 || now - r.crT < 7); }) : [];
-  this.sc.visible = sc && this.t % 1.2 < .85;
+  /* 只畫鏡頭附近的崗哨：每站近一萬個三角形，全場都畫（還要多畫一次影子）很吃顯示晶片 */
+  var cp = this.W.eye, sh = false, J = 0; this.P.forEach(function (p) { var d = cp ? Math.hypot(p.x - cp.x, p.z - cp.z) : 0; p.j = d < Marshals.FAR ? J++ : -1; if (d < 55) sh = true; }); var key = this.P.map(function (p) { return p.j; }).join(), fresh = key !== this.key; this.key = key;
+  this.Q.forEach(function (q) { q.count = J; q.castShadow = sh && q !== s.led && q !== s.sc; if (fresh) { s.P.forEach(function (p, i) { if (p.j >= 0) q.setMatrixAt(p.j, s.M[i]); }); q.instanceMatrix.needsUpdate = true; } });
+  this.sc.visible = sc && J > 0 && this.t % 1.2 < .85; this.base.visible = this.arm.visible = this.flag.visible = this.led.visible = J > 0;
   this.P.forEach(function (p, i) {
     var w = all; if (!w && bad.some(function (r) { var d = ((r.loc.i - p.k) % n + n) % n * T.ds; return d < 190 || d > T.length - 25; })) w = 'y'; if (fin && !i) w = 'c'; if (!w && p.st === 'y') { p.st = 'g'; p.hold = 4; } else if (w) { p.st = w; p.hold = .5; } else if ((p.hold -= dt) < 0) p.st = '';
-    var on = p.st !== ''; p.a += ((on ? 1 : 0) - p.a) * Math.min(1, dt * 5); var a = p.a, sw = on ? Math.sin(s.t * (p.st === 'g' ? 5.5 : 8) + i) : 0, rz = lerp(-2.95, -.18 + sw * .62, a), k = Marshals.COL[p.st || 'g'];
-    m.multiplyMatrices(s.M[i], mat4(.02, 2.06, .3, 1, 1, 1, 0, .28 * a, rz)); s.arm.setMatrixAt(i, m); s.flag.setMatrixAt(i, a > .3 ? m : Z); if (on) s.flag.setColorAt(i, c.setRGB(k[0], k[1], k[2]));
-    var bl = p.st === 'y' ? (s.t * 2.2 % 1 < .5 ? 2.6 : .25) : p.st === 'g' ? 1.8 : 1, q = Marshals.COL[p.st === 'c' ? '' : p.st]; if (sc) { q = Marshals.COL['']; bl = 1; } s.led.setColorAt(i, c.setRGB(q[0] * bl, q[1] * bl, q[2] * bl));
+    var on = p.st !== ''; p.a += ((on ? 1 : 0) - p.a) * Math.min(1, dt * 5); var a = p.a, sw = on ? Math.sin(s.t * (p.st === 'g' ? 5.5 : 8) + i) : 0, rz = lerp(-2.95, -.18 + sw * .62, a), k = Marshals.COL[p.st || 'g'], j = p.j; if (j < 0) return;
+    m.multiplyMatrices(s.M[i], mat4(.02, 2.06, .3, 1, 1, 1, 0, .28 * a, rz)); s.arm.setMatrixAt(j, m); s.flag.setMatrixAt(j, a > .3 ? m : Z); if (on) s.flag.setColorAt(j, c.setRGB(k[0], k[1], k[2]));
+    var bl = p.st === 'y' ? (s.t * 2.2 % 1 < .5 ? 2.6 : .25) : p.st === 'g' ? 1.8 : 1, q = Marshals.COL[p.st === 'c' ? '' : p.st]; if (sc) { q = Marshals.COL['']; bl = 1; } s.led.setColorAt(j, c.setRGB(q[0] * bl, q[1] * bl, q[2] * bl));
   }); [this.arm.instanceMatrix, this.flag.instanceMatrix, this.flag.instanceColor, this.led.instanceColor].forEach(function (b) { b.needsUpdate = true; });
 };
 

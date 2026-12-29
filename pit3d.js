@@ -221,7 +221,7 @@ PSP.assign = function (R) { // 依參賽車手布置車隊顏色
   };
   /* 每一格的人依距離分流：45 公尺內用精細版（也只有這些投影子），以外用簡化版，超過 650 公尺不畫 */
   PSP.lods = function () {
-    var cam = this.cam, near = [], far = [], q, m = this.torso.instanceMatrix.array; if (!cam) return; for (q = 0; q <= this.N; q++) { var o = q * 12 * 16, x = m[o + 12], z = m[o + 14]; if (!x && !z) continue; var d = Math.hypot(x - cam.x, z - cam.z); if (d < 45) near.push(q); else if (d < 650) far.push(q); }
+    var cam = this.cam, near = [], far = [], q, m = this.torso.instanceMatrix.array; if (!cam) return; for (q = 0; q <= this.N; q++) { var o = q * 12 * 16, x = m[o + 12], z = m[o + 14]; if (!x && !z) continue; var d = Math.hypot(x - cam.x, z - cam.z); if (d < 45 * (this.nearK || 1)) near.push(q); else if (d < 650 * (this.farK || 1)) far.push(q); }
     var key = near.join() + '|' + far.join(), fresh = key !== this.lodK; this.lodK = key; this.crew.forEach(function (M) {
       var c = M.instanceColor, v = M.instanceMatrix.version + (c ? c.version * 1e5 : 0), n = M.per * 16, e = M.per * 3; if (!fresh && v === M.seen) return; M.seen = v; M.out.forEach(function (D, k) { if (!D) return; var L = k ? far : near; D.count = L.length * M.per; D.visible = L.length > 0; if (!L.length) return; if (c && !D.instanceColor) D.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c.array.length), 3); L.forEach(function (q, i) { D.instanceMatrix.array.set(M.instanceMatrix.array.subarray(q * n, q * n + n), i * n); if (c) D.instanceColor.array.set(c.array.subarray(q * e, q * e + e), i * e); }); D.instanceMatrix.needsUpdate = true; if (c) D.instanceColor.needsUpdate = true; });
     });

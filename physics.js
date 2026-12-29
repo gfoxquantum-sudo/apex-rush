@@ -18,7 +18,7 @@ function table(t, x) { // 線性內插查表 [[x,y],...]
    split=前軸扭力比例，lsd=[預載 Nm, 鎖定比]，I=[俯仰,橫擺,側傾] 慣量 */
 var CARS = {
   fr: {
-    perf: [5.7, 279], tank: 62, eat: 1, rub: 1, price: 26000, tr: 'Balanced tank, fuel use and tyre wear. The easiest to learn',
+    perf: [5.7, 279], tank: 62, eat: 1, rub: 1, price: 20000, tr: 'Balanced tank, fuel use and tyre wear. The easiest to learn',
     name: 'Gale S30', kind: 'Front engine, RWD', eng: 'front', look: 'Long-nose Japanese two-seat coupe', body: { nose: 0.08, tail: 0.22, roof: 0.22 }, mass: 1450, mu: 40, I: [2150, 2350, 520], wb: 2.575, front: 0.52, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [36000, 40000], cb: [2300, 2400], cr: [4000, 4200], arb: [17000, 7000], rc: [0.05, 0.09],
     CdA: 0.66, ClA: [0.06, 0.14], grip: 1.14, maxSteer: 0.62,
@@ -27,7 +27,7 @@ var CARS = {
     brake: [2700, 1300]
   },
   ff: {
-    perf: [6.3, 272], tank: 50, eat: 0.8, rub: 0.92, price: 22000, tr: 'Small tank but thrifty. Front tyres wear faster than the rears',
+    perf: [6.3, 272], tank: 50, eat: 0.8, rub: 0.92, price: 17500, tr: 'Small tank but thrifty. Front tyres wear faster than the rears',
     name: 'Swift R20', kind: 'Front engine, FWD', eng: 'front', look: 'Five-door European hot hatch', body: { nose: -0.08, tail: 0.1, roof: 0.37 }, mass: 1360, mu: 38, I: [1950, 2150, 480], wb: 2.575, front: 0.62, hcg: 0.48,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.15, k: [37000, 34000], cb: [2400, 2000], cr: [4100, 3600], arb: [9000, 24000], rc: [0.05, 0.1],
     CdA: 0.7, ClA: [0.03, 0.1], grip: 1.12, maxSteer: 0.62,
@@ -36,7 +36,7 @@ var CARS = {
     brake: [2600, 950]
   },
   awd: {
-    perf: [3.6, 318], tank: 73, eat: 1.22, rub: 1.05, price: 125000, tr: 'High-revving, naturally aspirated. Big tank, big thirst',
+    perf: [3.6, 318], tank: 73, eat: 1.22, rub: 1.05, price: 150000, tr: 'High-revving, naturally aspirated. Big tank, big thirst',
     name: 'Falcon V10', kind: 'Mid engine, AWD', eng: 'mid', look: 'Low, wide supercar', body: { nose: 0.18, tail: 0.16, roof: -0.058 }, mass: 1520, mu: 42, I: [1900, 2150, 540], wb: 2.575, front: 0.43, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [48000, 62000], cb: [2900, 3400], cr: [4700, 5400], arb: [26000, 17000], rc: [0.04, 0.07],
     CdA: 0.72, ClA: [0.35, 0.6], grip: 1.28, maxSteer: 0.58,
@@ -45,7 +45,7 @@ var CARS = {
     brake: [3300, 2000]
   },
   muscle: {
-    perf: [6.6, 294], tank: 70, eat: 1.3, rub: 1.22, price: 32000, tr: 'Huge torque. Eats rear tyres and fuel',
+    perf: [6.6, 294], tank: 70, eat: 1.3, rub: 1.22, price: 25000, tr: 'Huge torque. Eats rear tyres and fuel',
     name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'American muscle: flat nose, wide hips, scoop', body: { nose: 0.06, tail: 0.49, roof: 0.29 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [38000, 40000], cb: [2500, 2600], cr: [4300, 4400], arb: [19000, 8000], rc: [0.05, 0.1],
     CdA: 0.78, ClA: [0.05, 0.12], grip: 1.15, maxSteer: 0.62,
@@ -54,7 +54,7 @@ var CARS = {
     brake: [3000, 1450]
   },
   rally: {
-    perf: [5.0, 268], tank: 55, eat: 0.95, rub: 0.86, price: 28000, tr: 'Tyres last, and grass or gravel barely slow it',
+    perf: [5.0, 268], tank: 55, eat: 0.95, rub: 0.86, price: 29000, tr: 'Tyres last, and grass or gravel barely slow it',
     name: 'Fox R4', kind: 'Front engine, AWD', eng: 'front', look: 'Three-door rally hatch with lamp pod and roof wing', body: { nose: -0.12, tail: 0.07, roof: 0.37 }, mass: 1290, mu: 38, I: [1850, 2050, 480], wb: 2.575, front: 0.57, hcg: 0.52, dirt: 1.28,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [33000, 33000], cb: [2500, 2400], cr: [4200, 4100], arb: [10000, 15000], rc: [0.05, 0.1],
     CdA: 0.76, ClA: [0.1, 0.26], grip: 1.14, maxSteer: 0.66,
@@ -63,7 +63,7 @@ var CARS = {
     brake: [2600, 1250]
   },
   gt: {
-    perf: [4.9, 305], tank: 74, eat: 1.1, rub: 1, price: 88000, tr: 'AWD and a big tank: fast with long range',
+    perf: [4.9, 305], tank: 74, eat: 1.1, rub: 1, price: 85000, tr: 'AWD and a big tank: fast with long range',
     name: 'Wolf GT4', kind: 'Front engine, AWD', eng: 'front', look: 'All-wheel-drive Japanese GT, four round tail lights', body: { nose: 0.02, tail: 0.32, roof: 0.28 }, mass: 1610, mu: 43, I: [2300, 2500, 580], wb: 2.575, front: 0.54, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.4, k: [50000, 52000], cb: [3000, 3000], cr: [4900, 5000], arb: [20000, 19000], rc: [0.04, 0.08],
     CdA: 0.76, ClA: [0.3, 0.55], grip: 1.24, maxSteer: 0.6,
@@ -72,7 +72,7 @@ var CARS = {
     brake: [3300, 1800]
   },
   suv: {
-    perf: [4.6, 289], tank: 88, eat: 1.35, rub: 1.2, price: 65000, tr: 'Largest tank, but heavy and thirsty',
+    perf: [4.6, 289], tank: 88, eat: 1.35, rub: 1.2, price: 35000, tr: 'Largest tank, but heavy and thirsty',
     name: 'Mastiff X8', kind: 'Front engine, AWD', eng: 'front', look: 'Boxy off-roader with the spare on the back door', body: { nose: -0.1, tail: 0.2, roof: 0.73 }, mass: 2050, mu: 48, I: [3300, 3500, 900], wb: 2.575, front: 0.54, hcg: 0.6, dirt: 1.16,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [54000, 56000], cb: [3700, 3700], cr: [5400, 5400], arb: [36000, 34000], rc: [0.08, 0.12],
     CdA: 0.98, ClA: [0.02, 0.06], grip: 1.165, maxSteer: 0.6,
@@ -81,7 +81,7 @@ var CARS = {
     brake: [4000, 2300]
   },
   proto: {
-    perf: [3.9, 298], tank: 75, eat: 0.95, rub: 0.82, price: 320000, tr: 'Built for endurance: gentle on tyres, long range',
+    perf: [3.9, 298], tank: 75, eat: 0.95, rub: 0.82, price: 800000, tr: 'Built for endurance: gentle on tyres, long range',
     name: 'Owl P1', kind: 'Mid engine, RWD', eng: 'mid', look: 'Endurance prototype with huge downforce', body: { nose: 0.3, tail: 0.58, roof: -0.069 }, mass: 1080, mu: 34, I: [1500, 1700, 360], wb: 2.575, front: 0.46, hcg: 0.36,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [82000, 88000], cb: [4200, 4300], cr: [5600, 5700], arb: [22000, 14000], rc: [0.03, 0.05],
     CdA: 0.86, ClA: [1.05, 1.4], grip: 1.36, maxSteer: 0.52,
@@ -90,7 +90,7 @@ var CARS = {
     brake: [2900, 2000]
   },
   lite: {
-    perf: [6.4, 233], tank: 45, eat: 0.72, rub: 0.72, price: 12000, tr: 'Lightest petrol car. Fuel and tyres last for ages', ref: 'Light Japanese roadster',
+    perf: [6.4, 233], tank: 45, eat: 0.72, rub: 0.72, price: 12500, tr: 'Lightest petrol car. Fuel and tyres last for ages', ref: 'Light Japanese roadster',
     name: 'Sparrow M5', kind: 'Front engine, RWD', eng: 'front', look: 'Two-seat soft-top roadster', body: { nose: -0.12, tail: 0.09, roof: 0.18 }, mass: 1080, mu: 32, I: [1480, 1640, 370], wb: 2.575, front: 0.51, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.95, k: [27000, 26000], cb: [1800, 1750], cr: [3100, 3000], arb: [10500, 4200], rc: [0.05, 0.09],
     CdA: 0.62, ClA: [0.03, 0.08], grip: 1.12, maxSteer: 0.64,
@@ -99,7 +99,7 @@ var CARS = {
     brake: [1980, 960]
   },
   t86: {
-    perf: [7.0, 224], tank: 50, eat: 0.75, rub: 0.85, price: 15000, tr: 'Light, thrifty and tail-happy. Great for drifting', ref: 'Eighties Japanese hatchback',
+    perf: [7.0, 224], tank: 50, eat: 0.75, rub: 0.85, price: 10500, tr: 'Light, thrifty and tail-happy. Great for drifting', ref: 'Eighties Japanese hatchback',
     name: 'Kite T86', kind: 'Front engine, RWD', eng: 'front', look: 'Boxy eighties hatchback coupe', body: { nose: -0.02, tail: 0.34, roof: 0.27 }, mass: 960, mu: 30, I: [1380, 1520, 340], wb: 2.575, front: 0.53, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.9, k: [25000, 24000], cb: [1700, 1600], cr: [2900, 2800], arb: [9500, 4800], rc: [0.05, 0.12],
     CdA: 0.67, ClA: [0.02, 0.05], grip: 1.09, maxSteer: 0.68,
@@ -108,7 +108,7 @@ var CARS = {
     brake: [1760, 860]
   },
   r9: {
-    perf: [3.9, 291], tank: 64, eat: 1.02, rub: 0.9, price: 150000, tr: '9,000 rpm flat-six. Weight on the rear, superb corner exits', ref: 'Rear-engine track special',
+    perf: [3.9, 291], tank: 64, eat: 1.02, rub: 0.9, price: 230000, tr: '9,000 rpm flat-six. Weight on the rear, superb corner exits', ref: 'Rear-engine track special',
     name: 'Cicada R9', kind: 'Rear engine, RWD', eng: 'rear', look: 'Rear-engine track car, round lights, wide hips', body: { nose: -0.09, tail: 0.23, roof: 0.25 }, mass: 1450, mu: 38, I: [1950, 2150, 500], wb: 2.575, front: 0.41, hcg: 0.42,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [48000, 68000], cb: [2800, 3500], cr: [4600, 5600], arb: [24000, 9000], rc: [0.04, 0.06],
     CdA: 0.84, ClA: [0.7, 1.4], grip: 1.3, maxSteer: 0.6,
@@ -117,7 +117,7 @@ var CARS = {
     brake: [3000, 2150]
   },
   f2: {
-    perf: [4.3, 334], tank: 65, eat: 0.88, rub: 1.08, price: 210000, tr: 'Thrifty hybrid. All 800 hp goes to the rear wheels', ref: 'Mid-engine V6 hybrid supercar',
+    perf: [4.3, 334], tank: 65, eat: 0.88, rub: 1.08, price: 340000, tr: 'Thrifty hybrid. All 800 hp goes to the rear wheels', ref: 'Mid-engine V6 hybrid supercar',
     name: 'Eagle F2', kind: 'Mid engine, RWD', eng: 'mid', look: 'Curvy hybrid supercar', body: { nose: 0.1, tail: 0.04, roof: 0 }, mass: 1500, mu: 40, I: [1850, 2100, 520], wb: 2.575, front: 0.42, hcg: 0.42,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.35, k: [47000, 62000], cb: [2850, 3400], cr: [4700, 5400], arb: [24000, 11000], rc: [0.04, 0.06],
     CdA: 0.7, ClA: [0.4, 0.75], grip: 1.3, maxSteer: 0.58,
@@ -126,7 +126,7 @@ var CARS = {
     brake: [3250, 2100]
   },
   v12: {
-    perf: [3.3, 354], tank: 78, eat: 1.4, rub: 1.15, price: 280000, tr: '1,000 hp V12. Big tank that still empties fast', ref: 'V12 hybrid flagship',
+    perf: [3.3, 354], tank: 78, eat: 1.4, rub: 1.15, price: 400000, tr: '1,000 hp V12. Big tank that still empties fast', ref: 'V12 hybrid flagship',
     name: 'Shark V12', kind: 'Mid engine, AWD', eng: 'mid', look: 'Sharp wedge with a 1,000 hp V12', body: { nose: 0.34, tail: 0.22, roof: -0.046 }, mass: 1780, mu: 44, I: [2250, 2550, 620], wb: 2.575, front: 0.44, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.5, k: [56000, 70000], cb: [3300, 3900], cr: [5400, 6200], arb: [28000, 17000], rc: [0.04, 0.07],
     CdA: 0.76, ClA: [0.42, 0.72], grip: 1.31, maxSteer: 0.58,
@@ -135,7 +135,7 @@ var CARS = {
     brake: [3900, 2500]
   },
   ev: {
-    perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 110000, ev: 1, tr: 'Lifting off and braking recharge it. Instant torque', ref: 'Four-door electric performance car',
+    perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 65000, ev: 1, tr: 'Lifting off and braking recharge it. Instant torque', ref: 'Four-door electric performance car',
     name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric fastback, glass roof', body: { nose: -0.05, tail: 0.37, roof: 0.3 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [62000, 65000], cb: [3900, 4000], cr: [6000, 6100], arb: [27000, 24000], rc: [0.05, 0.08],
     CdA: 0.62, ClA: [0.05, 0.14], grip: 1.21, maxSteer: 0.6,
@@ -153,7 +153,7 @@ var CARS = {
     brake: [1520, 520]
   },
   drift: {
-    perf: [6.0, 310], tank: 60, eat: 1.15, rub: 1.35, price: 58000, tr: 'Huge steering lock and a locked rear axle. Built to go sideways', ref: 'Nineties Japanese drift coupe',
+    perf: [6.0, 310], tank: 60, eat: 1.15, rub: 1.35, price: 75000, tr: 'Huge steering lock and a locked rear axle. Built to go sideways', ref: 'Nineties Japanese drift coupe',
     name: 'Crane D15', kind: 'Front engine, RWD', eng: 'front', look: 'Nineties Japanese drift coupe, wide kit', body: { nose: 0.03, tail: 0.37, roof: 0.22 }, mass: 1240, mu: 36, I: [1700, 1880, 430], wb: 2.575, front: 0.53, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.1, k: [44000, 30000], cb: [2600, 2000], cr: [4300, 3500], arb: [23000, 4500], rc: [0.04, 0.09],
     CdA: 0.86, ClA: [0.12, 0.14], grip: 1.18, maxSteer: 0.95,
@@ -162,7 +162,7 @@ var CARS = {
     brake: [2500, 1200]
   },
   hyper: {
-    perf: [3.5, 416], tank: 100, eat: 1.7, rub: 1.3, price: 520000, tr: 'Four turbos and 1,500 hp. Nothing is faster in a straight line, but it is heavy', ref: 'Quad-turbo W16 hypercar',
+    perf: [3.5, 416], tank: 100, eat: 1.7, rub: 1.3, price: 700000, tr: 'Four turbos and 1,500 hp. Nothing is faster in a straight line, but it is heavy', ref: 'Quad-turbo W16 hypercar',
     name: 'Comet W16', kind: 'Mid engine, AWD', eng: 'mid', look: 'Rounded hypercar with a moving wing', body: { nose: 0.07, tail: 0.26, roof: 0.07 }, mass: 1990, mu: 50, I: [2700, 3000, 740], wb: 2.575, front: 0.44, hcg: 0.44,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.75, k: [60000, 76000], cb: [3700, 4300], cr: [5900, 6700], arb: [30000, 20000], rc: [0.04, 0.07],
     CdA: 0.74, ClA: [0.35, 0.6], grip: 1.31, maxSteer: 0.56,
@@ -171,7 +171,7 @@ var CARS = {
     brake: [4700, 2950]
   },
   sky: {
-    perf: [3.4, 262], tank: 46, eat: 0.8, rub: 1.05, price: 180000, ev: 1, fly: 1, tr: 'Press H to fly. Wheels fold flat into four lift fans', ref: 'Flying electric car concept',
+    perf: [3.4, 262], tank: 46, eat: 0.8, rub: 1.05, price: 240000, ev: 1, fly: 1, tr: 'Press H to fly. Wheels fold flat into four lift fans', ref: 'Flying electric car concept',
     name: 'Skyray X4', kind: 'Dual motor, AWD', eng: 'front', look: 'Glass canopy, light bars, wheels that turn into fans', body: { nose: 0.06, tail: 0.4, roof: 0.24 }, mass: 1580, mu: 38, I: [2350, 2620, 560], wb: 2.575, front: 0.48, hcg: 0.41,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.3, k: [48000, 50000], cb: [2900, 3000], cr: [4600, 4700], arb: [24000, 21000], rc: [0.05, 0.08],
     CdA: 0.58, ClA: [0.1, 0.2], grip: 1.17, maxSteer: 0.6,
@@ -180,7 +180,7 @@ var CARS = {
     brake: [3500, 2200]
   },
   vapor: {
-    perf: [2.9, 316], tank: 60, eat: 0.95, rub: 1.1, price: 260000, ev: 1, fly: 1, cold: 1, tr: 'Fill the air tanks, then press H: cold-gas thrusters throw the car into the air', ref: 'Electric roadster with a cold-gas thruster pack',
+    perf: [2.9, 316], tank: 60, eat: 0.95, rub: 1.1, price: 550000, ev: 1, fly: 1, cold: 1, tr: 'Fill the air tanks, then press H: cold-gas thrusters throw the car into the air', ref: 'Electric roadster with a cold-gas thruster pack',
     name: 'Condor R2', kind: 'Triple motor, AWD', eng: 'mid', look: 'Glass-roof electric roadster, nozzles hidden in the body', body: { nose: 0.06, tail: 0.3, roof: 0.1 }, mass: 2080, mu: 44, I: [2700, 3050, 700], wb: 2.575, front: 0.47, hcg: 0.39,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.5, k: [60000, 66000], cb: [3600, 3800], cr: [5600, 5900], arb: [29000, 24000], rc: [0.04, 0.07],
     CdA: 0.6, ClA: [0.22, 0.42], grip: 1.27, maxSteer: 0.58,
@@ -189,7 +189,7 @@ var CARS = {
     brake: [4700, 2900]
   },
   wasp: {
-    perf: [3.7, 262], tank: 40, eat: 0.7, rub: 0.78, price: 74000, tr: '620 kg and 11,500 rpm. Feels like a kart: instant, twitchy, unforgiving', ref: 'Ultralight track toy',
+    perf: [3.7, 262], tank: 40, eat: 0.7, rub: 0.78, price: 370000, tr: '620 kg and 11,500 rpm. Feels like a kart: instant, twitchy, unforgiving', ref: 'Ultralight track toy',
     name: 'Wasp 620', kind: 'Mid engine, RWD', eng: 'mid', look: 'Tiny track car with bulging arches', body: { nose: -0.04, tail: -0.1, roof: -0.028 }, mass: 620, mu: 21, I: [730, 830, 195], wb: 2.575, front: 0.43, hcg: 0.34,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.7, k: [36000, 43000], cb: [1500, 1750], cr: [2450, 2850], arb: [7500, 3500], rc: [0.03, 0.05],
     CdA: 0.82, ClA: [0.45, 0.72], grip: 1.35, maxSteer: 0.56,
@@ -198,7 +198,7 @@ var CARS = {
     brake: [1350, 880]
   },
   truck: {
-    perf: [5.9, 267], tank: 95, eat: 1.5, rub: 1.1, price: 46000, tr: 'Tall, heavy and light at the back. Leans, slides and shrugs off dirt', ref: 'Supercharged desert pickup',
+    perf: [5.9, 267], tank: 95, eat: 1.5, rub: 1.1, price: 22500, tr: 'Tall, heavy and light at the back. Leans, slides and shrugs off dirt', ref: 'Supercharged desert pickup',
     name: 'Bison T8', kind: 'Front engine, AWD', eng: 'front', look: 'Desert pickup with bed, roll bar and roof lamps', body: { nose: 0.02, tail: 0.5, roof: 0.75 }, mass: 2380, mu: 54, I: [4000, 4300, 1050], wb: 2.575, front: 0.61, hcg: 0.66, dirt: 1.34,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.95, k: [47000, 44000], cb: [3600, 3000], cr: [5200, 4600], arb: [40000, 12000], rc: [0.08, 0.16],
     CdA: 1.45, ClA: [0, 0.02], grip: 1.1, maxSteer: 0.62,
@@ -207,7 +207,7 @@ var CARS = {
     brake: [5200, 2300]
   },
   retro: {
-    perf: [6.1, 249], tank: 64, eat: 1.05, rub: 0.8, price: 36000, tr: 'Thin tyres, soft springs, slow steering. Slides early, but always gently', ref: 'Sixties grand tourer',
+    perf: [6.1, 249], tank: 64, eat: 1.05, rub: 0.8, price: 9500, tr: 'Thin tyres, soft springs, slow steering. Slides early, but always gently', ref: 'Sixties grand tourer',
     name: 'Heron 63', kind: 'Front engine, RWD', eng: 'front', look: 'Sixties European grand tourer with chrome', body: { nose: 0.23, tail: 0.29, roof: 0.17 }, mass: 1190, mu: 40, I: [1750, 1900, 420], wb: 2.575, front: 0.51, hcg: 0.48,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [23000, 22000], cb: [1700, 1600], cr: [2900, 2750], arb: [8500, 1500], rc: [0.06, 0.12],
     CdA: 0.72, ClA: [-0.02, -0.02], grip: 1.05, maxSteer: 0.66,
@@ -522,7 +522,7 @@ P.step = function () {
         var m = Math.hypot(w.k, w.al), b = smooth(1, 4, rho), dx = lerp(kx / rho, w.k / m, b), dy = lerp(ky / rho, w.al / m, b), dl = Math.hypot(dx, dy) || 1, mag = D * magic(rho, f0.C, f0.B);
         Fx = mag * dx / dl; Fy = mag * dy / dl;
       }
-      var camber = dot(Lf, n) + w.side * w.camber; Fy += -camber * Fz * 0.35; // 外傾推力
+      var camber = dot(Lf, n) + w.side * (w.camber + (s.cbr || 0)); Fy += -camber * Fz * 0.35; // 外傾推力
       var lowc = 5000 * (1 - Math.min(V / 2.5, 1)); Fx -= lowc * Vsx; Fy -= lowc * Vy;
       var ft = Math.hypot(Fx, Fy); if (ft > D) { Fx *= D / ft; Fy *= D / ft; }
       // 胎溫：滑動摩擦功 + 滾動遲滯生熱，對空氣與路面散熱
@@ -702,7 +702,7 @@ P.hit = function (p, x, n, pen, e, mu, other, orb, op) {
   var vn = dot(vp, n), bias = Math.min(Math.max(pen - 0.005, 0) * 6, 1.2); if (vn >= bias) return;
   var t = [vp[0] - n[0] * vn, vp[1] - n[1] * vn, vp[2] - n[2] * vn], tl = Math.hypot(t[0], t[1], t[2]), im = this.invMass(p.r, n) + (other ? other.invMass(orb, n) : 0);
   this.note(p, x, n, vn, tl);
-  var K = CRUSH[p.k], cap = this.dmgMode === 'off' || p.d >= K[2] - 1e-3 ? Infinity : (K[0] + K[1] * p.d) * DT, j = -vn / im;
+  var K = CRUSH[p.k], cap = this.dmgMode === 'off' || p.d >= K[2] - 1e-3 ? Infinity : (K[0] + K[1] * p.d) * (this.s.cage || 1) * DT, j = -vn / im;
   if (op && op.d < CRUSH[op.k][2] - 1e-3) cap = Math.min(cap, (CRUSH[op.k][0] + CRUSH[op.k][1] * op.d) * DT);
   if (j > cap) { j = cap; var dc = (-vn - j * im) * DT; if (op) { this.dent(p, n, dc / 2); other.dent(op, neg, dc / 2); } else this.dent(p, n, dc); }
   else j = Math.max(0, (vn < -0.6 ? -(1 + e) * vn : bias - vn) / im);

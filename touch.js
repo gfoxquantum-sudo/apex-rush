@@ -5,7 +5,7 @@ window.Touch = (function () {
   var coarse = function () { return matchMedia('(pointer:coarse)').matches; };
   T.mode = function () { var o = T.opt || {}; return o.tst === 'slide' || o.tst === 'btn' ? o.tst : T.big ? 'slide' : 'btn'; };
   T.layout = function () {
-    T.big = coarse() && Math.min(innerWidth, innerHeight) >= 600; if (!root) return;
+    /* 看螢幕本身的大小：Safari 的網址列和分頁列會讓可用高度變矮，不能因此當成手機；分割畫面太窄時才用手機版面 */ var m = Math.min(innerWidth, innerHeight); T.big = coarse() && (m >= 600 || m >= 480 && Math.min(screen.width, screen.height) >= 600); if (!root) return;
     var b = document.body.classList; b.toggle('tab', T.big); b.toggle('tsl', T.mode() === 'slide');
     document.body.style.setProperty('--k', { s: .84, m: 1, l: 1.16 }[T.opt.tsz] || 1);
   };
