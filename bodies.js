@@ -17,7 +17,7 @@ var BODY = {};
     var pr = profile(B), P = pr.P, K = pr.K, N = P.length, W = interp(B.plan), belt = interp(B.belt), sill = B.sill || .15, F = P[K[1]][0], ra = B.ra || RA, i, j, k;
     // 沿輪廓變化的量：bow 端面往後彎的深度、crown 橫向拱起、rad 稜邊圓角（各在七段的八個節點給值）
     function nodes(A) { return function (i) { for (var s = 0; s < 6 && i > K[s + 1]; s++); var t = (i - K[s]) / (K[s + 1] - K[s]); t = t * t * (3 - 2 * t); return A[s] + (A[s + 1] - A[s]) * t; }; }
-    var B0 = B.bow.slice(), mf = P[K[1]][0] - (FZ + ra) - .05, mr = -(P[K[6]][0] - (RZ - ra)) - .05; [0, 1].forEach(function (q) { B0[q] = Math.min(B0[q], mf); }); [6, 7].forEach(function (q) { B0[q] = -Math.min(-B0[q], mr); });
+    var B0 = B.bow.slice(), mf = P[K[1]][0] - (FZ + ra) - .05, mr = -(P[K[6]][0] - (RZ - ra)) - .05 - Math.max(0, B.rad[6] - .07) * 1.3; mf -= Math.max(0, B.rad[1] - .07) * .8; [0, 1].forEach(function (q) { B0[q] = Math.min(B0[q], mf); }); [6, 7].forEach(function (q) { B0[q] = -Math.min(-B0[q], mr); });
     var bow = nodes(B0), crown = nodes(B.crown), rad = nodes(B.rad), pb = B.pb || 3, pc = B.pc || 2.2;
     var X = function (z, y) {
       var b = belt(z), x = W(z), h = y - b; x -= (B.tuck || .05) * (1 - S(sill, sill + .3, y)) * (1 - S(B.mid || .5, .2, Math.abs(z - .08) / 1.3) * 0);
@@ -30,6 +30,8 @@ var BODY = {};
     // 稜邊曲線 E（車頂面的外緣）與往內縮一個圓角半徑後的 C（側面的上緣）
     var E = [], C = [], NN = []; for (i = 0; i < N; i++) E.push([P[i][0] - bow(i), P[i][1] - crown(i)]);
     for (i = 0; i < N; i++) { var a = E[Math.max(0, i - 3)], b = E[Math.min(N - 1, i + 3)], dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy) || 1; NN.push([dy / l, -dz / l]); C.push([E[i][0] - rad(i) * dy / l, E[i][1] + rad(i) * dz / l]); }
+    // 引擎蓋兩側如果比輪拱還低，葉子板要自己隆起來，不然曲面會翻過來蓋住輪胎
+    var need = C.map(function (c, i) { var y = 0; if (i < K[1] || i > K[3]) return 0; [FZ].forEach(function (w) { var d = Math.abs(c[0] - w); if (d < ra) y = Math.max(y, HY + Math.sqrt(ra * ra - d * d)); }); return y ? Math.max(0, y + .05 - c[1]) : 0; }), hump = C.map(function (c) { var m = 0; for (var q = 0; q < N; q++) if (need[q] > m) { var f = need[q] * S(.42, .04, Math.hypot(C[q][0] - c[0], C[q][1] - c[1])); if (f > m) m = f; } return m; }); C.forEach(function (c, i) { c[1] += hump[i]; });
     // 選出 u 取樣：節點、輪拱、車門、車窗一定落在格線上
     var zf0 = FZ + ra + .012, zr0 = RZ - ra - .012, must = {}, U = [], uz = function (z) { for (var q = K[1]; q < N; q++) if (C[q][0] <= z) return q; return K[6]; };
     K.forEach(function (q) { must[q] = 1; }); var D = B.door, cuts = []; D.forEach(function (z) { cuts.push(z + .004, z - .004); }); (B.pil || []).forEach(function (q) { cuts.push(q[0], q[1]); }); cuts.push(B.wr); cuts.forEach(function (z) { must[uz(z)] = 1; }); [K[1] + 3, K[2] - 5, K[2] + 3, K[4] + 3, K[5] - 3].forEach(function (q) { must[q] = 1; }); must[uz(zf0)] = must[uz(zr0)] = 1;
@@ -41,9 +43,9 @@ var BODY = {};
     var La = 0, Lb = 0, acc = []; for (i = uf; i > 0; i--) { acc[i] = La; La += Math.hypot(C[U[i]][0] - C[U[i - 1]][0], C[U[i]][1] - C[U[i - 1]][1]); } acc[0] = La; for (i = ur; i < nU - 1; i++) { acc[i] = i === ur ? 0 : acc[i]; acc[i + 1] = Lb += Math.hypot(C[U[i]][0] - C[U[i + 1]][0], C[U[i]][1] - C[U[i + 1]][1]); }
     var set = function (i, k, x, y, z) { var o = (i * rows + k) * 3; if (B.warp) { var w = B.warp(x, y, z); x = w[0]; y = w[1]; z = w[2]; } G[o] = x; G[o + 1] = y; G[o + 2] = z; };
     for (i = 0; i < nU; i++) {
-      var q = U[i], c = C[q], e = E[q], r = rad(q), nn = NN[q], xe = X(c[0], c[1]) - r, kk = 0; vs.forEach(function (v) { set(i, kk++, v * xe, P[q][1] - crown(q) * Math.pow(v, pc) + (B.top ? B.top(v * xe, P[q][0], q, K) : 0), P[q][0] - bow(q) * Math.pow(v, pb)); });
+      var q = U[i], c = C[q], e = E[q], r = rad(q), nn = NN[q], xe = X(c[0], c[1]) - r, kk = 0; vs.forEach(function (v) { set(i, kk++, v * xe, P[q][1] - crown(q) * Math.pow(v, pc) + hump[q] * v * v * v + (B.top ? B.top(v * xe, P[q][0], q, K) : 0), P[q][0] - bow(q) * Math.pow(v, pb)); });
       for (j = 1; j <= arcN; j++) { var th = j / arcN * Math.PI / 2; set(i, kk++, xe + r * Math.sin(th), c[1] + r * Math.cos(th) * nn[1], c[0] + r * Math.cos(th) * nn[0]); }
-      var Bz, By; if (i < uf) { var t = acc[i] / La; Bz = lerp(C[U[uf]][0], C[0][0], t); By = lerp(sill, C[0][1], t * t); } else if (i > ur) { t = acc[i] / Lb; Bz = lerp(C[U[ur]][0], C[N - 1][0], t); By = lerp(sill, C[N - 1][1], t * t); } else { Bz = c[0]; By = i === uf || i === ur ? sill : bottom(Bz); }
+      var Bz, By; if (i < uf) { var t = acc[i] / La; Bz = lerp(C[U[uf]][0], C[0][0], t); By = lerp(sill + (B.toe || 0), C[0][1], t * t); } else if (i > ur) { t = acc[i] / Lb; Bz = lerp(C[U[ur]][0], C[N - 1][0], t); By = lerp(sill, C[N - 1][1], t * t); } else { Bz = c[0]; By = i === uf ? sill + (B.toe || 0) : i === ur ? sill : bottom(Bz); }
       var bl = belt(c[0]), hh = Math.max(0, c[1] - bl), my = Math.min(bl, c[1]), mz = c[0] + (B.shear ? B.shear(c[0]) * hh : 0); H.push(hh);
       // 車窗以上：由稜邊往下 = 窗框、玻璃三格、膠條；接著腰線以下到側裙
       var fr = Math.min(B.frame || .045, hh * .4), se = Math.min(.016, hh * .3), Y = [c[1] - fr, 0, 0, 0, bl + se, my]; Y[1] = lerp(Y[0], Y[4], .25); Y[2] = lerp(Y[0], Y[4], .5); Y[3] = lerp(Y[0], Y[4], .75); if (hh <= 0) Y = [my, my, my, my, my, my];
@@ -97,15 +99,16 @@ var BODY = {};
   /* 內裝沿用高精度車模：整組移到這台車的座艙位置，再收進車殼裡面 */
   function inside(e, B, R) {
     var g = e.g.clone(), p = g.attributes.position, st = e.part === 'steer', mir = /^mirror/.test(e.part), s = R.s; for (var i = 0; i < p.count; i++) {
-      var x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (mir) { var m = e.part === 'mirrorL' ? 1 : -1; p.setXYZ(i, x + m * (B.mir[0] - .86), y + B.mir[1] - .84, z + B.mir[2] - .4); continue; }
+      var x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (mir) { var m = e.part === 'mirrorL' ? 1 : -1; p.setXYZ(i, x + m * (B.mir[0] - .86 - (B.mirX || 0)), y + B.mir[1] - .84, z + B.mir[2] - .4); continue; }
       y += B.up * (st ? 1 : S(-1.7, -1, z)); z += B.dz * (st ? 1 : S(-1.75, -.9, z)); if (st) { p.setXYZ(i, x, y, z); continue; }
+      y = Math.max(y, z < RZ - RA ? .44 : R.sill + .05); /* 內裝不可以露到車底，也不可以切進輪子 */ if (Math.abs(x) > .57 && [FZ, RZ].some(function (c) { return Math.hypot(y - HY, z - c) < RA + .03; })) x = x > 0 ? .57 : -.57;
       var t = s.top(Math.abs(x), z), ax = Math.abs(x); if (t !== null) y = Math.min(y, t - .045); var w = s.side(clamp(y, .3, 1), clamp(z, -1.7, 1.7)); if (w !== null && ax > w - .05) x = (x > 0 ? 1 : -1) * (w - .05); if (y > .8 && ax > .6) y = Math.min(y, B.beltY || 9); p.setXYZ(i, x, y, z);
     } g.computeBoundingSphere(); g.boundingSphere.radius += .8; return g;
   }
   var KEEP = { int1: 1, int2: 1, mat: 1, accent: 1, hard: 1, dash: 1 };
   BODY.has = function (id) { return !!BODY.spec[id]; };
   BODY.make = function (id, base) {
-    var B = BODY.spec[id], R = build(B), list = []; R.B = B; R.R = B.tail[B.tail.length - 1][0]; base.forEach(function (e) { if (/^wheel/.test(e.part)) return; if (e.part === 'steer' || /^mirror/.test(e.part) || KEEP[e.mat] && (e.part === 'body' || /^door/.test(e.part))) list.push({ part: e.part, mat: e.mat, g: inside(e, B, R) }); });
+    var B = BODY.spec[id], R = build(B), list = []; R.B = B; B.mirX = undefined; R.R = B.tail[B.tail.length - 1][0]; var gap = 9; base.forEach(function (e) { if (e.part !== 'mirrorL') return; var p = e.g.attributes.position; for (var i = 0; i < p.count; i++) { var w = R.s.side(p.getY(i) + B.mir[1] - .84, p.getZ(i) + B.mir[2] - .4); if (w !== null) gap = Math.min(gap, p.getX(i) + B.mir[0] - .86 - w); } }); B.mirX = gap < 9 ? gap + .012 : 0; /* 後照鏡的腳貼到車門上 */ base.forEach(function (e) { if (/^wheel/.test(e.part)) return; if (e.part === 'steer' || /^mirror/.test(e.part) || KEEP[e.mat] && (e.part === 'body' || /^door/.test(e.part))) list.push({ part: e.part, mat: e.mat, g: inside(e, B, R) }); });
     R.list.forEach(function (e) { var n = e.g.attributes.position.count; ['uv', 'uv1'].forEach(function (k) { e.g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 2), 2)); }); e.g.computeBoundingSphere(); e.g.boundingSphere.radius += .8; e.gen = true; list.push(e); }); R.out = list; return R;
   };
   BODY.spec = {}; BODY.kit = {}; BODY.sil = {}; BODY.FZ = FZ; BODY.RZ = RZ; BODY.RA = RA;

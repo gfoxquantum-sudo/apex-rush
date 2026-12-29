@@ -25,8 +25,6 @@ function truss(L, w, h, step, r) { // 沿 x 的四弦桁架，置中
   var o = [], n = Math.max(1, Math.round(L / step)), s = L / n, c = [[h / 2, w / 2], [h / 2, -w / 2], [-h / 2, -w / 2], [-h / 2, w / 2]]; c.forEach(function (q, k) { o.push({ g: rod([-L / 2, q[0], q[1]], [L / 2, q[0], q[1]], r, 7, true) }); var e = c[(k + 1) % 4]; for (var i = 0; i < n; i++) { var A = i % 2 ? q : e, B = i % 2 ? e : q; o.push({ g: rod([-L / 2 + i * s, A[0], A[1]], [-L / 2 + (i + 1) * s, B[0], B[1]], r * .55, 5) }); } for (i = 0; i <= n; i += n) o.push({ g: rod([-L / 2 + i * s, q[0], q[1]], [-L / 2 + i * s, e[0], e[1]], r * .8, 6) }); }); return o;
 }
 function at4(list, m, c) { return list.map(function (e) { return { g: e.g, c: c || e.c, m: e.m ? m.clone().multiply(e.m) : m }; }); }
-/* 四肢：兩端是完整的半球，膝蓋與手肘彎曲時不會露出縫；len 是實際骨長，用來抵銷 y 方向的縮放 */
-function limbGeo(b, a, len, mid, sg) { var p = [], i, k = 1 / len; for (i = 0; i <= 3; i++) { var t = i / 3 * Math.PI / 2; p.push([Math.sin(t) * b, -Math.cos(t) * b * k]); } p.push([lerp(b, a, .25) * mid, .25], [lerp(b, a, .5) * (1 + (mid - 1) * .8), .5], [lerp(b, a, .8), .8]); for (i = 0; i <= 3; i++) { t = i / 3 * Math.PI / 2; p.push([Math.cos(t) * a, 1 + Math.sin(t) * a * k]); } p[0][0] = p[p.length - 1][0] = 0; return lathe(p, sg || 16); }
 
 /* 贊助商（虛構）：看板用同一組名字與小圖示 */
 var SPONSORS = [['APEX RUSH', '#c8261b', '#ffffff', 0], ['VOLTRA', '#f2f0e8', '#14171b', 1], ['GRIPLAB', '#15181c', '#f7c531', 2], ['BLUEPEAK', '#f2f0e8', '#174f9c', 3], ['TORQUELINE', '#0f4c81', '#ffffff', 4], ['KITEWAY', '#f2f0e8', '#c8261b', 5], ['SUNFORGE', '#e8862a', '#15181c', 6], ['NORVIQ', '#f2f0e8', '#146b4b', 2]];

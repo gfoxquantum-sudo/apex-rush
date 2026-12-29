@@ -473,7 +473,7 @@ P.step = function () {
   }
   var yaw = this.o[1], esc = 0; this.escOn = false;
   if (this.air) { thr = 0; brk = 0; this.tcOn = false; }
-  if (this.assist.esc && spd > 7 && !this.air) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
+  if (this.assist.esc && spd > 7 && !this.air && !(this.ext && this.ext.slide)) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
     var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;
     ref = clamp(ref, -cap, cap); esc = yaw - ref;
     var beta = Math.atan2(dot(this.v, Lf), spd);
@@ -491,7 +491,7 @@ P.step = function () {
     var hub = [w.x, w.y + w.q, w.z], hw = this.toWorld(hub), P0 = [this.p[0] + hw[0], this.p[1] + hw[1], this.p[2] + hw[2]];
     var g = w.g; this.world.query(P0[0], P0[2], g, i);
     var n = w.n; n[0] = g.nx; n[1] = g.ny; n[2] = g.nz;
-    var pen = s.R0 - (P0[1] - g.h) * g.ny, rl = s.R0 - Math.max(pen, 0), kt = w.flat ? 95000 : this.kt;
+    var pen = s.R0 - (P0[1] - g.h) * g.ny; if (pen > .8 && this.world.gaps && this.world.gaps.length) pen = 0; /* 掉進斷軌、跑到路面底下：路面不再撐住車 */ var rl = s.R0 - Math.max(pen, 0), kt = w.flat ? 95000 : this.kt;
     var cp = [P0[0] - n[0] * rl, P0[1] - n[1] * rl, P0[2] - n[2] * rl]; w.cp = cp;
     var rc = this.toBody([cp[0] - this.p[0], cp[1] - this.p[1], cp[2] - this.p[2]]);
     var vc = this.toWorld(cross(this.o, rc));
@@ -509,7 +509,7 @@ P.step = function () {
       if (wet.mu < 0.5) tg = 1;
       var ty = TYRES[this.tyre], mu = s.grip * f0.gr[w.ax] * ty.grip * wornGrip(w.wear) * (wet.mu < 1 ? ty.slick : 1) * (road ? 1 : s.dirt || 1) * g.mu * (road ? wet.mu : Math.min(1, wet.mu * 1.15)) * tg * clamp(1 - f0.ls * (Fz / 3800 - 1), 0.72, 1.12);
       if (wet.water > 0 && road) mu *= 1 - 0.62 * (1 - ty.water) * smooth(24, 50, Math.abs(Vx)); // NASA 水滑公式臨界約 94 km/h（26 m/s）
-      if (w.flat) mu *= 0.58; w.mu = mu;
+      if (w.flat) mu *= 0.58; if (this.ext) mu *= this.ext.k; w.mu = mu;
       // 鬆弛長度：胎體像彈簧，滑移要滾過一段距離才建立
       var ex = Math.exp(-V * dt / f0.rx[0]), ey = Math.exp(-V * dt / f0.rx[1]);
       if (V > 1e-6) { var sx = -Vsx / V, sy = -Vy / V; w.k = sx + (w.k - sx) * ex; w.al = sy + (w.al - sy) * ey; }
@@ -654,6 +654,9 @@ P.step = function () {
   if (s.fly) this.flight(force, Tb, F, Lf, U, spd, mass);
   Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
 
+  // 道具賽的額外推力與力矩（公尺/秒²、弧度/秒²），見 items.js
+  var EX = this.ext; if (EX) { Fb[2] += EX.f * mass; Fb[0] += EX.l * mass; Tb[0] += EX.p * s.I[0]; Tb[1] += EX.y * s.I[1]; Tb[2] += EX.r * s.I[2]; }
+
   // ── 剛體運動方程（含車輪陀螺效應）
   var In = s.I, om = this.o, Hw = 0; for (i = 0; i < 4; i++) Hw += s.Iw * W[i].O;
   var gy = cross(om, [In[0] * om[0] + Hw, In[1] * om[1], In[2] * om[2]]);
@@ -686,15 +689,20 @@ P.dent = function (p, n, dc) { // 沿世界方向 n 把點推進 dc 公尺
 };
 P.note = function (p, x, n, vn, vt) { if (this.time - p.t > 0.12 && vn < -0.7) { if (-vn >= this.impact) this.hitP = p; this.impact = Math.max(this.impact, -vn); this.hits.push({ x: x, n: n, v: -vn, vt: vt, p: p }); } else if (vt > 4 && this.hits.length < 3 && Math.random() < 0.05) this.hits.push({ x: x, n: n, v: 0, vt: vt, p: p }); if (this.hits.length > 24) this.hits.shift(); p.t = this.time; };
 P.collide = function () {
-  var g = this.cg || (this.cg = {}), wall = {}, i, p, up = this.R[4], near = false, W = this.world;
-  if (W.locate) { W.locate(this.p[0], this.p[2], g); near = !(this.air && this.hgt > 0.9) && (W.near ? W.near(g) : Math.abs(g.d) + 2.6 > W.wallD); }
+  var g = this.cg || (this.cg = {}), wall = {}, i, p, up = this.R[4], near = false, W = this.world, r, x, y, z;
+  if (W.locate) { W.locate(this.p[0], this.p[2], g); near = W.near ? W.near(g) : Math.abs(g.d) + 2.6 > W.wallD; }
+  if (W.sky && this.air) for (i = 0; i < W.sky.length; i++) { var B = W.sky[i], bx = this.p[0] - B.x, by = this.p[1] - B.y, bz = this.p[2] - B.z; if (bx * bx + by * by + bz * bz > 26 + B.r * B.r) continue; for (var q = 0; q < this.box.length; q++) { p = this.box[q]; r = this.toWorld(p.r); x = this.p[0] + r[0] - B.x; y = this.p[1] + r[1] - B.y; z = this.p[2] + r[2] - B.z; var bl = Math.hypot(x, y, z); if (bl < B.r && bl > .01) { this.skyHit(p, [x + B.x, y + B.y, z + B.z], [x / bl, y / bl, z / bl], B.r - bl, .55); if (!(B.hit > 0)) this.airHit = 1; B.hit = 1; } } }
   for (i = 0; i < this.box.length; i++) {
     p = this.box[i]; var ground = p.k === 'floor' || up < 0.93; if (!near && !ground) continue;
-    var r = this.toWorld(p.r), x = this.p[0] + r[0], y = this.p[1] + r[1], z = this.p[2] + r[2], pt = [x, y, z];
-    if (ground) { W.query(x, z, g, 4 + i); if (g.h > y) this.hit(p, pt, [g.nx, g.ny, g.nz], g.h - y, 0.1, 0.5 * this.w.mu + 0.1); } else W.locate(x, z, g);
-    if (near && W.wall(g, wall)) this.hit(p, pt, [wall.x, 0, wall.z], wall.pen, 0.15, 0.32);
+    r = this.toWorld(p.r); x = this.p[0] + r[0]; y = this.p[1] + r[1]; z = this.p[2] + r[2]; var pt = [x, y, z];
+    if (ground) { W.query(x, z, g, 4 + i); if (g.h > y && !(g.h - y > .8 && W.gaps && W.gaps.length)) this.hit(p, pt, [g.nx, g.ny, g.nz], g.h - y, 0.1, 0.5 * this.w.mu + 0.1); } else W.locate(x, z, g);
+    if (near && W.wall(g, wall, y)) this.air ? this.skyHit(p, pt, [wall.x, 0, wall.z], wall.pen, .5) : this.hit(p, pt, [wall.x, 0, wall.z], wall.pen, 0.15, 0.32);
   }
   if (this.stale && (this.assessT = (this.assessT || 0) + 1) > 20) { this.assessT = 0; this.stale = false; this.assess(); }
+};
+/* 空中的能量圍欄和浮標：會彈開、會打轉、會凹，但一秒最多只算一次損傷，也不會一撞就翻過去 */
+P.skyHit = function (p, x, n, pen, e) {
+  var q = this.time - (this.skyT || -9), m = this.dmgMode, r0 = p.r; if (q > 1.2) this.skyT = this.time; else if (q > .02) this.dmgMode = 'off'; p.r = [r0[0] * .16, r0[1] * .1, r0[2] * .22]; /* 能量圍欄是一整面軟的推力，不是一個點，所以力臂短、不會把車掀翻 */ this.hit(p, x, n, pen, e, .06); p.r = r0; this.dmgMode = m;
 };
 /* 與固定物或另一個物體 other 碰撞。other 需有 velAt/invMass/push */
 P.hit = function (p, x, n, pen, e, mu, other, orb, op) {
@@ -703,7 +711,7 @@ P.hit = function (p, x, n, pen, e, mu, other, orb, op) {
   var t = [vp[0] - n[0] * vn, vp[1] - n[1] * vn, vp[2] - n[2] * vn], tl = Math.hypot(t[0], t[1], t[2]), im = this.invMass(p.r, n) + (other ? other.invMass(orb, n) : 0);
   this.note(p, x, n, vn, tl);
   var K = CRUSH[p.k], cap = this.dmgMode === 'off' || p.d >= K[2] - 1e-3 ? Infinity : (K[0] + K[1] * p.d) * (this.s.cage || 1) * DT, j = -vn / im;
-  if (op && op.d < CRUSH[op.k][2] - 1e-3) cap = Math.min(cap, (CRUSH[op.k][0] + CRUSH[op.k][1] * op.d) * DT);
+  if (op && this.dmgMode !== 'off' && op.d < CRUSH[op.k][2] - 1e-3) cap = Math.min(cap, (CRUSH[op.k][0] + CRUSH[op.k][1] * op.d) * DT);
   if (j > cap) { j = cap; var dc = (-vn - j * im) * DT; if (op) { this.dent(p, n, dc / 2); other.dent(op, neg, dc / 2); } else this.dent(p, n, dc); }
   else j = Math.max(0, (vn < -0.6 ? -(1 + e) * vn : bias - vn) / im);
   this.push(p.r, n, j); if (other) other.push(orb, neg, j);

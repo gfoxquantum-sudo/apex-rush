@@ -11,7 +11,7 @@ var NetSafe = {
   hex: function (s) { return typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? s : ''; },
   key: function (k, o, d) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? k : d; },
   ids: function (L) { return Array.isArray(L) ? L.slice(0, NET.MAX).map(NetSafe.id).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : []; },
-  cfg: function (c) { if (!c || typeof c !== 'object') return null; var n = NetSafe.num, k = NetSafe.key; var t = k(c.track, TRACKS, ''); if (!t || TRACKS[t].hwy) return null; return { track: t, wx: k(c.wx, { dry: 1, wet: 1, snow: 1 }, 'dry'), tod: k(c.tod, { day: 1, dusk: 1, night: 1 }, 'day'), laps: Math.round(n(c.laps, 1, 10, 3)), use: k(c.use, { long: 1, one: 1, two: 1, real: 1, off: 1 }, 'long'), dmg: k(c.dmg, { full: 1, visual: 1, off: 1 }, 'full'), bal: c.bal !== false }; },
+  cfg: function (c) { if (!c || typeof c !== 'object') return null; var n = NetSafe.num, k = NetSafe.key; var t = k(c.track, TRACKS, ''); if (!t || TRACKS[t].hwy || TRACKS[t].arena) return null; return { track: t, wx: k(c.wx, { dry: 1, wet: 1, snow: 1 }, 'dry'), tod: k(c.tod, { day: 1, dusk: 1, night: 1 }, 'day'), laps: Math.round(n(c.laps, 1, 10, 3)), use: k(c.use, { long: 1, one: 1, two: 1, real: 1, off: 1 }, 'long'), dmg: k(c.dmg, { full: 1, visual: 1, off: 1 }, 'full'), bal: c.bal !== false }; },
   /* 慢的部分：名字、車、進度 */
   slow: function (a) {
     if (!a || typeof a !== 'object') return null; var n = NetSafe.num, k = NetSafe.key, i = NetSafe.id(a.i), t = {}, z = Tune.blank(); if (!i) return null; for (var q in z) t[q] = n(a.tm && a.tm[q], -20, 20);

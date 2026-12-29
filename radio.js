@@ -2,20 +2,24 @@
    語音檔在 voice.js、voice2.js、voice3.js、voice4.js（事先離線合成），播放時加上無線電的頻寬、失真和雜訊；一次只有一個人說話，重要的先說。 */
 var Radio = {
   Q: [], cur: null, gap: 0, cd: {}, last: {}, seen: {}, bag: {}, cmt: true, mode: 'all', co: 'all', who: 0, vol: 80, muted: false, T: 0,
-  reset: function (names, colors) { this.stop(); this.cd = {}; this.names = names; this.colors = colors; this.w = null; this.T = 0; this.turn = null; this.nCr = 0; if (typeof AI !== 'undefined') AI.news.length = 0; },
+  reset: function (names, colors) { this.stop(); this.cd = {}; this.used = {}; this.calm = 0; this.names = names; this.colors = colors; this.w = null; this.T = 0; this.turn = null; this.nCr = 0; if (typeof AI !== 'undefined') AI.news.length = 0; },
   stop: function () { this.Q.length = 0; if (this.cur && this.cur.src) try { this.cur.src.stop(); } catch (e) { } this.cur = null; this.gap = 0; if (this.show) this.show(null); if (typeof Sound !== 'undefined') Sound.talk = 0; },
   hush: function () { this.cut(); if (this.show) this.show(null); if (typeof Sound !== 'undefined') Sound.talk = 0; }, // 暫停時只停聲音，還沒講的留著
+  /* 講完一段就讓引擎聲出來，話多話少由設定決定；同一場比賽裡，一句話只會聽到一次（安全提醒和報彎除外） */
+  REST: [24, 13, 5], talk: 1, calm: 0, used: {},
+  still: function (pri, o) { return !o.first && pri < 1.5 && this.calm - (pri >= 1.1 ? this.REST[this.talk] * .55 : 0) > this.T; },
+  stale: function (me, key, L, pri, o) { var s = this; return pri < 1.8 && !o.co && !o.first && L.every(function (_, j) { return s.used[me + '.' + key + '.' + j]; }); },
   /* who：'P' 選手、'E' 工程師、數字是對手編號。o = {pri 重要性 0–3, cd 冷卻秒數, wait 最多等幾秒, delay} */
   say: function (who, key, o) {
     o = o || {}; var pri = o.pri === undefined ? 1 : o.pri, id = who + key, me = this.id(who); if ((who === 'C' || who === 'D') && !this.cmt) return false; if (this.mode === 'off' || this.mode === 'key' && pri < 2 && !o.co || !this.T && !o.first) return false;
-    if (o.cd !== 0 && this.cd[id] > this.T || !(o.cd === 0) && pri < .6 && (this.quiet || 0) > this.T) return false; var V = window.VOICE && window.VOICE[me], L = V && V[key]; if (!L) return false;
+    if (o.cd !== 0 && this.cd[id] > this.T || !(o.cd === 0) && pri < .6 && (this.quiet || 0) > this.T) return false; var V = window.VOICE && window.VOICE[me], L = V && V[key]; if (!L || this.still(pri, o) || this.stale(me, key, L, pri, o)) return false;
     if (this.Q.some(function (q) { return q.id === id; }) || pri < .6 && (this.cur || this.Q.length)) return false; this.cd[id] = this.T + (o.cd === undefined ? 12 : o.cd);
     this.push(id, who, me, [this.pick(me, key, L)], pri, o); return true;
   },
   id: function (who) { return who === 'P' ? 'P' + this.who : typeof who === 'string' ? who : 'R' + who; },
   /* 即時拼句：keys 是同一個人的片段代號（null 略過），缺任何一段就不說 */
   mix: function (who, keys, o) {
-    o = o || {}; var me = this.id(who), V = window.VOICE && window.VOICE[me], s = this, pri = o.pri === undefined ? 1 : o.pri, id = who + 'mix' + keys[keys.length > 1 ? 1 : 0]; keys = keys.filter(Boolean); if (!V || (who === 'C' || who === 'D') && !this.cmt || this.mode === 'off' || this.mode === 'key' && pri < 2 || !this.T && !o.first || keys.some(function (k) { return !V[k]; })) return false;
+    o = o || {}; var me = this.id(who), V = window.VOICE && window.VOICE[me], s = this, pri = o.pri === undefined ? 1 : o.pri, id = who + 'mix' + keys[keys.length > 1 ? 1 : 0]; keys = keys.filter(Boolean); if (!V || (who === 'C' || who === 'D') && !this.cmt || this.mode === 'off' || this.mode === 'key' && pri < 2 || !this.T && !o.first || keys.some(function (k) { return !V[k]; }) || this.still(pri, o) || s.stale(me, keys[keys.length > 1 ? 1 : 0], V[keys[keys.length > 1 ? 1 : 0]], pri, o)) return false;
     if (o.cd && this.cd[id] > this.T || pri < .6 && ((this.quiet || 0) > this.T || this.cur || this.Q.length) || this.Q.some(function (q) { return q.id === id; })) return false; if (o.cd) this.cd[id] = this.T + o.cd;
     this.push(id, who, me, keys.map(function (k) { return s.pick(me, k, V[k]); }), pri, o); return true;
   },
@@ -24,14 +28,14 @@ var Radio = {
   count: function (id) { if (!this.heard) { try { this.heard = JSON.parse(localStorage.getItem('apex.heard')) || {}; } catch (e) { this.heard = {}; } } return this.heard[id] || 0; },
   note: function (id) { this.heard[id] = this.count(id) + 1; if (++this.nh > 5) { this.nh = 0; try { localStorage.setItem('apex.heard', JSON.stringify(this.heard)); } catch (e) { } } }, nh: 0,
   least: function (ids) { var s = this, m = 1e9, L = []; ids.forEach(function (k) { var c = s.count(k); if (c < m) { m = c; L = []; } if (c === m) L.push(k); }); return L[Math.random() * L.length | 0]; },
-  pick: function (me, key, L) { var k = this.least(L.map(function (_, j) { return me + '.' + key + '.' + j; })); this.note(k); return L[+k.slice(k.lastIndexOf('.') + 1)]; },
+  pick: function (me, key, L) { var k = this.least(L.map(function (_, j) { return me + '.' + key + '.' + j; })); this.note(k); this.used[k] = 1; return L[+k.slice(k.lastIndexOf('.') + 1)]; },
   push: function (id, who, me, parts, pri, o) {
     if (o.co && this.cur && this.cur.pri < 1 && !this.cur.keep) this.cut(); if (pri === 3) { this.Q = this.Q.filter(function (q) { return q.pri === 3; }); if (this.cur && this.cur.pri < 3) this.cut(); }
     this.Q.push({ id: id, who: who, me: me, c: [parts.map(function (p) { return p[0]; }).join(' ')], parts: parts, then: o.then, keep: o.keep, hype: o.hype || 0, pri: pri, at: this.T + (o.delay || 0), end: this.T + (o.delay || 0) + (o.wait || 4), co: !!o.co });
   },
   cut: function () { var c = this.cur; if (c && c.src) try { c.src.stop(); } catch (e) { } this.cur = null; this.gap = .08; },
   tick: function (dt) {
-    this.T += dt; if (this.gap > 0) this.gap -= dt; var c = this.cur, s = this, T = this.T; if (c) { c.left -= dt; if (c.left <= 0) { this.cur = null; this.gap = .16; this.quiet = T + 1.6; if (this.show) this.show(null); Sound.talk = 0; if (c.then && (c.keep || !this.Q.some(function (q) { return q.pri >= 1.5; }))) c.then(); } else return; }
+    this.T += dt; if (this.gap > 0) this.gap -= dt; var c = this.cur, s = this, T = this.T; if (c) { c.left -= dt; if (c.left <= 0) { this.cur = null; this.gap = .16; this.quiet = T + 1.6; if (!c.co) this.calm = T + this.REST[this.talk] * (c.pri < 2.3 || c.who === 'D' ? 1 : .5) * (.8 + Math.random() * .4); if (this.show) this.show(null); Sound.talk = 0; if (c.then && (c.keep || !this.Q.some(function (q) { return q.pri >= 1.5; }))) c.then(); } else return; }
     if (this.gap > 0) return; this.Q = this.Q.filter(function (q) { return q.end > T; }); var i = -1; var soon = this.turn && !this.turn.now && this.turn.d < (this.vNow || 0) * 2.4; this.Q.forEach(function (q, j) { if (soon && (q.who === 'C' || q.who === 'D') && q.pri < 1) return; /* 快到彎了，主播讓工程師先講 */ if (q.at <= T && (i < 0 || q.pri > s.Q[i].pri + (s.Q[i].co ? .5 : 0))) i = j; }); if (i < 0) return; this.play(this.Q.splice(i, 1)[0]);
   },
   play: function (q) {
@@ -101,9 +105,9 @@ var Radio = {
     var gr = vm > 37.5 ? 1 : vm > 27.8 ? 2 : vm < 20.5 && nx.ang > 1.5 ? 4 : 3, over = v > vm * 1.06, foll = L[nx.n % L.length], fd = (foll.a - nx.b + n) % n * ds; this.turn = { n: nx.n, s: nx.s, g: gr, d: nd, db: over ? dB : -1, v: vm, now: inn, next: fd < 55 ? foll.s : 0 };
     if (v < 9 || w.t < 4 || C === 'off' || me.face !== undefined && me.face < .3) return; var id = nx.n + ':' + Math.floor((me.prog + n * .5) / n), tt = Math.min(nd, over && dB >= 0 ? dB : nd) / v;
     if (w.turn !== id && tt < 2.5 && nd > 8) { var hard = v > vm * 1.12, sd = nx.s > 0 ? 'L' : 'R', key = (hard ? 'b' + Math.max(2, gr) : 'c' + gr) + sd;
-      if (w.qid !== id) { w.qid = id; w.qok = me.prog < n || Math.random() < .25; } /* 第二圈起不再每個彎都報 */ if (C === 'all' && w.qok || hard && gr >= 3) { if (s.say('E', key, { pri: 1.5, co: 1, cd: 1, wait: 1.5 })) { w.turn = id; if (fd < 55) s.say('E', foll.s > 0 ? 'thL' : 'thR', { pri: 1.5, co: 1, cd: 1, wait: 1.9 }); else if ((nx.b - nx.a) * ds > 200 && gr < 4) s.say('E', 'lng', { pri: 1.5, co: 1, cd: 45, wait: 3 }); else if (S.wx !== 'dry' && gr > 2) s.say('E', 'slip', { pri: 1.5, co: 1, cd: 40, wait: 3 }); } } }
+      if (w.qid !== id) { w.qid = id; w.qok = me.prog < n || Math.random() < .25; } /* 第二圈起不再每個彎都報 */ if (C === 'all' && w.qok || hard && gr >= 3 && me.prog < n) { if (s.say('E', key, { pri: 1.5, co: 1, cd: 1, wait: 1.5 })) { w.turn = id; if (fd < 55) s.say('E', foll.s > 0 ? 'thL' : 'thR', { pri: 1.5, co: 1, cd: 1, wait: 1.9 }); else if ((nx.b - nx.a) * ds > 200 && gr < 4) s.say('E', 'lng', { pri: 1.5, co: 1, cd: 45, wait: 3 }); else if (S.wx !== 'dry' && gr > 2) s.say('E', 'slip', { pri: 1.5, co: 1, cd: 40, wait: 3 }); } } }
     // 該煞車了還沒煞
-    w.late = over && dB >= 0 && dB < v * .12 && nd < 130 && nd > 4 && v > vm * 1.22 && c.in.brake < .2 ? w.late + dt : 0; if (w.late > .22) { w.late = -3; s.say('E', 'brk', { pri: 2, co: 1, cd: 6, wait: .4 }); }
+    w.late = over && dB >= 0 && dB < v * .12 && nd < 130 && nd > 4 && v > vm * 1.22 && c.in.brake < .2 ? w.late + dt : 0; if (w.late > .22) { w.late = -3; s.say('E', 'brk', { pri: 2, co: 1, cd: 16, wait: .4 }); }
     if (C === 'all' && w.inn && !inn && nd > 330) s.say('E', 'str', { pri: 1, co: 1, cd: 25, wait: 1.2 }); w.inn = !!inn;
   },
   /* 公路：前方慢車、哪一側有空、對向來車 */

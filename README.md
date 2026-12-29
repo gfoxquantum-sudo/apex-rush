@@ -10,11 +10,16 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 
 - 8 條賽道、2 條公路，22 輛手感各不相同、照現實車種設計的車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 22 cars styled after real-world types that each drive differently, up to 9 AI drivers with their own styles
 - 生涯模式：選一台小車，從街頭賽一路打到極限聯盟，五章、25 場、75 顆星 / Career: start with one small car and climb five chapters, 25 events and 75 stars
-- 會飛的電動車「鯤 X4」：四個輪子翻平變成風扇，用推力和力矩算出飛行；還有專屬的飛行環挑戰 / Skyray X4, a flying electric car whose wheels fold into lift fans, flown by thrust and torque, with its own Sky Run ring course
-- 冷氣推進器跑車「鷲 R2」：先等壓縮機把氣瓶灌滿，才能噴出冷空氣飛起來幾秒鐘 / Condor R2, a roadster with cold-gas thrusters: wait for the compressor to fill the tanks, then leap into the air for a few seconds
+- 會飛的電動車「鯤 X4」：四個輪子翻平變成風扇，用推力和力矩算出飛行。不能用買的：先達成三個條件，再到道具賽道的小捷徑找齊八片星屑，最後贏一場對決 / Skyray X4, a flying electric car whose wheels fold into lift fans, flown by thrust and torque. It cannot be bought: meet three goals, find eight star shards on the shortcuts of the item race tracks, then win a duel
+- 冷氣推進器跑車「鷲 R2」：先等壓縮機把氣瓶灌滿，才能噴出冷空氣飛起來幾秒鐘。要在一般賽道的捷徑找齊八顆霜核 / Condor R2, a roadster with cold-gas thrusters: wait for the compressor to fill the tanks, then leap into the air for a few seconds. Its eight frost cores are hidden on the shortcuts of the circuits
+- 任務和等級獎勵都放在「車手」頁，等你自己按領取；領新車有專屬動畫 / Mission and level rewards wait on the Driver page until you claim them, and a new car gets its own reveal
 - 平板專用操作：滑動方向板、可深可淺的油門煞車、三種按鈕大小 / Tablet controls: a slide pad for steering, pedals that respond to how far you press, three button sizes
-- 快速比賽、錦標賽、公路飆車、計時賽、甩尾挑戰、自由駕駛 / Quick race, championship, highway traffic, time trial, drift trial, free drive
+- 道具大亂鬥：甩尾集氣加速、起跑加速、尾流、跳台特技、8 種道具，落後的人抽到的道具比較強；8 條專用賽道（每條約 2 到 2.4 公里）有斷軌、高架岔路和捷徑，還有真正分成兩條再合起來的分岔道路：一條高、一條低，一條比較快，另一條有加速板和金幣，各有機關：噴泉、彈跳墊、落石、滾雪球、岩漿、壓板、燈籠、雷雨；另有四站的大亂鬥盃 / Boost Brawl: drift for boosts, launch boosts, slipstream, ramp tricks and 8 items, with stronger items for those behind, on 8 tracks of its own (2 to 2.4 km each) whose roads really fork and rejoin, one branch high and one low, with geysers, bounce pads, falling rocks, snowballs, lava, crushers, lanterns and lightning, plus a four-round Brawl Cup
+- 車手等級、每日任務和蓋章卡，獎勵是加速火焰、稱號和獎金；沒有真錢付費，也沒有抽獎 / Driver level, daily missions and a stamp card that unlock boost flames, titles and prize money; no real-money purchases and no loot boxes
+- 黑洞大逃亡：黑洞在後面追，每一波吞掉最後一名，撐到只剩你 / Void Escape: a black hole chases the field and swallows the last car every wave
+- 快速比賽、錦標賽、公路飆車、計時賽、自由駕駛，玩法隨車手等級依序解鎖 / Quick race, championship, highway traffic, time trial and free drive, unlocked one by one as your driver level rises
 - 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞 / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars
+- 第一次玩先上一堂實際開車的教學，再幫自己取名字 / A playable first lesson, then pick your own driver name
 - 第一次比賽有逐步提示，手機會自動調整畫質保持順暢 / First-race tips, and automatic quality that keeps phones smooth
 - 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
 - 每台車各有一項真的會影響物理的招牌配備，例如單踏板動能回收、空氣煞車尾翼、後輪轉向 / Every car has one signature feature that really changes the physics, such as one-pedal regeneration, an air-brake wing or rear-wheel steering
@@ -48,6 +53,8 @@ python3 -m http.server 8000
 | A D / ← → | 轉向 Steer |
 | Space | 手煞車 Handbrake |
 | E / Q | 升檔、降檔 Shift up, down |
+| Space（道具大亂鬥） | 甩尾，放開就加速 Drift, release to boost |
+| E / Enter（道具大亂鬥） | 使用道具 Use item |
 | C | 換視角 Change camera |
 | T | 進站 Pit stop |
 | G | 路邊修胎 Fix a flat tyre |
@@ -80,8 +87,9 @@ Choose Race Friends in the main menu, open a room and share the link, QR code or
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
 $JSC physics.js fly.js track.js test-physics.js
 $JSC physics.js fly.js track.js ai.js test-ai.js
-$JSC physics.js fly.js track.js test-fly.js
+$JSC physics.js fly.js track.js star.js test-fly.js
 $JSC physics.js fly.js track.js season.js career.js test-career.js
+$JSC progress.js test-progress.js
 $JSC physics.js fly.js track.js ai.js pit.js test-pit.js -- forest 6 3
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
 ```

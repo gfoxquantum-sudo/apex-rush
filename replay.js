@@ -2,7 +2,7 @@
    Recorder：比賽中每 1/15 秒記下每台車的位置、姿態、輪子與踏板，另外記下「板金變形」和「撞擊」發生的時間。
    Replay：把記錄寫回同一批車，再交給原本的模型、特效和引擎聲去畫，所以重播看到的就是當時真正發生的事。
    Snap：存下整台車的完整狀態（含懸吊、引擎、輪胎溫度），倒轉和看完重播回到比賽時用。 */
-var REC = { HZ: 15, C: 17, W: 6, MAX: 15 * 60 * 9 }; REC.F = REC.C + REC.W * 4;
+var REC = { HZ: 15, C: 23, W: 6, MAX: 15 * 60 * 9 }; REC.F = REC.C + REC.W * 4;
 function Recorder(cars) { this.cars = cars; this.f = []; this.t0 = 0; this.T = 0; this.a = 1; this.ev = []; this.sum = cars.map(function () { return -1; }); this.ty0 = cars.map(function (c) { return c.tyre; }); }
 Recorder.prototype = {
   tick: function (dt) { this.T += dt; if ((this.a += dt * REC.HZ) < 1) return; this.a %= 1; this.take(); },
@@ -11,6 +11,7 @@ Recorder.prototype = {
     this.cars.forEach(function (c, i) {
       var o = 1 + i * F, W = c.wheels, j; for (j = 0; j < 3; j++) { A[o + j] = c.p[j]; A[o + 7 + j] = c.v[j]; } for (j = 0; j < 4; j++) A[o + 3 + j] = c.q[j];
       A[o + 10] = c.o[1]; A[o + 11] = c.rack; A[o + 12] = c.in.throttle; A[o + 13] = c.in.brake; A[o + 14] = c.gear || c.nextGear; A[o + 15] = c.we; A[o + 16] = c.wingA || 0;
+      A[o + 17] = c.air ? 1 : 0; A[o + 18] = c.fold || 0; A[o + 19] = c.fan || 0; A[o + 20] = c.jet || 0; A[o + 21] = c.hgt || 0; A[o + 22] = c.sg ? c.sg.e : 0; // fly
       for (j = 0; j < 4; j++) { var w = W[j], k = o + REC.C + j * REC.W; A[k] = w.q; A[k + 1] = w.rot; A[k + 2] = w.steer; A[k + 3] = w.Fz > 0 ? w.rho : 0; A[k + 4] = w.slip; A[k + 5] = w.surf + (w.Fz > 0 ? 0 : 10); }
       // 變形有改變才記
       var sum = 0; c.box.forEach(function (p) { sum += p.d; }); W.forEach(function (w) { sum += w.bend + (w.flat ? 7 : 0); }); if (Math.abs(sum - s.sum[i]) > 1e-4) { s.sum[i] = sum; s.ev.push({ t: s.T, i: i, k: 'dmg', d: Damage.save(c) }); }
@@ -41,7 +42,7 @@ Replay.prototype = {
       var o = 1 + n * F, j, far = Math.hypot(b[o] - a[o], b[o + 2] - a[o + 2]) > 12 + Math.hypot(a[o + 7], a[o + 9]) * h * 2; // 被拖回賽道是瞬間移動，不要插值
       for (j = 0; j < 3; j++) { c.p[j] = far ? a[o + j] : h00 * a[o + j] + h10 * h * a[o + 7 + j] + h01 * b[o + j] + h11 * h * b[o + 7 + j]; c.v[j] = L(o + 7 + j); }
       var dot = 0, m = 0; for (j = 3; j < 7; j++) dot += a[o + j] * b[o + j]; for (j = 0; j < 4; j++) { c.q[j] = far ? a[o + 3 + j] : a[o + 3 + j] * (1 - u) + b[o + 3 + j] * u * (dot < 0 ? -1 : 1); m += c.q[j] * c.q[j]; } m = Math.sqrt(m) || 1; for (j = 0; j < 4; j++) c.q[j] /= m; c.updateR();
-      var dv = [(b[o + 7] - a[o + 7]) / h, (b[o + 8] - a[o + 8]) / h + G, (b[o + 9] - a[o + 9]) / h]; c.acc = far ? [0, G, 0] : c.toBody(dv); c.o[1] = L(o + 10); c.o[0] = c.o[2] = 0; c.rack = L(o + 11); c.in.throttle = c.thr = L(o + 12); c.in.brake = L(o + 13); c.gear = a[o + 14]; c.we = L(o + 15); c.wingA = L(o + 16); c.time = t; c.impact = 0; c.kersP = 0;
+      var dv = [(b[o + 7] - a[o + 7]) / h, (b[o + 8] - a[o + 8]) / h + G, (b[o + 9] - a[o + 9]) / h]; c.acc = far ? [0, G, 0] : c.toBody(dv); c.o[1] = L(o + 10); c.o[0] = c.o[2] = 0; c.rack = L(o + 11); c.in.throttle = c.thr = L(o + 12); c.in.brake = L(o + 13); c.gear = a[o + 14]; c.we = L(o + 15); c.wingA = L(o + 16); if (c.s.fly) { c.air = a[o + 17] > .5; c.fold = L(o + 18); c.fan = L(o + 19); c.jet = L(o + 20); c.hgt = L(o + 21); c.fanT = c.fanT || [0, 0, 0, 0]; c.sg = c.sg || { on: false, e: 1 }; c.sg.e = L(o + 22); c.mdot = c.s.cold && c.air ? 32 * c.fan : 0; } c.time = t; c.impact = 0; c.kersP = 0;
       c.wheels.forEach(function (w, k) { var z = o + REC.C + k * REC.W, sf = a[z + 5], x; w.q = L(z); w.rot = L(z + 1); w.steer = L(z + 2); w.rho = L(z + 3); w.slip = L(z + 4); w.surf = sf % 10; w.Fz = sf >= 10 ? 0 : 3200; x = c.toWorld([w.x, w.y + w.q - c.s.R0, w.z]); w.cp = [c.p[0] + x[0], c.p[1] + x[1], c.p[2] + x[2]]; w.n = [0, 1, 0]; w.ld = c.toWorld([Math.cos(w.steer), 0, -Math.sin(w.steer)]); w.fd = c.toWorld([Math.sin(w.steer), 0, Math.cos(w.steer)]); });
     });
   }
@@ -50,6 +51,6 @@ Replay.prototype = {
 var Snap = {
   flat: function (o) { var r = {}, k, v; for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) { v = o[k]; if (v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') r[k] = v; else if (Array.isArray(v) && v.every(function (x) { return typeof x === 'number'; })) r[k] = v.slice(); } return r; },
   put: function (o, r) { for (var k in r) o[k] = Array.isArray(r[k]) ? r[k].slice() : r[k]; },
-  save: function (c) { return { c: this.flat(c), w: c.wheels.map(this.flat), b: c.box.map(this.flat), d: this.flat(c.dmg), i: this.flat(c.in), a: this.flat(c.assist) }; },
-  load: function (c, s) { var P = this.put; P(c, s.c); c.wheels.forEach(function (w, i) { P(w, s.w[i]); if (s.w[i].patch === undefined) w.patch = undefined; }); c.box.forEach(function (p, i) { P(p, s.b[i]); }); P(c.dmg, s.d); P(c.in, s.i); P(c.assist, s.a); c.hurt = null; c.hits.length = 0; c.impact = 0; c.dirty = true; }
+  save: function (c) { return { c: this.flat(c), w: c.wheels.map(this.flat), b: c.box.map(this.flat), d: this.flat(c.dmg), i: this.flat(c.in), a: this.flat(c.assist), g: c.sg ? this.flat(c.sg) : null }; },
+  load: function (c, s) { var P = this.put; P(c, s.c); c.wheels.forEach(function (w, i) { P(w, s.w[i]); if (s.w[i].patch === undefined) w.patch = undefined; }); c.box.forEach(function (p, i) { P(p, s.b[i]); }); P(c.dmg, s.d); P(c.in, s.i); P(c.assist, s.a); if (s.g) P(c.sg || (c.sg = {}), s.g); c.hurt = null; c.hits.length = 0; c.impact = 0; c.dirty = true; }
 };
