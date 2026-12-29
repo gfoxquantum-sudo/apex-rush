@@ -7,7 +7,7 @@
    車隊之間只差在人：接油管的手腳、換胎快慢、會不會失誤。 */
 var RIG = { FILL: 9, OFF: 0.6,
   // 實測油耗對公式的修正（test-fuel.js 量的）：高轉小車和電動車的實際用量比公式多
-  BURN: { fr: .9, ff: .92, awd: 1.02, muscle: .89, rally: .94, gt: .89, suv: .82, proto: 1.16, lite: 1, t86: 1.01, r9: 1.1, f2: .9, v12: 1.08, ev: .64, sky: .61, kei: 1.18, drift: .93, hyper: .84, wasp: 2.48, truck: .84, retro: .94 },
+  BURN: { fr: .9, ff: .92, awd: 1.02, muscle: .89, rally: .94, gt: .89, suv: .82, proto: 1.16, lite: 1, t86: 1.01, r9: 1.1, f2: .9, v12: 1.08, ev: .64, sky: .61, vapor: .61, kei: 1.18, drift: .93, hyper: .84, wasp: 2.48, truck: .84, retro: .94 },
   // 每公尺用掉幾公升（倍率 1）。馬力重量比越高，全油門時燒得越多
   need: function (s) { var pk = function (q) { return Math.max.apply(0, q.torque.map(function (t) { return t[0] * t[1]; })) / q.mass; }, id = 'fr'; for (var k in CARS) if (CARS[k].name === s.name) id = k;
     return 0.00042 * s.mass / 1400 * s.eat * (RIG.BURN[id] || 1) * (CARS[id].ev || id === 'wasp' ? 1 : Math.pow(pk(s) / pk(CARS.fr), 0.35)); } };

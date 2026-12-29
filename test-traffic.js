@@ -1,5 +1,5 @@
 /* 公路測試：車流跟車換道、碰撞動量、電腦對手穿過車流、計分。
-   執行：jsc physics.js track.js ai.js pit.js traffic.js test-traffic.js */
+   執行：jsc physics.js fly.js track.js ai.js pit.js traffic.js test-traffic.js */
 var fail = 0; function ok(n, v, t) { if (!v) fail++; print((v ? '  OK  ' : ' FAIL ') + n + ' ' + (t === undefined ? '' : t)); }
 ['hwcity', 'hwcoast'].forEach(function (id) { [0, 1].forEach(function (two) {
   var t0 = Date.now(), T = new Track(id); T.setTwo(two); var mn = 1e9, near = 1e9; T.c.forEach(function (c) { mn = Math.min(mn, 1 / Math.max(Math.abs(c), 1e-6)); }); for (var i = 0; i < T.n; i += 8) for (var j = i + 100; j < T.n; j += 8) if (T.n - j + i > 100) near = Math.min(near, Math.hypot(T.x[i] - T.x[j], T.z[i] - T.z[j]));

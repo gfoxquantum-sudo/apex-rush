@@ -1,5 +1,5 @@
 /* 每台車單獨跑兩圈的實際油耗（公升／公里，倍率 1），用來校正 pit.js 的 RIG.BURN：讓每台車一箱油跑一樣遠。
-   執行：jsc physics.js track.js ai.js pit.js test-fuel.js -- <賽道,賽道> */
+   執行：jsc physics.js fly.js track.js ai.js pit.js test-fuel.js -- <賽道,賽道> */
 var a = typeof arguments !== 'undefined' ? arguments : [], tr = (a[0] || 'forest,coast,oval').split(',');
 Object.keys(CARS).forEach(function (id) {
   var out = [0, 1].map(function (own) { return tr.map(function (tid) {

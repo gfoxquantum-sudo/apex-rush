@@ -1,5 +1,5 @@
 /* 連線對戰測試：房間流程、髒資料、以及在延遲／抖動／掉包下，對手的車離真實位置多遠。
-   執行：jsc physics.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js */
+   執行：jsc physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js */
 var bad = 0; function ok(c, t) { if (!c) { bad++; print('  ✗ ' + t); } }
 if (typeof setInterval === 'undefined') { setInterval = function () { return 1; }; clearInterval = function () { }; }
 var ids = 0; PadLink.code = function () { return 'player' + String(10 + ids++); };

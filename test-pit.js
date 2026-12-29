@@ -1,5 +1,5 @@
 /* 維修站測試：進站、停車、換胎加油、出站，以及整場比賽的策略。
-   執行：jsc physics.js track.js ai.js pit.js test-pit.js -- <賽道> <車數> <圈數> <模式> <天氣> */
+   執行：jsc physics.js fly.js track.js ai.js pit.js test-pit.js -- <賽道> <車數> <圈數> <模式> <天氣> */
 var a = typeof arguments !== 'undefined' ? arguments : [], tid = a[0] || 'forest', N = +(a[1] || 6), laps = +(a[2] || 3), mode = a[3] || 'one', wx = a[4] || 'dry';
 var T = new Track(tid), R = [], ids = a[6] ? a[6].split(',') : Object.keys(CARS), tm = Object.keys(TEAMS), t = 0, big = 0, i, use = Pit.use(mode, T, laps), log = [];
 for (i = 0; i < N; i++) { var id = ids[i % ids.length], sp = balance(CARS[id], CARS[a[7] || 'fr']), c = new Car(sp, T, wx), k = (T.n - 4 - i * 6) % T.n, d = (i % 2 ? -2.6 : 2.6) * Math.min(1, T.hw / 6); c.use = Pit.use(mode, T, laps, sp); c.fuel = c.s.tank; c.place(T.x[k] + T.lx[k] * d, T.z[k] + T.lz[k] * d, T.hd[k]); c.fit(Pit.startTyre(c, T, laps, mode)); var r = { car: c, id: id, name: DRIVERS[i].n, per: DRIVERS[i], prog: k - T.n, lastI: k, stuck: 0, resc: 0, fin: null, hits: 0 }; AI.init(r, i, 0.9); Pit.init(r, i, tm[i % tm.length]); R.push(r); }

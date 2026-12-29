@@ -179,6 +179,15 @@ var CARS = {
     gears: [1.95, 1], rev: 1.9, final: 8.1, split: 0.42, lsd: [60, 0.3], center: 200, eff: 0.94,
     brake: [3500, 2200]
   },
+  vapor: {
+    perf: [2.9, 316], tank: 60, eat: 0.95, rub: 1.1, price: 260000, ev: 1, fly: 1, cold: 1, tr: 'Fill the air tanks, then press H: cold-gas thrusters throw the car into the air', ref: 'Electric roadster with a cold-gas thruster pack',
+    name: 'Condor R2', kind: 'Triple motor, AWD', eng: 'mid', look: 'Glass-roof electric roadster, nozzles hidden in the body', body: { nose: 0.06, tail: 0.3, roof: 0.1 }, mass: 2080, mu: 44, I: [2700, 3050, 700], wb: 2.575, front: 0.47, hcg: 0.39,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.5, k: [60000, 66000], cb: [3600, 3800], cr: [5600, 5900], arb: [29000, 24000], rc: [0.04, 0.07],
+    CdA: 0.6, ClA: [0.22, 0.42], grip: 1.27, maxSteer: 0.58,
+    torque: [[0, 780], [8000, 780], [10000, 660], [12000, 560], [14000, 480], [16000, 415], [17600, 330], [18400, 170]], idle: 60, red: 18000, Ie: 0.05, turbo: 0, clutch: 1700,
+    gears: [1.8, 1], rev: 1.9, final: 7.4, split: 0.38, lsd: [90, 0.35], center: 260, eff: 0.94,
+    brake: [4700, 2900]
+  },
   wasp: {
     perf: [3.7, 262], tank: 40, eat: 0.7, rub: 0.78, price: 74000, tr: '620 kg and 11,500 rpm. Feels like a kart: instant, twitchy, unforgiving', ref: 'Ultralight track toy',
     name: 'Wasp 620', kind: 'Mid engine, RWD', eng: 'mid', look: 'Tiny track car with bulging arches', body: { nose: -0.04, tail: -0.1, roof: -0.028 }, mass: 620, mu: 21, I: [730, 830, 195], wb: 2.575, front: 0.43, hcg: 0.34,
@@ -232,6 +241,7 @@ var FEEL = {
   drift: { st: 4.6, kb: 1.35, gr: [1.05, 0.97], kp: 0.13, ap: [0.18, 0.215], C: 1.3, rx: [0.26, 0.42], lag: 0.6, sh: 0.1, trail: 0.055, es: [0.5, 0.65], ek: 0.45, hb: 4200, t: 'Wants to be sideways. The wheel spins back by itself, so let it' },
   hyper: { st: 2.9, kb: 0.9, gr: [0.985, 1.02], ap: [0.128, 0.134], C: 1.56, rx: [0.2, 0.36], lag: 0.75, eb: 1.3, sh: 0.05, ls: 0.1, ot: 92, aa: 1, t: 'A pause, then an explosion. The wing flips up as an air brake' },
   sky: { st: 3.3, kb: 1.05, ap: [0.135, 0.14], rx: [0.2, 0.36], ls: 0.1, sh: 0.05, t: 'Quiet and quick on the road. In the air it leans into corners like a drone' },
+  vapor: { st: 3.1, gr: [0.99, 1.015], ap: [0.13, 0.134], C: 1.54, rx: [0.19, 0.34], ls: 0.1, sh: 0.05, ot: 92, t: 'Violent off the line, heavy in the bends. One big leap, then wait for the tanks' },
   wasp: { st: 5.6, kb: 1.35, gr: [1.012, 0.99], kp: 0.088, ap: [0.105, 0.112], C: 1.62, rx: [0.1, 0.17], eb: 1.9, sh: 0.045, trail: 0.05, ls: 0.05, ot: 80, es: [0.16, 0.2], ek: 0.6, t: 'No weight, no filter. Every twitch of your hands goes to the road' },
   truck: { st: 1.9, kb: 0.75, gr: [1.01, 0.955], kp: 0.14, ap: [0.19, 0.2], C: 1.32, rx: [0.42, 0.85], ls: 0.085, sh: 0.24, es: [0.2, 0.26], hb: 3200, t: 'Leans like a boat and the empty bed hops around. Great fun off road' },
   retro: { st: 2.3, kb: 0.85, gr: [1, 0.985], kp: 0.15, ap: [0.215, 0.225], C: 1.22, rx: [0.38, 0.72], eb: 1.4, sh: 0.32, trail: 0.06, es: [0.4, 0.5], ek: 0.4, ot: 70, t: 'Floats and slides like a dance. Four gears, long arms, big smile' }
@@ -257,6 +267,7 @@ var SIG = {
   drift: { n: 'Hydraulic handbrake', d: 'Pulling it also opens the clutch, so the rear locks while the engine stays on song', a: 'Clutch open', b: 'Ready' },
   hyper: { n: 'Air-brake wing', d: 'Lies flat on straights and stands up when you brake', a: 'Air brake up', b: 'Ready' },
   sky: { n: 'Flight mode', d: 'H takes off and lands. Flight cells last about 25 seconds and refill on the ground', a: 'Flying', b: 'Ready' },
+  vapor: { n: 'Cold-gas thrusters', d: 'A compressor fills the air tanks in about 18 seconds. Only full tanks can launch, then ten nozzles carry the car for a few seconds', a: 'Venting', b: 'Compressor running' },
   wasp: { n: 'Ground-effect floor', d: 'The closer the floor gets to the road, the harder it sucks the car down' },
   truck: { n: 'Locking differentials', d: 'All four wheels lock together on grass, gravel and snow', a: 'Locked', b: 'Open' },
   retro: { n: 'Electric overdrive', d: 'Adds a long fifth ratio when you cruise in top gear', a: 'Overdrive in', b: 'Out' }
@@ -398,7 +409,7 @@ function wornGrip(w) { return 1 - 0.13 * w - 0.22 * smooth(0.72, 1, w); }
 P.tyreK = function () { var y = TYRES[this.tyre], m = Math.max(this.wheels[0].wear, this.wheels[1].wear, this.wheels[2].wear, this.wheels[3].wear), wl = this.w; return y.grip * wornGrip(m) * (wl.mu < 1 ? y.slick : 1) * (wl.water && y.water ? 1.08 : 1); };
 P.speed = function () { return this.R[2] * this.v[0] + this.R[5] * this.v[1] + this.R[8] * this.v[2]; };
 P.rpm = function () { return this.we * 30 / Math.PI; };
-P.totalMass = function () { return this.s.ev ? this.s.mass : this.s.mass + (this.fuel - 45) * 0.745; };
+P.totalMass = function () { return this.s.cold ? this.s.mass - (1 - (this.sg ? this.sg.e : 0)) * GAS.M : this.s.ev ? this.s.mass : this.s.mass + (this.fuel - 45) * 0.745; };
 
 P.shift = function (dir) {
   if (this.shiftT > 0) return;
@@ -425,6 +436,14 @@ P.autoShift = function (thr) {
   }
 };
 
+/* 保險：萬一某一步算出不是數字的值，就回到最後一個正常位置，不讓整場比賽壞掉 */
+P.sane = function () {
+  var a = this.p, b = this.v, c = this.o, q = this.q, s = a[0] + a[1] + a[2] + b[0] + b[1] + b[2] + c[0] + c[1] + c[2] + q[0] + q[1] + q[2] + q[3] + this.we + this.boost;
+  if (isFinite(s)) { if (!((this.sn = (this.sn | 0) + 1) % 400) || !this.ok) this.ok = [a[0], a[1], a[2], q[0], q[1], q[2], q[3]]; return true; }
+  if (typeof console !== 'undefined') console.warn('Car state reset', this.s.name, JSON.stringify([a, b, c, q, this.we, this.boost, this.in])); var k = this.ok || [0, 1, 0, 0, 0, 0, 1], w = this.w.air + 28;
+  this.p = k.slice(0, 3); this.q = k.slice(3); this.v = [0, 0, 0]; this.o = [0, 0, 0]; this.rack = this.boost = this.kersP = this.draft = 0; this.acc = [0, 0, 0]; this.gear = this.nextGear = 1; this.shiftT = 0; this.we = this.s.idle * Math.PI / 30; if (!isFinite(this.Tw)) this.Tw = 88; if (!isFinite(this.fuel)) this.fuel = this.s.tank / 2;
+  for (var i in this.in) if (!isFinite(this.in[i])) this.in[i] = 0; this.wheels.forEach(function (t) { t.q = t.qd = t.O = t.k = t.al = t.rot = 0; if (!isFinite(t.T)) t.T = w; if (!isFinite(t.Tb)) t.Tb = 80; if (!isFinite(t.wear)) t.wear = 0; }); if (this.grounded) this.grounded(); this.updateR(); return false;
+};
 P.step = function () {
   var s = this.s, f0 = s.f || (s.f = Object.assign({ B: MF_B }, FEEL0)), dt = DT, I = this.in, W = this.wheels, i, w, self = this;
   this.time += dt; this.updateR();
@@ -436,7 +455,7 @@ P.step = function () {
   this.rack += clamp(target - this.rack, -f0.st * dt, f0.st * dt);
   var td = Math.tan(this.rack), DM = this.dmg, full;
   // 招牌配備的狀態：on 是正在作用、e 是蓄能（0～1）
-  var sg = s.sig, SG = this.sg || (this.sg = { on: false, e: 1 }), latG = Math.abs(this.acc[0]) / G, arbK = 1, dampK = 1, loose = false, rs = 0;
+  var sg = s.sig, SG = this.sg || (this.sg = { on: false, e: s.cold ? 0 : 1 }), latG = Math.abs(this.acc[0]) / G, arbK = 1, dampK = 1, loose = false, rs = 0;
   if (sg === 'suv') { arbK = 1 + 0.9 * smooth(0.25, 0.7, latG); SG.on = arbK > 1.3; }
   else if (sg === 'awd') { dampK = 1 + 0.5 * smooth(0.55, 1.2, Math.hypot(this.acc[0], this.acc[2]) / G); SG.on = dampK > 1.15; }
   else if (sg === 'r9') { rs = this.rack * lerp(-0.14, 0.07, smooth(12, 28, spd)); SG.on = Math.abs(rs) > 0.004; }

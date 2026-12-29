@@ -19,6 +19,7 @@ var SKINS = {
   kei: { paint: '#e8b81c', stripe: '#0b0c0e', stripeW: 0, rim: 0xe6e4dc, rim2: 0xe6e4dc, accent: 0x20242a, cal: 0xc02018, wing: '', top: 1.2, num: '66' },
   drift: { paint: '#d9dde0', stripe: '#0b0c0e', stripeW: 0, rim: 0xc48a2c, rim2: 0xe0b45c, accent: 0x501418, cal: 0xc02018, wing: '', top: 9, num: '15' },
   hyper: { paint: '#123a86', stripe: '#0b0c0e', stripeW: 0, rim: 0x9ba0a6, rim2: 0xd4d7da, accent: 0x6a3f22, cal: 0x7fb4ff, wing: '', top: 9, num: '16' },
+  vapor: { paint: '#8e0f1c', stripe: '#0a0a0c', stripeW: 0, rim: 0x1b1d21, rim2: 0x9aa1a8, accent: 0x2b1113, cal: 0xd8dde2, wing: '', top: 9, num: '22' },
   sky: { paint: '#e4ebef', stripe: '#0a0d11', stripeW: 0, rim: 0x15181c, rim2: 0x1c2126, accent: 0x11161b, cal: 0x12c6ea, wing: '', top: 9, num: '04' },
   wasp: { paint: '#f0c400', stripe: '#0b0c0e', stripeW: .16, rim: 0x141517, rim2: 0x3a3c40, accent: 0x1a1a1c, cal: 0xf0c400, wing: 'gt', wy: -.02, wz: -.05, top: 9, num: '62' },
   truck: { paint: '#7a8a5c', stripe: '#0b0c0e', stripeW: 0, rim: 0x1b1c1e, rim2: 0xb08a4a, accent: 0x3a2a1c, cal: 0xc84a0a, wing: '', top: 9, num: '08' },
@@ -31,7 +32,7 @@ var LIV = {
   fr: { k: 'dip', a: '#0d0e10', b: '#e8e6e0', f: '#ff5a2a' }, ff: { k: 'hex', a: '#07090d', b: '#ffc21a', f: '#30a0ff' }, awd: { k: 'slash', a: '#0b0c0e', b: '#f4f2ea', f: '#ff6a00' }, muscle: { k: 'dart', a: '#0b0c0e', b: '#f0eee6', f: '#ffb020' },
   rally: { k: 'bands', a: '#1551a8', b: '#d8261c', f: '#cfe0ff' }, gt: { k: 'slash', a: '#0c0d10', b: '#d8a010', f: '#8fb0d0' }, suv: { k: 'dip', a: '#0c0d0e', b: '#c07a3a', f: '#3fd090' }, proto: { k: 'bands', a: '#ffb020', b: '#ff3d1a', f: '#d040ff' },
   lite: { k: 'dart', a: '#f0eee8', b: '#101114', f: '#ff6a3a' }, t86: { k: 'retro', a: '#c8201c', b: '#f0921c', f: '#ffffff' }, r9: { k: 'slash', a: '#1c8a3c', b: '#0d0e10', f: '#ffffff' }, f2: { k: 'dip', a: '#0b0c0e', b: '#e8c040', f: '#ff7a30' },
-  v12: { k: 'hex', a: '#07090a', b: '#e8ff3a', f: '#f0ff40' }, sky: { k: 'fade', a: '#3d6480', b: '#17c8ff', f: '#40e0ff' }, ev: { k: 'fade', a: '#3a18a8', b: '#18e0d0', f: '#30ffe0' },
+  v12: { k: 'hex', a: '#07090a', b: '#e8ff3a', f: '#f0ff40' }, vapor: { k: 'fade', a: '#5a0a14', b: '#d5dbe0', f: '#cfe8ff' }, sky: { k: 'fade', a: '#3d6480', b: '#17c8ff', f: '#40e0ff' }, ev: { k: 'fade', a: '#3a18a8', b: '#18e0d0', f: '#30ffe0' },
   kei: { k: 'dip', a: '#f2f1ec', b: '#0b0c0e', f: '#ffe860' }, drift: { k: 'slash', a: '#c81838', b: '#14181d', f: '#ff80c0' }, hyper: { k: 'fade', a: '#05070c', b: '#7fb4ff', f: '#40a0ff' }, wasp: { k: 'dart', a: '#0b0c0e', b: '#ffffff', f: '#ffff60' }, truck: { k: 'bands', a: '#0c0d0e', b: '#e0782a', f: '#d0e0a0' }, retro: { k: 'dart', a: '#e8dcc0', b: '#b08a4a', f: '#60d0a0' }
 };
 var PAINTS = ['#a80f12', '#0f3f8c', '#d99a00', '#e9e9e6', '#0c0d0f', '#5b6268', '#0d5a3c', '#c84a0a', '#4a1d6e', '#7fa9c4', '#e0c7a0', '#d3578a', '#1fa39a', '#6f1a2a'];
@@ -150,8 +151,8 @@ function Car3D(id, o) {
     beams.visible = false; B.add(beams);
   }
   root.traverse(function (m) { if (m.isMesh) m.userData.keep = true; });
-  if (spec.fly) this.fans(root, a);
-  this.sw = c0.clone(); this.eye = new THREE.Vector3(0, { fr: 1.075, ff: 1.18, awd: .8, muscle: 1.145, rally: 1.19, gt: 1.12, suv: 1.47, proto: .77, lite: 1.035, t86: 1.09, r9: 1.06, f2: .86, v12: .83, ev: 1.1, sky: 1.07, kei: 1.27, drift: 1.075, hyper: .87, wasp: .82, truck: 1.51, retro: 1.055 }[id], c0.z - .46); if (o.num) { this.setNum(o.num); } if (!lod) { var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; this.dg = cv.getContext('2d'); this.dt = new THREE.CanvasTexture(cv); this.dt.flipY = false; this.dt.colorSpace = THREE.SRGBColorSpace; M.dash.emissiveMap = this.dt; M.dash.emissive.set(0xffffff); M.dash.emissiveIntensity = 1.3; this.dn = 0; }
+  if (spec.cold) this.gas(); else if (spec.fly) this.fans(root, a);
+  this.sw = c0.clone(); this.eye = new THREE.Vector3(0, { fr: 1.075, ff: 1.18, awd: .8, muscle: 1.145, rally: 1.19, gt: 1.12, suv: 1.47, proto: .77, lite: 1.035, t86: 1.09, r9: 1.06, f2: .86, v12: .83, ev: 1.1, sky: 1.07, vapor: .93, kei: 1.27, drift: 1.075, hyper: .87, wasp: .82, truck: 1.51, retro: 1.055 }[id], c0.z - .46); if (o.num) { this.setNum(o.num); } if (!lod) { var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; this.dg = cv.getContext('2d'); this.dt = new THREE.CanvasTexture(cv); this.dt.flipY = false; this.dt.colorSpace = THREE.SRGBColorSpace; M.dash.emissiveMap = this.dt; M.dash.emissive.set(0xffffff); M.dash.emissiveIntensity = 1.3; this.dn = 0; }
   if (!o.ghost && typeof Pilot !== 'undefined') this.pilot = new Pilot(this, this.sw, LIV[id].b, o.num);
   this.setLivery(o.liv); this.gone = {}; this.loose = 0; this.dirt = 0; this.home = {}; for (var k in P) this.home[k] = P[k].parent;
   if (o.ghost) root.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = false; m.material = o.ghost; } }), sh.visible = false;
@@ -221,7 +222,22 @@ C3.fans = function (root, a) {
   [.52, -.52].forEach(function (x) { [[G.j, .115, .02, 1.5], [G.h, .055, .012, .75]].forEach(function (q) { var m = new THREE.Mesh(new THREE.CylinderGeometry(q[1], q[2], 1, 20, 1, true).translate(0, -.5, 0).rotateX(Math.PI / 2), q[0]); m.position.set(x, .44, (SHAPES.sil(self.id).r ? -1.95 - SHAPES.sil(self.id).r : -2.1) - .06); m.userData.l = q[3]; self.body.add(m); G.jets.push(m); }); });
   [[.42, .55], [-.42, .55], [.42, -.6], [-.42, -.6]].forEach(function (q) { var m = new THREE.Mesh(new THREE.ConeGeometry(.2, .55, 20, 1, true).translate(0, -.27, 0), G.b || (G.b = add({ map: tex.jet, color: 0x35c8ff }))); m.position.set(q[0], .12, q[1]); self.body.add(m); });
 };
+/* 冷氣推進器：噴出來的是冷空氣，水氣凝結成白霧，沒有火焰。每個噴嘴一團漸淡的錐形白霧 */
+C3.gas = function () {
+  var self = this, G = this.fly = { k: 0, d: [], r: [], f: [], s: [], cold: 1 }, tx = CarAssets.gasTex || (CarAssets.gasTex = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, 'rgba(255,255,255,.95)'); q.addColorStop(.12, 'rgba(240,248,255,.6)'); q.addColorStop(.5, 'rgba(230,242,255,.2)'); q.addColorStop(1, 'rgba(230,242,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'destination-out'; for (var i = 0; i < 26; i++) { var x = i * 5; g.fillStyle = 'rgba(0,0,0,' + (.1 + .3 * ((i * 7919) % 13) / 13) + ')'; g.fillRect(x, 0, 2 + i % 3, 128); } return new THREE.CanvasTexture(c); })());
+  var put = function (L, x, y, z, r0, r1, len, rx, rz) { var M = new THREE.MeshBasicMaterial({ map: tx, color: 0xf2f8ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 1, 22, 1, true).translate(0, -.5, 0), M); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.userData.l = len; m.visible = false; m.renderOrder = 3; self.body.add(m); L.push(m); };
+  [1, -1].forEach(function (q) { put(G.d, q * .42, .13, .82, .05, .26, 1.5, 0, q * .1); put(G.d, q * .42, .13, -.72, .05, .26, 1.5, 0, q * .1); put(G.r, q * .3, .5, -2.02, .08, .34, 2.3, Math.PI / 2, 0); put(G.r, q * .55, .47, -1.99, .05, .22, 1.6, Math.PI / 2, 0); put(G.f, q * .3, .39, 2.2, .035, .22, 1.3, -Math.PI / 2, 0); put(G.s, q * .98, .6, -.7, .035, .2, 1.1, 0, q * Math.PI / 2); });
+};
+C3.poseGas = function (c) {
+  var G = this.fly, g = this.fg || (this.fg = {}), t = c.time || 0, me = c.fanT && c.air !== undefined && !c.replayed, k, jet, br, st;
+  if (me) { k = c.air && c.sg.e > 0 ? c.fan : 0; jet = k ? c.jet / (c.s.mass * G9) : 0; br = Math.max(0, -jet); jet = Math.max(0, jet); st = k ? c.o[1] : 0; }
+  else { c.world.query(c.p[0], c.p[2], g); k = smooth(.5, 1.2, c.p[1] - c.s.hcg - g.h); jet = k * c.in.throttle * .7; br = k * c.in.brake * .5; st = 0; }
+  G.k = k; G.jet = jet; G.br = br; var fl = function (i) { return .82 + .18 * Math.sin(t * 83 + i * 2.1) * Math.sin(t * 47 + i); }, set = function (L, a, n) { L.forEach(function (m, i) { m.visible = a > .02; if (m.visible) { var f = fl(i); m.material.opacity = Math.min(1, a * n) * f; m.scale.set(1, m.userData.l * (.35 + .65 * Math.min(1, a)) * f, 1); } }); };
+  set(G.d, k, .75); set(G.r, jet * 1.4, .85); set(G.f, br * 1.6, .7); G.s.forEach(function (m, i) { var a = clamp((i ? 1 : -1) * st * .9, 0, 1); m.visible = a > .05; m.material.opacity = a * .6; m.scale.y = m.userData.l * (.4 + a * .6); });
+};
+var G9 = 9.81;
 C3.poseFly = function (c) {
+  if (this.fly.cold) return this.poseGas(c);
   var G = this.fly, g = this.fg || (this.fg = {}), t = c.time || 0, dt = clamp(t - (G.t === undefined ? t : G.t), 0, .1), f, k; G.t = t; if (c.fanT && c.air !== undefined && !c.replayed) f = c.fold || 0; else { c.world.query(c.p[0], c.p[2], g); f = smooth(.5, 1.5, c.p[1] - c.s.hcg - g.h); }
   G.k = f = this.lod && c.fold === undefined ? G.k + (f - G.k) * .25 : f; k = f * f * (3 - 2 * f); for (var i = 0; i < 4; i++) { var w = c.wheels[i], h = this.wheels[i], sd = i % 2 ? -1 : 1; if (k > 0) { h.g.position.x += sd * .33 * k; h.g.position.y += .13 * k + Math.sin(k * Math.PI) * .05; h.g.rotation.y *= 1 - k; h.c.rotation.z = lerp(h.c.rotation.z, sd * Math.PI / 2, k); } }
   var th = c.air || f > .3 ? clamp(c.jet !== undefined && c.air ? c.jet / 9000 : c.in.throttle, 0, 1) : 0, fl = .9 + .1 * Math.sin(t * 71) * Math.sin(t * 43); G.g.opacity = f * (.75 + .2 * th) * fl; G.j.opacity = f * (.25 + .75 * th) * fl; G.h.opacity = f * th * .9; G.b.opacity = Math.max(f * .5, c.fan && c.air ? .8 * c.fan * (1 - f * .5) : 0) * fl;

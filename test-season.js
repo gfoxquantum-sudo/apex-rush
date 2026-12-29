@@ -1,4 +1,4 @@
-/* 執行：jsc physics.js track.js season.js replay.js test-season.js */
+/* 執行：jsc physics.js fly.js track.js season.js replay.js test-season.js */
 var bad = 0; function ok(n, v) { if (!v) bad++; print((v ? '  OK  ' : ' FAIL ') + n); }
 var S = Season.start('sprint', 1, [{ vo: 0, id: 'fr' }, { vo: 1, id: 'ff' }, { vo: 2, id: 'gt' }]), g = Season.score(S, [{ vo: 1, best: 80 }, { vo: -1, best: 79 }, { vo: 0, best: 81 }, { vo: 2, best: 90, out: 1 }]);
 ok('積分 25 / 18+1 / 15 / 退賽 0', g.join() === '25,19,15,0'); ok('積分榜順序', Season.table(S).map(function (r) { return r.vo; }).join() === '1,-1,0,2'); ok('名次', Season.place(S) === 2);
