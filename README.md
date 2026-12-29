@@ -8,7 +8,9 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 
 ## 內容 Features
 
-- 8 條賽道、2 條公路，20 輛手感各不相同的車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 20 cars that each drive differently, up to 9 AI drivers with their own styles
+- 8 條賽道、2 條公路，21 輛手感各不相同、照現實車種設計的車，最多 9 位各有個性的電腦對手 / 8 circuits, 2 highways, 21 cars styled after real-world types that each drive differently, up to 9 AI drivers with their own styles
+- 生涯模式：選一台小車，從街頭賽一路打到極限聯盟，五章、25 場、75 顆星 / Career: start with one small car and climb five chapters, 25 events and 75 stars
+- 會飛的電動車「鯤 X4」：四個輪子翻平變成風扇，用推力和力矩算出飛行；還有專屬的飛行環挑戰 / Skyray X4, a flying electric car whose wheels fold into lift fans, flown by thrust and torque, with its own Sky Run ring course
 - 快速比賽、錦標賽、公路飆車、計時賽、甩尾挑戰、自由駕駛 / Quick race, championship, highway traffic, time trial, drift trial, free drive
 - 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞 / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars
 - 第一次比賽有逐步提示，手機會自動調整畫質保持順暢 / First-race tips, and automatic quality that keeps phones smooth
@@ -47,6 +49,7 @@ python3 -m http.server 8000
 | T | 進站 Pit stop |
 | G | 路邊修胎 Fix a flat tyre |
 | X | 車況 Car condition |
+| H | 起飛、降落（鯤 X4）Fly, land (Skyray) |
 | L | 中英切換 Switch language |
 | R | 回到賽道 Back to track |
 | Z | 倒轉 5 秒 Rewind 5 seconds |
@@ -74,6 +77,8 @@ Choose Race Friends in the main menu, open a room and share the link, QR code or
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
 $JSC physics.js track.js test-physics.js
 $JSC physics.js track.js ai.js test-ai.js
+$JSC physics.js fly.js track.js test-fly.js
+$JSC physics.js fly.js track.js season.js career.js test-career.js
 $JSC physics.js track.js ai.js pit.js test-pit.js -- forest 6 3
 $JSC physics.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
 ```

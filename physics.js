@@ -18,8 +18,8 @@ function table(t, x) { // 線性內插查表 [[x,y],...]
    split=前軸扭力比例，lsd=[預載 Nm, 鎖定比]，I=[俯仰,橫擺,側傾] 慣量 */
 var CARS = {
   fr: {
-    perf: [5.7, 279], tank: 62, eat: 1, rub: 1, price: 0, tr: 'Balanced tank, fuel use and tyre wear. The easiest to learn',
-    name: 'Gale S30', kind: 'Front engine, RWD', eng: 'front', look: 'Long-nose classic GT', body: { nose: 0.16, tail: -0.03, roof: 0.04 }, mass: 1450, mu: 40, I: [2150, 2350, 520], wb: 2.575, front: 0.52, hcg: 0.46,
+    perf: [5.7, 279], tank: 62, eat: 1, rub: 1, price: 26000, tr: 'Balanced tank, fuel use and tyre wear. The easiest to learn',
+    name: 'Gale S30', kind: 'Front engine, RWD', eng: 'front', look: 'Long-nose Japanese two-seat coupe', body: { nose: 0.08, tail: 0.22, roof: 0.22 }, mass: 1450, mu: 40, I: [2150, 2350, 520], wb: 2.575, front: 0.52, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [36000, 40000], cb: [2300, 2400], cr: [4000, 4200], arb: [17000, 7000], rc: [0.05, 0.09],
     CdA: 0.66, ClA: [0.06, 0.14], grip: 1.14, maxSteer: 0.62,
     torque: [[0, 120], [1000, 230], [1800, 400], [4800, 410], [6000, 370], [7000, 310], [7600, 230]], idle: 850, red: 7200, Ie: 0.17, turbo: 0.35, clutch: 720,
@@ -27,8 +27,8 @@ var CARS = {
     brake: [2700, 1300]
   },
   ff: {
-    perf: [6.3, 272], tank: 50, eat: 0.8, rub: 0.92, price: 0, tr: 'Small tank but thrifty. Front tyres wear faster than the rears',
-    name: 'Swift R20', kind: 'Front engine, FWD', eng: 'front', look: 'Tall hot hatch', body: { nose: -0.15, tail: -0.05, roof: 0.276 }, mass: 1360, mu: 38, I: [1950, 2150, 480], wb: 2.575, front: 0.62, hcg: 0.48,
+    perf: [6.3, 272], tank: 50, eat: 0.8, rub: 0.92, price: 22000, tr: 'Small tank but thrifty. Front tyres wear faster than the rears',
+    name: 'Swift R20', kind: 'Front engine, FWD', eng: 'front', look: 'Five-door European hot hatch', body: { nose: -0.08, tail: 0.1, roof: 0.37 }, mass: 1360, mu: 38, I: [1950, 2150, 480], wb: 2.575, front: 0.62, hcg: 0.48,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.15, k: [37000, 34000], cb: [2400, 2000], cr: [4100, 3600], arb: [9000, 24000], rc: [0.05, 0.1],
     CdA: 0.7, ClA: [0.03, 0.1], grip: 1.12, maxSteer: 0.62,
     torque: [[0, 100], [1000, 180], [2300, 390], [4500, 400], [6200, 350], [6900, 290], [7300, 200]], idle: 850, red: 7000, Ie: 0.15, turbo: 0.5, clutch: 640,
@@ -46,7 +46,7 @@ var CARS = {
   },
   muscle: {
     perf: [6.6, 294], tank: 70, eat: 1.3, rub: 1.22, price: 32000, tr: 'Huge torque. Eats rear tyres and fuel',
-    name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'Square-cut muscle car', body: { nose: 0.18, tail: 0.3, roof: 0.14 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
+    name: 'Tiger M50', kind: 'Front engine, RWD', eng: 'front', look: 'American muscle: flat nose, wide hips, scoop', body: { nose: 0.06, tail: 0.49, roof: 0.29 }, mass: 1690, mu: 44, I: [2600, 2850, 640], wb: 2.575, front: 0.55, hcg: 0.5,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.45, k: [38000, 40000], cb: [2500, 2600], cr: [4300, 4400], arb: [19000, 8000], rc: [0.05, 0.1],
     CdA: 0.78, ClA: [0.05, 0.12], grip: 1.15, maxSteer: 0.62,
     torque: [[0, 200], [1000, 430], [2500, 560], [4200, 610], [5500, 560], [6500, 460], [7000, 340]], idle: 750, red: 6600, Ie: 0.24, turbo: 0, clutch: 980,
@@ -55,7 +55,7 @@ var CARS = {
   },
   rally: {
     perf: [5.0, 268], tank: 55, eat: 0.95, rub: 0.86, price: 28000, tr: 'Tyres last, and grass or gravel barely slow it',
-    name: 'Fox R4', kind: 'Front engine, AWD', eng: 'front', look: 'Rally hatch for any surface', body: { nose: -0.11, tail: -0.07, roof: 0.32 }, mass: 1290, mu: 38, I: [1850, 2050, 480], wb: 2.575, front: 0.57, hcg: 0.52, dirt: 1.28,
+    name: 'Fox R4', kind: 'Front engine, AWD', eng: 'front', look: 'Three-door rally hatch with lamp pod and roof wing', body: { nose: -0.12, tail: 0.07, roof: 0.37 }, mass: 1290, mu: 38, I: [1850, 2050, 480], wb: 2.575, front: 0.57, hcg: 0.52, dirt: 1.28,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [33000, 33000], cb: [2500, 2400], cr: [4200, 4100], arb: [10000, 15000], rc: [0.05, 0.1],
     CdA: 0.76, ClA: [0.1, 0.26], grip: 1.14, maxSteer: 0.66,
     torque: [[0, 120], [1000, 200], [2400, 440], [4500, 460], [6000, 390], [7000, 300], [7500, 200]], idle: 900, red: 7000, Ie: 0.14, turbo: 0.55, clutch: 760,
@@ -64,7 +64,7 @@ var CARS = {
   },
   gt: {
     perf: [4.9, 305], tank: 74, eat: 1.1, rub: 1, price: 88000, tr: 'AWD and a big tank: fast with long range',
-    name: 'Wolf GT4', kind: 'Front engine, AWD', eng: 'front', look: 'Wide-body coupe with a giant wing', body: { nose: 0.18, tail: 0.02, roof: 0.143 }, mass: 1610, mu: 43, I: [2300, 2500, 580], wb: 2.575, front: 0.54, hcg: 0.46,
+    name: 'Wolf GT4', kind: 'Front engine, AWD', eng: 'front', look: 'All-wheel-drive Japanese GT, four round tail lights', body: { nose: 0.02, tail: 0.32, roof: 0.28 }, mass: 1610, mu: 43, I: [2300, 2500, 580], wb: 2.575, front: 0.54, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.4, k: [50000, 52000], cb: [3000, 3000], cr: [4900, 5000], arb: [20000, 19000], rc: [0.04, 0.08],
     CdA: 0.76, ClA: [0.3, 0.55], grip: 1.24, maxSteer: 0.6,
     torque: [[0, 150], [1000, 260], [2600, 540], [5200, 600], [6400, 540], [7200, 430], [7700, 300]], idle: 900, red: 7300, Ie: 0.16, turbo: 0.5, clutch: 960,
@@ -73,7 +73,7 @@ var CARS = {
   },
   suv: {
     perf: [4.6, 289], tank: 88, eat: 1.35, rub: 1.2, price: 65000, tr: 'Largest tank, but heavy and thirsty',
-    name: 'Mastiff X8', kind: 'Front engine, AWD', eng: 'front', look: 'High-riding performance SUV', body: { nose: 0.02, tail: 0.04, roof: 0.541 }, mass: 2050, mu: 48, I: [3300, 3500, 900], wb: 2.575, front: 0.54, hcg: 0.6, dirt: 1.16,
+    name: 'Mastiff X8', kind: 'Front engine, AWD', eng: 'front', look: 'Boxy off-roader with the spare on the back door', body: { nose: -0.1, tail: 0.2, roof: 0.73 }, mass: 2050, mu: 48, I: [3300, 3500, 900], wb: 2.575, front: 0.54, hcg: 0.6, dirt: 1.16,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [54000, 56000], cb: [3700, 3700], cr: [5400, 5400], arb: [36000, 34000], rc: [0.08, 0.12],
     CdA: 0.98, ClA: [0.02, 0.06], grip: 1.165, maxSteer: 0.6,
     torque: [[0, 220], [1000, 380], [2000, 760], [4500, 780], [5800, 680], [6600, 520], [7000, 380]], idle: 750, red: 6700, Ie: 0.22, turbo: 0.45, clutch: 1200,
@@ -91,7 +91,7 @@ var CARS = {
   },
   lite: {
     perf: [6.4, 233], tank: 45, eat: 0.72, rub: 0.72, price: 12000, tr: 'Lightest petrol car. Fuel and tyres last for ages', ref: 'Light Japanese roadster',
-    name: 'Sparrow M5', kind: 'Front engine, RWD', eng: 'front', look: 'Small sports car, barely over a tonne', body: { nose: -0.17, tail: -0.06, roof: 0.041 }, mass: 1080, mu: 32, I: [1480, 1640, 370], wb: 2.575, front: 0.51, hcg: 0.43,
+    name: 'Sparrow M5', kind: 'Front engine, RWD', eng: 'front', look: 'Two-seat soft-top roadster', body: { nose: -0.12, tail: 0.09, roof: 0.18 }, mass: 1080, mu: 32, I: [1480, 1640, 370], wb: 2.575, front: 0.51, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.95, k: [27000, 26000], cb: [1800, 1750], cr: [3100, 3000], arb: [10500, 4200], rc: [0.05, 0.09],
     CdA: 0.62, ClA: [0.03, 0.08], grip: 1.12, maxSteer: 0.64,
     torque: [[0, 80], [1000, 140], [2500, 185], [4000, 205], [6000, 198], [7000, 184], [7700, 140]], idle: 850, red: 7500, Ie: 0.09, turbo: 0, clutch: 360,
@@ -100,7 +100,7 @@ var CARS = {
   },
   t86: {
     perf: [7.0, 224], tank: 50, eat: 0.75, rub: 0.85, price: 15000, tr: 'Light, thrifty and tail-happy. Great for drifting', ref: 'Eighties Japanese hatchback',
-    name: 'Kite T86', kind: 'Front engine, RWD', eng: 'front', look: 'Boxy eighties hatchback', body: { nose: -0.06, tail: 0.12, roof: 0.187 }, mass: 960, mu: 30, I: [1380, 1520, 340], wb: 2.575, front: 0.53, hcg: 0.46,
+    name: 'Kite T86', kind: 'Front engine, RWD', eng: 'front', look: 'Boxy eighties hatchback coupe', body: { nose: -0.02, tail: 0.34, roof: 0.27 }, mass: 960, mu: 30, I: [1380, 1520, 340], wb: 2.575, front: 0.53, hcg: 0.46,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.9, k: [25000, 24000], cb: [1700, 1600], cr: [2900, 2800], arb: [9500, 4800], rc: [0.05, 0.12],
     CdA: 0.67, ClA: [0.02, 0.05], grip: 1.09, maxSteer: 0.68,
     torque: [[0, 60], [1000, 100], [3000, 142], [5200, 160], [7000, 157], [7800, 146], [8300, 105]], idle: 950, red: 8000, Ie: 0.075, turbo: 0, clutch: 300,
@@ -109,7 +109,7 @@ var CARS = {
   },
   r9: {
     perf: [3.9, 291], tank: 64, eat: 1.02, rub: 0.9, price: 150000, tr: '9,000 rpm flat-six. Weight on the rear, superb corner exits', ref: 'Rear-engine track special',
-    name: 'Cicada R9', kind: 'Rear engine, RWD', eng: 'rear', look: 'Round lights, wide hips, built for the track', body: { nose: -0.05, tail: 0.12, roof: 0.117 }, mass: 1450, mu: 38, I: [1950, 2150, 500], wb: 2.575, front: 0.41, hcg: 0.42,
+    name: 'Cicada R9', kind: 'Rear engine, RWD', eng: 'rear', look: 'Rear-engine track car, round lights, wide hips', body: { nose: -0.09, tail: 0.23, roof: 0.25 }, mass: 1450, mu: 38, I: [1950, 2150, 500], wb: 2.575, front: 0.41, hcg: 0.42,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.25, k: [48000, 68000], cb: [2800, 3500], cr: [4600, 5600], arb: [24000, 9000], rc: [0.04, 0.06],
     CdA: 0.84, ClA: [0.7, 1.4], grip: 1.3, maxSteer: 0.6,
     torque: [[0, 150], [1000, 280], [3000, 380], [5000, 430], [6300, 465], [8000, 452], [8500, 438], [9200, 330]], idle: 950, red: 9000, Ie: 0.11, turbo: 0, clutch: 820,
@@ -136,7 +136,7 @@ var CARS = {
   },
   ev: {
     perf: [3.2, 256], tank: 44, eat: 0.8, rub: 1.28, price: 110000, ev: 1, tr: 'Lifting off and braking recharge it. Instant torque', ref: 'Four-door electric performance car',
-    name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric coupe', body: { nose: -0.08, tail: 0.3, roof: 0.157 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
+    name: 'Eel E7', kind: 'Dual motor, AWD', eng: 'front', look: 'Four-door electric fastback, glass roof', body: { nose: -0.05, tail: 0.37, roof: 0.3 }, mass: 2230, mu: 48, I: [3300, 3600, 760], wb: 2.575, front: 0.49, hcg: 0.44,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.6, k: [62000, 65000], cb: [3900, 4000], cr: [6000, 6100], arb: [27000, 24000], rc: [0.05, 0.08],
     CdA: 0.62, ClA: [0.05, 0.14], grip: 1.21, maxSteer: 0.6,
     torque: [[0, 650], [8000, 650], [10000, 535], [12000, 445], [14000, 380], [16000, 325], [16600, 200]], idle: 60, red: 16000, Ie: 0.045, turbo: 0, clutch: 1100,
@@ -145,7 +145,7 @@ var CARS = {
   },
   kei: {
     perf: [7.0, 217], tank: 36, eat: 0.6, rub: 0.7, price: 9000, tr: 'Under 800 kg. Darts into corners, but the front pushes wide on power', ref: 'Japanese kei hot hatch',
-    name: 'Bean K6', kind: 'Front engine, FWD', eng: 'front', look: 'Short, tall city hatch', body: { nose: -0.22, tail: -0.08, roof: 0.404 }, mass: 790, mu: 25, I: [1010, 1090, 300], wb: 2.575, front: 0.61, hcg: 0.5,
+    name: 'Bean K6', kind: 'Front engine, FWD', eng: 'front', look: 'Tall little Japanese city car', body: { nose: -0.23, tail: 0.04, roof: 0.47 }, mass: 790, mu: 25, I: [1010, 1090, 300], wb: 2.575, front: 0.61, hcg: 0.5,
     track: [0.898, 0.903], R0: 0.356, Iw: 0.72, k: [21000, 19500], cb: [1400, 1250], cr: [2450, 2250], arb: [5000, 14500], rc: [0.05, 0.1],
     CdA: 0.66, ClA: [0.01, 0.03], grip: 1.07, maxSteer: 0.68,
     torque: [[0, 60], [1200, 90], [2600, 185], [4200, 190], [6000, 168], [7500, 128], [8200, 80]], idle: 950, red: 7800, Ie: 0.055, turbo: 0.55, clutch: 330,
@@ -154,7 +154,7 @@ var CARS = {
   },
   drift: {
     perf: [6.0, 310], tank: 60, eat: 1.15, rub: 1.35, price: 58000, tr: 'Huge steering lock and a locked rear axle. Built to go sideways', ref: 'Nineties Japanese drift coupe',
-    name: 'Crane D15', kind: 'Front engine, RWD', eng: 'front', look: 'Low, wide drift coupe', body: { nose: 0.06, tail: 0.14, roof: 0.14 }, mass: 1240, mu: 36, I: [1700, 1880, 430], wb: 2.575, front: 0.53, hcg: 0.43,
+    name: 'Crane D15', kind: 'Front engine, RWD', eng: 'front', look: 'Nineties Japanese drift coupe, wide kit', body: { nose: 0.03, tail: 0.37, roof: 0.22 }, mass: 1240, mu: 36, I: [1700, 1880, 430], wb: 2.575, front: 0.53, hcg: 0.43,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.1, k: [44000, 30000], cb: [2600, 2000], cr: [4300, 3500], arb: [23000, 4500], rc: [0.04, 0.09],
     CdA: 0.86, ClA: [0.12, 0.14], grip: 1.18, maxSteer: 0.95,
     torque: [[0, 110], [1500, 220], [3200, 400], [4600, 590], [6200, 600], [7200, 530], [7800, 380]], idle: 950, red: 7600, Ie: 0.12, turbo: 0.48, clutch: 1050,
@@ -170,6 +170,15 @@ var CARS = {
     gears: [2.9, 1.95, 1.42, 1.08, 0.86, 0.7, 0.57], rev: 3, final: 3.8, split: 0.42, lsd: [100, 0.4], center: 420, eff: 0.88,
     brake: [4700, 2950]
   },
+  sky: {
+    perf: [3.4, 262], tank: 46, eat: 0.8, rub: 1.05, price: 180000, ev: 1, fly: 1, tr: 'Press H to fly. Wheels fold flat into four lift fans', ref: 'Flying electric car concept',
+    name: 'Skyray X4', kind: 'Dual motor, AWD', eng: 'front', look: 'Glass canopy, light bars, wheels that turn into fans', body: { nose: 0.06, tail: 0.4, roof: 0.24 }, mass: 1580, mu: 38, I: [2350, 2620, 560], wb: 2.575, front: 0.48, hcg: 0.41,
+    track: [0.898, 0.903], R0: 0.356, Iw: 1.3, k: [48000, 50000], cb: [2900, 3000], cr: [4600, 4700], arb: [24000, 21000], rc: [0.05, 0.08],
+    CdA: 0.58, ClA: [0.1, 0.2], grip: 1.17, maxSteer: 0.6,
+    torque: [[0, 440], [8000, 440], [10000, 365], [12000, 305], [14000, 260], [16000, 225], [16600, 140]], idle: 60, red: 16000, Ie: 0.045, turbo: 0, clutch: 900,
+    gears: [1.95, 1], rev: 1.9, final: 8.1, split: 0.42, lsd: [60, 0.3], center: 200, eff: 0.94,
+    brake: [3500, 2200]
+  },
   wasp: {
     perf: [3.7, 262], tank: 40, eat: 0.7, rub: 0.78, price: 74000, tr: '620 kg and 11,500 rpm. Feels like a kart: instant, twitchy, unforgiving', ref: 'Ultralight track toy',
     name: 'Wasp 620', kind: 'Mid engine, RWD', eng: 'mid', look: 'Tiny track car with bulging arches', body: { nose: -0.04, tail: -0.1, roof: -0.028 }, mass: 620, mu: 21, I: [730, 830, 195], wb: 2.575, front: 0.43, hcg: 0.34,
@@ -181,7 +190,7 @@ var CARS = {
   },
   truck: {
     perf: [5.9, 267], tank: 95, eat: 1.5, rub: 1.1, price: 46000, tr: 'Tall, heavy and light at the back. Leans, slides and shrugs off dirt', ref: 'Supercharged desert pickup',
-    name: 'Bison T8', kind: 'Front engine, AWD', eng: 'front', look: 'Off-road pickup with a V8', body: { nose: 0.05, tail: 0.38, roof: 0.6 }, mass: 2380, mu: 54, I: [4000, 4300, 1050], wb: 2.575, front: 0.61, hcg: 0.66, dirt: 1.34,
+    name: 'Bison T8', kind: 'Front engine, AWD', eng: 'front', look: 'Desert pickup with bed, roll bar and roof lamps', body: { nose: 0.02, tail: 0.5, roof: 0.75 }, mass: 2380, mu: 54, I: [4000, 4300, 1050], wb: 2.575, front: 0.61, hcg: 0.66, dirt: 1.34,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.95, k: [47000, 44000], cb: [3600, 3000], cr: [5200, 4600], arb: [40000, 12000], rc: [0.08, 0.16],
     CdA: 1.45, ClA: [0, 0.02], grip: 1.1, maxSteer: 0.62,
     torque: [[0, 250], [1000, 520], [2400, 840], [4000, 880], [5500, 800], [6200, 690], [6700, 480]], idle: 700, red: 6400, Ie: 0.28, turbo: 0.1, clutch: 1450,
@@ -190,7 +199,7 @@ var CARS = {
   },
   retro: {
     perf: [6.1, 249], tank: 64, eat: 1.05, rub: 0.8, price: 36000, tr: 'Thin tyres, soft springs, slow steering. Slides early, but always gently', ref: 'Sixties grand tourer',
-    name: 'Heron 63', kind: 'Front engine, RWD', eng: 'front', look: 'Long-bonnet sixties classic', body: { nose: 0.24, tail: 0.18, roof: 0.109 }, mass: 1190, mu: 40, I: [1750, 1900, 420], wb: 2.575, front: 0.51, hcg: 0.48,
+    name: 'Heron 63', kind: 'Front engine, RWD', eng: 'front', look: 'Sixties European grand tourer with chrome', body: { nose: 0.23, tail: 0.29, roof: 0.17 }, mass: 1190, mu: 40, I: [1750, 1900, 420], wb: 2.575, front: 0.51, hcg: 0.48,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.2, k: [23000, 22000], cb: [1700, 1600], cr: [2900, 2750], arb: [8500, 1500], rc: [0.06, 0.12],
     CdA: 0.72, ClA: [-0.02, -0.02], grip: 1.05, maxSteer: 0.66,
     torque: [[0, 130], [1000, 240], [2500, 330], [4000, 365], [5200, 340], [6000, 290], [6500, 200]], idle: 750, red: 6100, Ie: 0.24, turbo: 0, clutch: 640,
@@ -222,6 +231,7 @@ var FEEL = {
   kei: { st: 4.1, kb: 1.3, gr: [0.985, 1.03], ap: [0.16, 0.15], C: 1.4, rx: [0.2, 0.36], lag: 0.55, eb: 1.3, sh: 0.18, ls: 0.06, t: 'Changes direction like a fly. Slow, so never lose momentum' },
   drift: { st: 4.6, kb: 1.35, gr: [1.05, 0.97], kp: 0.13, ap: [0.18, 0.215], C: 1.3, rx: [0.26, 0.42], lag: 0.6, sh: 0.1, trail: 0.055, es: [0.5, 0.65], ek: 0.45, hb: 4200, t: 'Wants to be sideways. The wheel spins back by itself, so let it' },
   hyper: { st: 2.9, kb: 0.9, gr: [0.985, 1.02], ap: [0.128, 0.134], C: 1.56, rx: [0.2, 0.36], lag: 0.75, eb: 1.3, sh: 0.05, ls: 0.1, ot: 92, aa: 1, t: 'A pause, then an explosion. The wing flips up as an air brake' },
+  sky: { st: 3.3, kb: 1.05, ap: [0.135, 0.14], rx: [0.2, 0.36], ls: 0.1, sh: 0.05, t: 'Quiet and quick on the road. In the air it leans into corners like a drone' },
   wasp: { st: 5.6, kb: 1.35, gr: [1.012, 0.99], kp: 0.088, ap: [0.105, 0.112], C: 1.62, rx: [0.1, 0.17], eb: 1.9, sh: 0.045, trail: 0.05, ls: 0.05, ot: 80, es: [0.16, 0.2], ek: 0.6, t: 'No weight, no filter. Every twitch of your hands goes to the road' },
   truck: { st: 1.9, kb: 0.75, gr: [1.01, 0.955], kp: 0.14, ap: [0.19, 0.2], C: 1.32, rx: [0.42, 0.85], ls: 0.085, sh: 0.24, es: [0.2, 0.26], hb: 3200, t: 'Leans like a boat and the empty bed hops around. Great fun off road' },
   retro: { st: 2.3, kb: 0.85, gr: [1, 0.985], kp: 0.15, ap: [0.215, 0.225], C: 1.22, rx: [0.38, 0.72], eb: 1.4, sh: 0.32, trail: 0.06, es: [0.4, 0.5], ek: 0.4, ot: 70, t: 'Floats and slides like a dance. Four gears, long arms, big smile' }
@@ -246,6 +256,7 @@ var SIG = {
   kei: { n: 'Inside-wheel braking', d: 'Gently brakes the inside front wheel to pull the nose into the corner', a: 'Pulling in', b: 'Ready' },
   drift: { n: 'Hydraulic handbrake', d: 'Pulling it also opens the clutch, so the rear locks while the engine stays on song', a: 'Clutch open', b: 'Ready' },
   hyper: { n: 'Air-brake wing', d: 'Lies flat on straights and stands up when you brake', a: 'Air brake up', b: 'Ready' },
+  sky: { n: 'Flight mode', d: 'H takes off and lands. Flight cells last about 25 seconds and refill on the ground', a: 'Flying', b: 'Ready' },
   wasp: { n: 'Ground-effect floor', d: 'The closer the floor gets to the road, the harder it sucks the car down' },
   truck: { n: 'Locking differentials', d: 'All four wheels lock together on grass, gravel and snow', a: 'Locked', b: 'Open' },
   retro: { n: 'Electric overdrive', d: 'Adds a long fifth ratio when you cruise in top gear', a: 'Overdrive in', b: 'Out' }
@@ -361,7 +372,7 @@ P.place = function (x, z, yaw) {
   var h = this.s.hcg; this.p = [x + n[0] * h, g.h + n[1] * h, z + n[2] * h];
   this.v = [0, 0, 0]; this.o = [0, 0, 0]; this.rack = 0; this.impact = 0; this.gear = this.nextGear = 1; this.shiftT = 0;
   this.we = this.s.idle * Math.PI / 30;
-  this.wheels.forEach(function (w) { w.q = w.qd = w.O = w.k = w.al = 0; });
+  this.wheels.forEach(function (w) { w.q = w.qd = w.O = w.k = w.al = 0; }); if (this.s.fly && this.grounded) this.grounded();
   this.updateR();
 };
 function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
@@ -442,7 +453,8 @@ P.step = function () {
     thr *= this.tc; this.tcOn = this.tc < 0.93;
   }
   var yaw = this.o[1], esc = 0; this.escOn = false;
-  if (this.assist.esc && spd > 7) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
+  if (this.air) { thr = 0; brk = 0; this.tcOn = false; }
+  if (this.assist.esc && spd > 7 && !this.air) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
     var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;
     ref = clamp(ref, -cap, cap); esc = yaw - ref;
     var beta = Math.atan2(dot(this.v, Lf), spd);
@@ -530,7 +542,7 @@ P.step = function () {
   }
   /* 電動車放開油門就回充：馬達反過來當發電機。輪上煞車力最多約 0.28 G、功率最多 140 kW，
      快滿電、低速或輪胎開始打滑時會自動減弱（所以不會像以前那樣把輪子鎖死） */
-  if (s.ev && this.gear && this.shiftT <= 0 && !this.off) {
+  if (s.ev && this.gear && this.shiftT <= 0 && !this.off && !this.air) {
     var lift = clamp(1 - I.throttle / 0.12, 0, 1), kn = 0; if (lift) { for (i = 0; i < 4; i++) kn = Math.max(kn, Math.abs(W[i].k));
       var rgT = Math.min(0.28 * mass * G * s.R0 / Math.abs(this.ratio(this.gear)), 140000 / Math.max(this.we, 50)) * lift * smooth(1.5, 6, Math.abs(spd)) * clamp(1 - (kn - 0.03) / 0.05, 0, 1) * Math.min(1, this.w.mu * 1.3) * (1 - 0.8 * smooth(0.985, 1, this.fuel / s.tank)); Te -= rgT; rgP = rgT * this.we; }
   } if (rpm < idle * 0.6 && fire) Te = Math.max(Te, 45);
@@ -584,7 +596,7 @@ P.step = function () {
     w.O += clamp(-w.O, -resist * dt / s.Iw, resist * dt / s.Iw);
     var pw = tq * Math.abs(bO + w.O) / 2; if (Math.abs(w.O) < 1e-6 && Math.abs(bO) < 1) pw = 0;
     w.Tb += (pw - (9 + 1.6 * vabs) * (s.bq || 1) * (w.Tb - this.w.air) - 2.2e-9 * (Math.pow(w.Tb + 273, 4) - 7e9)) / ((w.front ? 5200 : 4000) * Math.sqrt(s.bq || 1)) * dt;
-    w.rot += w.O * dt;
+    if (this.air) w.O += (spd / s.R0 - w.O) * Math.min(1, dt * 4); /* 落地前先把輪子轉到對應車速 */ w.rot += (this.fold > 0.05 ? lerp(w.O, 95, this.fold) : w.O) * dt;
   }
 
   // 電動車動能回收：放油門的馬達功率加上煞車功率的一部分（合計上限 250 kW），扣掉損耗充回電池
@@ -620,6 +632,7 @@ P.step = function () {
   var ge = sg === 'wasp' ? 1 + 0.18 * smooth(-0.01, 0.025, (W[0].q + W[1].q + W[2].q + W[3].q) / 4) : 1; la *= ge;
   force([-qd * vb[0] * 1.9, 0, -qd * vb[2] * cda], [0, 0.05, -0.12]);
   force([0, -qz * s.ClA[0] * lift * ge * (1 - 0.3 * dr), 0], [0, 0, this.a]); force([0, -qz * s.ClA[1] * la, 0], [0, 0, -this.b]);
+  if (s.fly) this.flight(force, Tb, F, Lf, U, spd, mass);
   Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
 
   // ── 剛體運動方程（含車輪陀螺效應）
@@ -655,7 +668,7 @@ P.dent = function (p, n, dc) { // 沿世界方向 n 把點推進 dc 公尺
 P.note = function (p, x, n, vn, vt) { if (this.time - p.t > 0.12 && vn < -0.7) { if (-vn >= this.impact) this.hitP = p; this.impact = Math.max(this.impact, -vn); this.hits.push({ x: x, n: n, v: -vn, vt: vt, p: p }); } else if (vt > 4 && this.hits.length < 3 && Math.random() < 0.05) this.hits.push({ x: x, n: n, v: 0, vt: vt, p: p }); if (this.hits.length > 24) this.hits.shift(); p.t = this.time; };
 P.collide = function () {
   var g = this.cg || (this.cg = {}), wall = {}, i, p, up = this.R[4], near = false, W = this.world;
-  if (W.locate) { W.locate(this.p[0], this.p[2], g); near = W.near ? W.near(g) : Math.abs(g.d) + 2.6 > W.wallD; }
+  if (W.locate) { W.locate(this.p[0], this.p[2], g); near = !(this.air && this.hgt > 0.9) && (W.near ? W.near(g) : Math.abs(g.d) + 2.6 > W.wallD); }
   for (i = 0; i < this.box.length; i++) {
     p = this.box[i]; var ground = p.k === 'floor' || up < 0.93; if (!near && !ground) continue;
     var r = this.toWorld(p.r), x = this.p[0] + r[0], y = this.p[1] + r[1], z = this.p[2] + r[2], pt = [x, y, z];

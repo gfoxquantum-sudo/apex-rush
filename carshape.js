@@ -177,8 +177,8 @@ var SHAPES = {};
     function ext(u, v, au, av, aw, sg, ru, rv) { var b = -9, g = grid(au, av), a0 = Math.floor((u - ru) / C), a1 = Math.floor((u + ru) / C), b0 = Math.floor((v - rv) / C), b1 = Math.floor((v + rv) / C); for (var a = a0; a <= a1; a++) for (var d = b0; d <= b1; d++) { var A = g[a * 1000 + d]; if (A) for (var i = 0; i < A.length; i += 3) if (Math.abs(A[i + au] - u) < ru && Math.abs(A[i + av] - v) < rv && A[i + aw] * sg > b) b = A[i + aw] * sg; } return b === -9 ? null : b * sg; }
     return { front: function (x, y) { return ext(x, y, 0, 1, 2, 1, .05, .035); }, rear: function (x, y) { return ext(x, y, 0, 1, 2, -1, .05, .035); }, top: function (x, z) { return ext(x, z, 0, 2, 1, 1, .045, .045); }, side: function (y, z) { return ext(y, z, 1, 2, 0, 1, .035, .05); } };
   }
-  function kit(id, list) {
-    var s = sampler(list), out = [], V = THREE.Vector3;
+  function kit(id, list, GEN) {
+    var s = GEN ? GEN.s : sampler(list), out = [], V = THREE.Vector3;
     function push(mat, g, part, only) { out.push({ mat: mat, part: part || 'body', g: g, only: only }); }
     function box(mat, w, h, d, x, y, z, rx, ry, rz, part) { var g = new THREE.BoxGeometry(w, h, d, Math.max(1, Math.round(w / .16)), 1, Math.max(1, Math.round(d / .16))); g.applyMatrix4(mat4(x, y, z, 1, 1, 1, ry, rx, rz)); push(mat, g, part); }
     function both(f) { f(1); f(-1); }
@@ -191,6 +191,7 @@ var SHAPES = {};
     function flare(mat, z, r, tube, xo, w) { both(function (q) { var g = new THREE.TorusGeometry(r, tube, 7, 30, Math.PI * 1.02).rotateY(Math.PI / 2); g.applyMatrix4(mat4(q * xo, .345, z, w, 1, 1)); push(mat, g); }); }
     function pipe(x, y, z, r, l) { push('steel', new THREE.CylinderGeometry(r, r, l, 22, 1, true).rotateX(Math.PI / 2).translate(x, y, z)); push('trim', new THREE.CircleGeometry(r * .93, 22).rotateY(Math.PI).translate(x, y, z + l * .2)); push('steel', new THREE.TorusGeometry(r, .006, 6, 22).translate(x, y, z - l / 2)); }
     var FZ = MODEL_FZ, RZ = MODEL_RZ, i;
+    if (GEN) { var api = { push: push, box: box, both: both, path: path, tube: tube, line: line, ring: ring, patch: patch, flare: flare, pipe: pipe, panel: panel, s: s, V: V, G: GEN, B: GEN.B, F: GEN.F, R: GEN.R, FZ: FZ, RZ: RZ }; BODY.common(id, api); if (BODY.kit[id]) BODY.kit[id](api); nuts(); return out; }
     if (id === 'fr') {
       var gw = function (u) { return .82 + .18 * Math.sin(u * 3.14); }; patch('trim', 'front', -.4, .4, .2, .43, .008, gw); tube('steel', 'front', line([-.4, .435], [.4, .435], 10), .008, .012); tube('steel', 'front', line([-.36, .2], [.36, .2], 10), .006, .012); for (i = -9; i <= 9; i++) tube('steel', 'front', line([i * .038, .215], [i * .041, .42], 4), .0042, .012);
       both(function (q) { tube('headlight', 'front', ring(q * .62, .59, .062, .04, 14), .0075, .006, true); tube('headlight', 'front', ring(q * .76, .585, .045, .035, 12), .0065, .006, true); for (var r = 0; r < 2; r++) tube('brakelight', 'rear', ring(q * (.42 + r * .24), .66, .075, .07, 16), .013, .006, true); pipe(q * .52, .23, -1.8, .045, .16); pipe(q * .64, .23, -1.8, .045, .16);
@@ -380,8 +381,7 @@ var SHAPES = {};
     if (id === 'lite') both(function (q) { strap(q * .36, 1.85, 1.05, 'accentk'); }); if (id === 'muscle') both(function (q) { pin(q * .46, 1.72); }); if (id === 'drift') both(function (q) { pin(q * .44, 1.7); });
     if (id === 'fr') { var yc = s.top(-.42, -1.3); if (yc) { push('steel', new THREE.CylinderGeometry(.06, .064, .012, 28).translate(-.42, yc + .008, -1.3)); for (i = 0; i < 6; i++) push('trim', new THREE.CylinderGeometry(.005, .005, .006, 8).translate(-.42 + Math.cos(i * 1.047) * .047, yc + .016, -1.3 + Math.sin(i * 1.047) * .047)); } }
     if (id === 'f2') both(function (q) { var L = path('side', line([.5, -.3], [.62, -.62], 8), .01); if (q < 0) L.forEach(function (v) { v.x *= -1; }); if (L.length > 1) push('headlight', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 16, .005, 6)); });
-    // 輪框外緣色圈與中央鎖定螺帽
-    push('rimlip', new THREE.TorusGeometry(.262, .0065, 8, 56).rotateY(Math.PI / 2).translate(.13, 0, 0), 'wheel'); push('rimlip', new THREE.CylinderGeometry(.026, .034, .05, 6).rotateZ(-Math.PI / 2).translate(.115, 0, 0), 'wheel');
+    nuts(); function nuts() { push('rimlip', new THREE.TorusGeometry(.262, .0065, 8, 56).rotateY(Math.PI / 2).translate(.13, 0, 0), 'wheel'); push('rimlip', new THREE.CylinderGeometry(.026, .034, .05, 6).rotateZ(-Math.PI / 2).translate(.115, 0, 0), 'wheel'); }
     if (id === 'v12' || id === 'f2' || id === 'hyper') { var wy = s.top(0, -1.68) || .9, wv = id === 'v12' ? [1.62, .2, .115] : id === 'hyper' ? [1.5, .26, .1] : [1.4, .17, .085]; box('carbon', wv[0], .018, wv[1], 0, wy + wv[2], -1.74, -.12, 0, 0, 'wing'); both(function (q) { box('carbon', .014, wv[2] + .03, .12, q * .4, wy + wv[2] / 2, -1.7, .2, 0, 0, 'wing'); box('carbon', .012, .07, wv[1] + .04, q * wv[0] / 2, wy + wv[2] - .015, -1.74, -.12, 0, 0, 'wing'); }); }
     return out;
   }
@@ -416,7 +416,16 @@ var SHAPES = {};
     }
     e.g.computeBoundingSphere(); e.g.boundingSphere.radius += .8;
   }
+  // 由車身產生器做的車：車殼、外掛件都直接做在最終位置，不用再拉伸
+  function generated(id, base, pts, skin) {
+    var R = BODY.make(id, base), list = R.out, by = {}; SIL[id] = { f: R.F - 2.2 + .1, r: -1.79 - R.R, pl: [BODY.plate && BODY.plate[id] || .3] }; list.forEach(function (e) { if (!/^steer/.test(e.part) || !e.g.attributes.dI0) skin(e.g, pts); });
+    base.forEach(function (e) { if (/^wheel/.test(e.part)) list.push({ mat: e.mat, part: e.part, g: /rim/.test(e.mat) ? rim(e.g, id) : e.g }); }); SIL[id].pl[1] = (R.s.rear(0, SIL[id].pl[0]) || R.R) - .012;
+    kit(id, list, R).forEach(function (e) { var k = e.part + '|' + e.mat; (by[k] = by[k] || []).push({ g: e.g }); });
+    for (var k in by) { var g = merge(by[k]), n = g.attributes.position.count, a = k.split('|'); g.deleteAttribute('color'); ['uv', 'uv1'].forEach(function (u) { g.setAttribute(u, new THREE.BufferAttribute(new Float32Array(n * 2), 2)); }); g.computeBoundingSphere(); g.boundingSphere.radius += .8; skin(g, pts); list.push({ g: g, part: a[0], mat: a[1], kit: true }); }
+    return list;
+  }
   window.buildShape = function (id, base, pts, skin) {
+    if (typeof BODY !== 'undefined' && BODY.has(id)) return generated(id, base, pts, skin);
     var fn = SHAPES[id], list = base.map(function (e) { return { mat: e.mat, part: e.part, g: e.part === 'wheel' || e.part === 'wheelFix' ? (/rim/.test(e.mat) ? rim(e.g, id) : e.g) : warpGeo(e, fn) }; }), K = kit(id, list), by = {};
     list.forEach(function (e) { stretch(id, e); });
     K.forEach(function (e) { var k = e.part + '|' + e.mat; (by[k] = by[k] || []).push({ g: e.g }); });

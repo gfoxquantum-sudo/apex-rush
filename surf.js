@@ -64,6 +64,6 @@ var SEATF = { le: { n: 'Leather', r: .5 }, al: { n: 'Suede', r: .95 }, cl: { n: 
 var FIN = {
   fr: ['solid', 'polish', 'drilled', 'steel', 'le'], ff: ['metal', 'brushed', 'iron', 'black', 'cl'], awd: ['pearl', 'satin', 'ceramic', 'titan', 'al'], muscle: ['metal', 'satin', 'iron', 'steel', 'le'], rally: ['solid', 'gloss', 'iron', 'titan', 'al'],
   gt: ['satin', 'magnesium', 'drilled', 'titan', 'al'], suv: ['metal', 'polish', 'ceramic', 'black', 'le'], proto: ['candy', 'carbon', 'ceramic', 'titan', 'al'], lite: ['candy', 'satin', 'drilled', 'steel', 'cl'], t86: ['solid', 'magnesium', 'iron', 'steel', 'cl'],
-  r9: ['pearl', 'gloss', 'ceramic', 'titan', 'al'], f2: ['candy', 'polish', 'ceramic', 'titan', 'le'], v12: ['matte', 'carbon', 'ceramic', 'black', 'al'], ev: ['pearl', 'brushed', 'drilled', 'none', 'le'], kei: ['solid', 'gloss', 'iron', 'steel', 'cl'],
+  r9: ['pearl', 'gloss', 'ceramic', 'titan', 'al'], f2: ['candy', 'polish', 'ceramic', 'titan', 'le'], v12: ['matte', 'carbon', 'ceramic', 'black', 'al'], ev: ['pearl', 'brushed', 'drilled', 'none', 'le'], sky: ['pearl', 'carbon', 'ceramic', 'none', 'al'], kei: ['solid', 'gloss', 'iron', 'steel', 'cl'],
   drift: ['pearl', 'magnesium', 'drilled', 'titan', 'cl'], hyper: ['metal', 'polish', 'ceramic', 'steel', 'le'], wasp: ['solid', 'carbon', 'drilled', 'steel', 'al'], truck: ['matte', 'satin', 'iron', 'black', 'cl'], retro: ['metal', 'chrome', 'iron', 'steel', 'le']
 };
