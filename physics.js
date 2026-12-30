@@ -471,7 +471,7 @@ P.step = function () {
     this.tc += (want0 - this.tc) * dt / (want0 < this.tc ? 0.02 : 0.08);
     thr *= this.tc; this.tcOn = this.tc < 0.93;
   }
-  var yaw = this.o[1], esc = 0, sf = this.ext && this.ext.soft ? 1.7 : 1; /* 道具賽的玩家：穩定系統晚一點、輕一點介入，換車道不掉速 */ this.escOn = false;
+  var yaw = this.o[1], esc = 0, sf = this.ext && this.ext.soft ? 1.7 : this.easy ? 1.5 : 1; /* easy：新手開第一台小車，防打轉已經顧著車尾，不用一轉彎就收油門。 道具賽的玩家：穩定系統晚一點、輕一點介入，換車道不掉速 */ this.escOn = false;
   if (this.air) { thr = 0; brk = 0; this.tcOn = false; }
   if (this.assist.esc && spd > 7 && !this.air && !(this.ext && this.ext.slide)) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
     var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;

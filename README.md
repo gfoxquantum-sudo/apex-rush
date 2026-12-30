@@ -97,6 +97,7 @@ $JSC physics.js fly.js track.js star.js test-fly.js
 $JSC physics.js fly.js track.js season.js career.js test-career.js
 $JSC progress.js test-progress.js
 $JSC physics.js fly.js track.js feel.js test-feel.js
+$JSC physics.js fly.js track.js hands.js test-hands.js
 $JSC physics.js fly.js track.js ai.js pit.js test-pit.js -- forest 6 3
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
 ```
