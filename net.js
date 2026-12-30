@@ -3,7 +3,7 @@
    再往前推算延遲的那一小段，所以並排、碰撞和尾流都發生在正確的位置。
    連線：claude.ai 頁面用平台的即時房間；其他網站用 PeerJS，開房的人轉送大家的資料。
    收到的每個值都檢查型別和範圍，名字只留安全的字元。 */
-var NET = { MAX: 4, HZ: 12.5, FL: 1 + REC.F, KEEP: ['track', 'wx', 'tod', 'laps', 'use', 'dmg', 'tyre'] };
+var NET = { MAX: 4, HZ: 12.5, FL: 1 + REC.F, KEEP: ['track', 'wx', 'tod', 'laps', 'use', 'dmg', 'tyre', 'atrk', 'ilap', 'iriv'], EV: 10 };
 var NetSafe = {
   num: function (v, a, b, d) { return typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d === undefined ? 0 : d; },
   name: function (s) { s = (typeof s === 'string' ? s : '').slice(0, 60).replace(/[<>&"'`\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim(); s = Array.from(s).slice(0, 14).join(''); return s || 'Driver'; },
@@ -11,11 +11,18 @@ var NetSafe = {
   hex: function (s) { return typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? s : ''; },
   key: function (k, o, d) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? k : d; },
   ids: function (L) { return Array.isArray(L) ? L.slice(0, NET.MAX).map(NetSafe.id).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : []; },
-  cfg: function (c) { if (!c || typeof c !== 'object') return null; var n = NetSafe.num, k = NetSafe.key; var t = k(c.track, TRACKS, ''); if (!t || TRACKS[t].hwy || TRACKS[t].arena) return null; return { track: t, wx: k(c.wx, { dry: 1, wet: 1, snow: 1 }, 'dry'), tod: k(c.tod, { day: 1, dusk: 1, night: 1 }, 'day'), laps: Math.round(n(c.laps, 1, 10, 3)), use: k(c.use, { long: 1, one: 1, two: 1, real: 1, off: 1 }, 'long'), dmg: k(c.dmg, { full: 1, visual: 1, off: 1 }, 'full'), bal: c.bal !== false }; },
+  cfg: function (c) { if (!c || typeof c !== 'object') return null; var n = NetSafe.num, k = NetSafe.key; var t = k(c.track, TRACKS, ''), it = c.md === 'item'; if (!t || TRACKS[t].hwy || TRACKS[t].school || !!TRACKS[t].arena !== it) return null; return { md: it ? 'item' : 'race', track: t, wx: k(c.wx, { dry: 1, wet: 1, snow: 1 }, 'dry'), tod: k(c.tod, { day: 1, dusk: 1, night: 1 }, 'day'), laps: Math.round(n(c.laps, 1, it ? 3 : 10, it ? 2 : 3)), use: k(c.use, { long: 1, one: 1, two: 1, real: 1, off: 1 }, 'long'), dmg: k(c.dmg, { full: 1, visual: 1, off: 1 }, 'full'), bal: c.bal !== false }; },
+  /* 道具賽發生的事：[編號, 'u', 道具, 位置, 橫向, 目標] 用了道具；[編號, 'h', 誰打的, 種類] 我被打中；[編號, 'g', 代號] 地上的油或無人機沒了 */
+  evts: function (E) {
+    var n = NetSafe.num, out = []; if (!Array.isArray(E)) return out; E.slice(-NET.EV).forEach(function (e) {
+      if (!Array.isArray(e) || !(e[0] > 0)) return; var i = Math.floor(n(e[0], 1, 1e9)); if (e[1] === 'u' && NetSafe.key(e[2], NetSafe.IT, '')) out.push([i, 'u', e[2], n(e[3], 0, 2e4), n(e[4], -40, 40), NetSafe.id(e[5])]);
+      else if (e[1] === 'h' && NetSafe.key(e[3], NetSafe.HK, '')) out.push([i, 'h', NetSafe.id(e[2]), e[3]]); else if (e[1] === 'g' && typeof e[2] === 'string' && /^[a-z0-9]{8}:\d{1,9}$/.test(e[2])) out.push([i, 'g', e[2]]); }); return out;
+  },
+  IT: { nitro: 1, tri: 1, oil: 1, drone: 1, shield: 1, pulse: 1, storm: 1, over: 1 }, HK: { oil: 1, drone: 1, zap: 1, ram: 1, dark: 1, block: 1, lava: 1, rock: 1, ice: 1, bolt: 1, flat: 1, swing: 1, roll: 1 },
   /* 慢的部分：名字、車、進度 */
   slow: function (a) {
     if (!a || typeof a !== 'object') return null; var n = NetSafe.num, k = NetSafe.key, i = NetSafe.id(a.i), t = {}, z = Tune.blank(); if (!i) return null; for (var q in z) t[q] = n(a.tm && a.tm[q], -20, 20);
-    return { i: i, n: NetSafe.name(a.n), c: k(a.c, CARS, 'fr'), p: NetSafe.hex(a.p), r: NetSafe.hex(a.r), l: typeof a.l === 'string' && /^[a-z0-9]{0,12}$/i.test(a.l) ? a.l : '', tm: t, tg: k(a.tg, TEAMS, 'clock'), h: a.h === 1 ? 1 : 0, L: NetSafe.ids(a.L), cfg: NetSafe.cfg(a.cfg), go: Math.floor(n(a.go, 0, 1e12)), ord: NetSafe.ids(a.ord), st: Math.floor(n(a.st, 0, 1e12)), ld: Math.floor(n(a.ld, 0, 1e12)), fin: Array.isArray(a.fin) && a.fin.length === 2 && a.fin[0] > 0 && isFinite(a.fin[0]) ? [n(a.fin[0], 1, 36000), n(a.fin[1], 0, 36000)] : null, D: a.D && typeof a.D === 'object' ? a.D : null, bye: a.bye === 1 ? 1 : 0, K: NetSafe.knock(a.K), q: n(a.q, 0, 1e13), e: a.e && typeof a.e === 'object' ? a.e : {} };
+    return { i: i, n: NetSafe.name(a.n), c: k(a.c, CARS, 'fr'), p: NetSafe.hex(a.p), r: NetSafe.hex(a.r), l: typeof a.l === 'string' && /^[a-z0-9]{0,12}$/i.test(a.l) ? a.l : '', tm: t, tg: k(a.tg, TEAMS, 'clock'), h: a.h === 1 ? 1 : 0, L: NetSafe.ids(a.L), cfg: NetSafe.cfg(a.cfg), go: Math.floor(n(a.go, 0, 1e12)), ord: NetSafe.ids(a.ord), st: Math.floor(n(a.st, 0, 1e12)), ld: Math.floor(n(a.ld, 0, 1e12)), fin: Array.isArray(a.fin) && a.fin.length === 2 && a.fin[0] > 0 && isFinite(a.fin[0]) ? [n(a.fin[0], 1, 36000), n(a.fin[1], 0, 36000)] : null, D: a.D && typeof a.D === 'object' ? a.D : null, bye: a.bye === 1 ? 1 : 0, K: NetSafe.knock(a.K), E: NetSafe.evts(a.E), sc: Array.isArray(a.sc) ? [Math.floor(n(a.sc[0], 0, 9999)), Math.floor(n(a.sc[1], 0, 999))] : null, q: n(a.q, 0, 1e13), e: a.e && typeof a.e === 'object' ? a.e : {} };
   },
   /* 碰撞：我這邊看到撞上了，告訴對方他的車速度變了多少、凹了哪裡。{對方代號: [編號, vx, vy, vz, 轉速, 變形]} */
   knock: function (K) { var o = {}, n = NetSafe.num; if (K && typeof K === 'object') Object.keys(K).slice(0, 4).forEach(function (i) { var q = K[i]; if (NetSafe.id(i) && Array.isArray(q) && q[0] > 0) o[i] = [Math.floor(n(q[0], 0, 1e9)), n(q[1], -30, 30), n(q[2], -6, 6), n(q[3], -30, 30), n(q[4], -6, 6), q[5] && typeof q[5] === 'object' ? q[5] : null]; }); return o; },
@@ -85,11 +92,13 @@ var Net = {
   set: function (x) { if (!this.link && x !== 'open') return; this.state = x; if (x === 'lost') { while (this.P.length) this.drop(this.P[0].pid); } this.tell('state', x); },
   tell: function (e, x) { if (this.on) this.on(e, x); },
   put: function (o) { if (!this.me) return; Object.assign(this.me, o); this.dirty = 3; },
+  /* 道具賽的事件：留最近幾件一直重送，掉封包也不會漏；編號只會往上加，所以不會重複算 */
+  ev: function (a) { if (!this.me) return 0; this.en = (this.en || 0) + 1; this.put({ E: (this.me.E || []).concat([[this.en].concat(a)]).slice(-NET.EV) }); return this.en; },
   now: function () { return Date.now(); },
   beat: function () { if (!this.link) return; var s = this; this.n++; var a = null; if (this.dirty > 0 || this.n % 7 === 0) { a = Object.assign({}, this.me, { q: this.now(), e: {} }); this.P.forEach(function (p) { if (p.q) a.e[p.a.i] = [p.q[0], Math.round(s.now() - p.q[1])]; }); if (this.dirty > 0) this.dirty--; } this.link.send(a, this.grab ? this.grab() : null); },
   read: function (pid, o) {
     if (!o || typeof o !== 'object' || !this.link) return; var p = this.P.find(function (q) { return q.pid === pid; }), a = o.a && NetSafe.slow(o.a), s = this;
-    if (a) { if (a.bye) return this.drop(pid); if (a.i === this.me.i) return; if (!p) { if (this.P.length >= 8) return; p = new NetPeer(pid, a); this.P.push(p); this.roster(); this.tell('join', p); } else { if (a.i !== p.a.i) return; var w = p.a; p.a = a; if (JSON.stringify([w.n, w.c, w.L, w.cfg, w.ld, w.go, w.st, w.h]) !== JSON.stringify([a.n, a.c, a.L, a.cfg, a.ld, a.go, a.st, a.h])) this.tell('info', p); if (JSON.stringify(w.fin) !== JSON.stringify(a.fin)) this.tell('fin', p); } p.q = [a.q, this.now()]; if (Object.prototype.hasOwnProperty.call(a.e, this.me.i)) p.echo(a.e[this.me.i], this.now()); this.follow(p); }
+    if (a) { if (a.bye) return this.drop(pid); if (a.i === this.me.i) return; if (!p) { if (this.P.length >= 8) return; p = new NetPeer(pid, a); p.es = a.E.reduce(function (m, e) { return Math.max(m, e[0]); }, 0); this.P.push(p); this.roster(); this.tell('join', p); } else { if (a.i !== p.a.i) return; var w = p.a; p.a = a; if (JSON.stringify([w.n, w.c, w.L, w.cfg, w.ld, w.go, w.st, w.h]) !== JSON.stringify([a.n, a.c, a.L, a.cfg, a.ld, a.go, a.st, a.h])) this.tell('info', p); if (JSON.stringify(w.fin) !== JSON.stringify(a.fin)) this.tell('fin', p); } p.q = [a.q, this.now()]; if (Object.prototype.hasOwnProperty.call(a.e, this.me.i)) p.echo(a.e[this.me.i], this.now()); this.follow(p); a.E.forEach(function (e) { if (e[0] <= p.es) return; p.es = e[0]; if (a.ld === s.seenGo) s.tell('ev', { p: p, e: e }); }); }
     if (p && o.f) { var f = NetSafe.fast(o.f); if (f) p.push(f, this.clock); }
   },
   drop: function (pid) { var i = this.P.findIndex(function (q) { return q.pid === pid; }); if (i < 0) return; var p = this.P.splice(i, 1)[0]; this.roster(); this.tell('left', p); },
@@ -99,8 +108,8 @@ var Net = {
   list: function () { var b = this.boss(), s = this; if (!b) return []; return b.a.L.map(function (i) { return i === s.me.i ? s.me : (s.P.find(function (p) { return p.a.i === i; }) || {}).a; }).filter(Boolean); },
   inside: function () { var b = this.boss(); return !!b && b.a.L.indexOf(this.me.i) >= 0; },
   /* 房主按開始：排好起跑順序，大家收到後各自載入 */
-  begin: function () { if (!this.host || this.me.L.length < 2) return false; var o = this.me.L.slice(), i, j, t; for (i = o.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; } this.put({ go: Date.now() % 1e9 + 1, ord: o, st: 0, ld: 0, fin: null, D: null, K: {} }); this.seenGo = this.me.go; this.tell('go', this.me); return true; },
-  follow: function (p) { if (this.host || !p.a.h || this.boss() !== p) return; var a = p.a; if (a.go && a.go !== this.seenGo) { this.seenGo = a.go; if (!a.st && a.cfg && a.ord.indexOf(this.me.i) >= 0) { this.put({ ld: 0, fin: null, D: null, K: {} }); this.tell('go', a); } } },
+  begin: function () { if (!this.host || this.me.L.length < 2) return false; var o = this.me.L.slice(), i, j, t; for (i = o.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; } this.put({ go: Date.now() % 1e9 + 1, ord: o, st: 0, ld: 0, fin: null, D: null, K: {}, E: [], sc: null }); this.seenGo = this.me.go; this.tell('go', this.me); return true; },
+  follow: function (p) { if (this.host || !p.a.h || this.boss() !== p) return; var a = p.a; if (a.go && a.go !== this.seenGo) { this.seenGo = a.go; if (!a.st && a.cfg && a.ord.indexOf(this.me.i) >= 0) { this.put({ ld: 0, fin: null, D: null, K: {}, E: [], sc: null }); this.tell('go', a); } } },
   loaded: function () { this.put({ ld: this.seenGo }); this.wait = Date.now(); },
   /* 都載入好了嗎？房主等到齊（或等太久）就發出開始 */
   ready: function () { var b = this.boss(), s = this; if (!b || b.a.go !== this.seenGo) return true; if (this.host && !this.me.st) { var all = this.me.ord.every(function (i) { if (i === s.me.i) return s.me.ld === s.me.go; var p = s.P.find(function (q) { return q.a.i === i; }); return !p || p.a.ld === s.me.go; }); if (all || Date.now() - this.wait > 45000) this.put({ st: this.me.go }); } return b.a.st === this.seenGo; }

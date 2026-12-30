@@ -43,7 +43,7 @@ var PadLink = (function () {
 
 /* 電腦端：遊戲每格來讀 Phone.s/t/b/h，按鈕用 Phone.take() 取出 */
 var Phone = {
-  ART: 'https://claude.ai/artifact/W7UWnFWSkmKq7Qem4yAaUE', WEB: 'https://gfoxquantum-sudo.github.io/apex-rush/', KEYS: ['up', 'dn', 'cam', 'rad', 'pit', 'rst', 'rew', 'fix', 'pau', 'u', 'd', 'l', 'r', 'ok', 'bk', 'd1', 'd2', 'd3'],
+  ART: 'https://claude.ai/artifact/W7UWnFWSkmKq7Qem4yAaUE', WEB: 'https://gfoxquantum-sudo.github.io/apex-rush/', KEYS: ['up', 'dn', 'fly', 'cam', 'rad', 'pit', 'rst', 'rew', 'fix', 'pau', 'u', 'd', 'l', 'r', 'ok', 'bk', 'd1', 'd2', 'd3'],
   link: null, code: '', state: 'off', on: false, s: 0, t: 0, b: 0, h: 0, at: 0, sid: null, seq: -1, cnt: {}, Q: [],
   start: function () { if (this.link) return; var s = this; this.code = this.code || PadLink.code(); this.set('open'); this.link = PadLink.open('host', this.code, { state: function (x) { s.set(x); }, msg: function (m) { s.read(m); } }); },
   stop: function () { if (this.link) this.link.close(); this.link = null; this.code = ''; this.zero(); this.set('off'); },

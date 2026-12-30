@@ -49,9 +49,14 @@ Brawl.prototype = {
   say: function (e, r, x, y) { if (this.o.say) this.o.say(e, r, x, y); },
   /* 被打中：有護盾就擋掉；剛被打過有 2.5 秒無敵 */
   hurt: function (r, by, kind) {
-    var K = r.K; if (r.net && kind !== 'net') return false; if (r.fin != null || K.over > 0 || K.inv > 0 || K.hit > 0) return false; if (K.shield > 0) { K.shield = 0; K.inv = 1; this.say('block', r, by); return false; }
+    var K = r.K; if (r.net) return false; /* 朋友的車有沒有被打中，由他自己那邊決定 */ if (r.fin != null || K.over > 0 || K.inv > 0 || K.hit > 0) return false; if (K.shield > 0) { K.shield = 0; K.inv = 1; this.say('block', r, by); return false; }
     K.hit = K.hitT = kind === 'zap' ? .85 : 1.15; K.dir = this.rnd() < .5 ? -1 : 1; K.b = 0; K.dr = 0; K.ch = 0; K.lv = 0; K.h0 = null; var lost = Math.min(3, K.coins); K.coins -= lost; if (r.me) this.mercy = 9; if (by && by !== r) by.K.hits++; this.say('hit', r, by, kind); return true;
   },
+  /* ── 朋友連線：每個人只算自己有沒有中招，其他人的動作用收到的事件重現 */
+  netUse: function (r, k, s, d, tg, u) { var K = r.K, S = r.s, D = r.d; K.use++; r.s = s; r.d = d; if (k !== 'oil') { r.s = S; r.d = D; } this.fire(r, k, tg); r.s = S; r.d = D; this.tag(r, k, u); this.say('use', r, k); },
+  tag: function (r, k, u) { var L = k === 'oil' ? this.oil : k === 'drone' ? this.drones : null, o = L && L[L.length - 1]; if (o && o.by === r) o.u = u; return o; },
+  netGone: function (u) { [this.oil, this.drones].forEach(function (L) { for (var i = L.length - 1; i >= 0; i--) if (L[i].u === u) L.splice(i, 1); }); },
+  netHit: function (r, by, k) { var K = r.K; if (by === r) by = null; if (k === 'block') { K.shield = 0; return this.say('block', r, by); } if (by) by.K.hits++; if (k === 'dark') { K.dark = 2.4; return this.say('dark', r, by); } K.hit = K.hitT = k === 'zap' ? .85 : 1.15; K.b = 0; this.say('hit', r, by, k); },
   ahead: function (r) { var O = this.order(), i = O.indexOf(r); return i > 0 && O[i - 1].fin == null ? O[i - 1] : null; },
   use: function (r) {
     var K = r.K, T = this.T, s = this; if (!K.it || K.roll > 0 || K.hit > 0 || K.over > 0 || r.fin != null) return false; var k = K.it; K.use++; if (--K.n <= 0) K.it = '';
@@ -60,7 +65,7 @@ Brawl.prototype = {
   fire: function (r, k, tg) {
     var s = this, T = this.T, K = r.K; if (k === 'nitro' || k === 'tri') this.boost(r, 1.6, 12.5, 3); else if (k === 'shield') K.shield = 10; else if (k === 'over') { K.over = 4.6; K.dr = 0; K.b = 0; }
     else if (k === 'oil') { this.oil.push({ s: (r.s - 4.5 + T.length) % T.length, d: r.d, t: 28, by: r, age: 0 }); if (this.oil.length > 14) this.oil.shift(); }
-    else if (k === 'drone') { var q = tg || this.ahead(r), dir = 1; if (!q) { var O = this.order(), i = O.indexOf(r); q = O[i + 1] || null; dir = q ? -1 : 1; } if (q && q.me && !r.me && !r.net && this.mercy > 0) { q = null; } this.drones.push({ s: r.s + dir * 5, d: r.d, v: dir * Math.max(r.v + 24, 62), dir: dir, by: r, tg: q, t: 10 }); if (q) this.say('lock', q, r); }
+    else if (k === 'drone') { var q = tg === undefined ? this.ahead(r) : tg, dir = 1; if (q && r.net && this.gap(r.s, q.s) < 0) dir = -1; if (!q && tg === undefined) { var O = this.order(), i = O.indexOf(r); q = O[i + 1] || null; dir = q ? -1 : 1; } if (q && q.me && !r.me && !r.net && this.mercy > 0) { q = null; } this.drones.push({ s: r.s + dir * 5, d: r.d, v: dir * Math.max(r.v + 24, 62), dir: dir, by: r, tg: q, t: 10 }); if (q) this.say('lock', q, r); }
     else if (k === 'pulse') { this.waves.push({ by: r, t: 0 }); this.R.forEach(function (q) { if (q === r) return; if (Math.hypot(q.car.p[0] - r.car.p[0], q.car.p[2] - r.car.p[2]) < 28) s.hurt(q, r, 'zap'); }); }
     else if (k === 'storm') { this.stormT = this.t + 30; this.flash = 1; this.R.forEach(function (q) { if (q === r || q.fin != null || q.prog <= r.prog || q.K.over > 0 || q.net) return; if (q.K.shield > 0) { q.K.shield = 0; s.say('block', q, r); return; } q.K.dark = 2.4; r.K.hits++; s.say('dark', q, r); }); }
   },
@@ -69,6 +74,7 @@ Brawl.prototype = {
     this.boxes.forEach(function (b) { if (b.off > 0) b.off -= dt; }); this.coins.forEach(function (b) { if (b.off > 0) b.off -= dt; }); if (hold) return; this.ord = this.order();
     R.forEach(function (r) {
       var K = r.K, c = r.car; if (r.gone) return; ['b', 'inv', 'shield', 'dark', 'over', 'pad'].forEach(function (q) { if (K[q] > 0) K[q] = Math.max(0, K[q] - dt); }); if (K.hit > 0 && (K.hit -= dt) <= 0) { K.hit = 0; K.inv = 2.5; }
+      if (r.net) { if (r.fin != null) return; /* 朋友吃掉的箱子和金幣，我這邊也要消失 */ s.boxes.forEach(function (b) { if (b.off <= 0 && Math.abs(s.gap(r.s, b.s)) < 2.6 && Math.abs(r.d - b.d) < 1.8) { b.off = 2.6; s.say('box', r, b); } }); s.coins.forEach(function (b) { if (b.off <= 0 && Math.abs(s.gap(r.s, b.s)) < 2.4 && Math.abs(r.d - b.d) < 1.7) b.off = 9; }); if (K.over > 0) R.forEach(function (q) { if (q !== r && !q.net && Math.abs(s.gap(r.s, q.s)) < 4.6 && Math.abs(q.d - r.d) < 2.2) s.hurt(q, r, 'ram'); }); return; }
       if (K.roll > 0 && (K.roll -= dt) <= 0) { K.roll = 0; K.it = K.next; K.n = ITEMS[K.it].k || 1; K.wait = 1 + s.rnd() * 3.2; s.say('got', r, K.it); }
       if (r.fin != null) return;
       // 五秒都沒有往前（卡牆、原地打轉、逆向）就請場務送回賽道
@@ -81,11 +87,11 @@ Brawl.prototype = {
       if (K.over > 0) R.forEach(function (q) { if (q !== r && Math.abs(s.gap(r.s, q.s)) < 4.6 && Math.abs(q.d - r.d) < 2.2) s.hurt(q, r, 'ram'); });
       if (r.ai) s.brain(r, dt);
     });
-    for (i = this.oil.length - 1; i >= 0; i--) { var o = this.oil[i]; o.t -= dt; o.age += dt; if (o.t <= 0) { this.oil.splice(i, 1); continue; } for (k = 0; k < R.length; k++) { var r = R[k]; if (r.gone || r.fin != null || r === o.by && o.age < 1.2 || Math.abs(this.gap(o.s, r.s)) > 2.4 || Math.abs(r.d - o.d) > 1.65 || r.K.air > .1) continue; this.oil.splice(i, 1); this.hurt(r, o.by, 'oil'); break; } }
+    for (i = this.oil.length - 1; i >= 0; i--) { var o = this.oil[i]; o.t -= dt; o.age += dt; if (o.t <= 0) { this.oil.splice(i, 1); continue; } for (k = 0; k < R.length; k++) { var r = R[k]; if (r.gone || r.fin != null || r === o.by && o.age < 1.2 || Math.abs(this.gap(o.s, r.s)) > 2.4 || Math.abs(r.d - o.d) > 1.65 || r.K.air > .1 || r.net && o.u) continue; this.oil.splice(i, 1); if (o.u) this.say('gone', r, o); this.hurt(r, o.by, 'oil'); break; } }
     for (i = this.drones.length - 1; i >= 0; i--) { var m = this.drones[i], q = m.tg; m.t -= dt; m.s = (m.s + m.v * dt + L) % L; var j = Math.floor(m.s / T.ds) % T.n, g = q ? this.gap(m.s, q.s) * m.dir : 1e9, want = q && g < 70 ? q.d : T.line[j]; if (T.split(j) > .6) want = (m.d < 0 ? -1 : 1) * Math.max(1.4, want * (m.d < 0 ? -1 : 1)); m.d += clamp(want - m.d, -9 * dt, 9 * dt); if (q && g < 60 && g > 0) m.v = m.dir * Math.max(Math.abs(m.v), Math.max(q.v, 0) * (m.dir > 0 ? 1 : 0) + 14); var dead = m.t <= 0 || q && (q.fin != null || q.gone);
       for (k = this.oil.length - 1; k >= 0 && !dead; k--) if (this.oil[k].by !== m.by && Math.abs(this.gap(m.s, this.oil[k].s)) < 2.4 && Math.abs(this.oil[k].d - m.d) < 1.6) { this.oil.splice(k, 1); dead = true; this.say('pop', m.by, m); }
-      if (!dead) for (k = 0; k < R.length; k++) { r = R[k]; if (r === m.by || r.gone || r.fin != null || Math.abs(this.gap(m.s, r.s)) > 2.8 || Math.abs(r.d - m.d) > 1.7) continue; dead = true; this.hurt(r, m.by, 'drone'); this.say('pop', m.by, m); break; } if (dead) this.drones.splice(i, 1); }
-    for (i = this.waves.length - 1; i >= 0; i--) if ((this.waves[i].t += dt) > .9) this.waves.splice(i, 1); if (this.hz) this.hz.step(dt);
+      if (!dead) for (k = 0; k < R.length; k++) { r = R[k]; if (r === m.by || r.gone || r.fin != null || Math.abs(this.gap(m.s, r.s)) > 2.8 || Math.abs(r.d - m.d) > 1.7) continue; dead = true; if (m.u && !r.net) this.say('gone', r, m); this.hurt(r, m.by, 'drone'); this.say('pop', m.by, m); break; } if (dead) this.drones.splice(i, 1); }
+    for (i = this.waves.length - 1; i >= 0; i--) if ((this.waves[i].t += dt) > .9) this.waves.splice(i, 1); if (this.hz) this.hz.step(this.o.clock ? clamp(this.o.clock() - this.hz.t, 0, 1) : dt); /* 連線時機關照比賽時鐘走，大家看到的位置才一樣 */
   },
   /* 衝著你來的無人機還有幾公尺 */
   threat: function (r) { var s = this, d = 1e9; this.drones.forEach(function (m) { if (m.tg === r) d = Math.min(d, Math.abs(s.gap(m.s, r.s))); }); return d; },

@@ -19,7 +19,7 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 車手等級、每日任務和蓋章卡，獎勵是加速火焰、稱號和獎金；沒有真錢付費，也沒有抽獎 / Driver level, daily missions and a stamp card that unlock boost flames, titles and prize money; no real-money purchases and no loot boxes
 - 黑洞大逃亡：黑洞在後面追，每一波吞掉最後一名，撐到只剩你 / Void Escape: a black hole chases the field and swallows the last car every wave
 - 快速比賽、錦標賽、公路飆車、計時賽、自由駕駛，玩法隨車手等級依序解鎖 / Quick race, championship, highway traffic, time trial and free drive, unlocked one by one as your driver level rises
-- 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞 / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars
+- 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞；可以選一般賽車或道具大亂鬥（八種道具都會打到朋友，朋友沒解鎖的地圖也能一起玩） / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars, as a circuit race or as Boost Brawl with all 8 items (friends can join on maps they do not own)
 - 第一次玩先在平坦的駕訓場上一堂實際開車的課，再幫自己取名字；上完課就能玩生涯和道具大亂鬥 / A playable first lesson on a flat driving school, then pick your own driver name. Career and Boost Brawl open right after it
 - 防打轉輔助：後輪滑太多時幫你把車扶正，新玩家預設開啟，設定裡可以關 / Spin guard straightens the car when the tail slides too far. On for new players, and you can switch it off
 - 第一次比賽有逐步提示，手機會自動調整畫質保持順暢 / First-race tips, and automatic quality that keeps phones smooth
@@ -31,6 +31,8 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 車子全毀時站在場邊，等備用車真的開過來 / If your car is destroyed, you wait at the trackside while a spare is driven up
 - 完賽播放精彩片段，再用翻牌公布前三名 / Highlights after each race, then results on flipping cards
 - 26 種改裝零件、外觀改裝與調校，全部用比賽獎金購買 / 26 kinds of upgrade parts, looks and tuning, all bought with prize money
+- 獎金照花的時間、名次和難度給，越後面解鎖的地圖和生涯章節給得越多，沒有可以刷錢的短賽道 / Prize money follows time, result and difficulty, and later maps and chapters pay more
+- 你自己解鎖飛天車之後，電腦開的飛天車也會在直路起飛 / Once you own a flying car, rivals in that car take off too
 - 優惠代碼：在「設定」輸入代碼，這台裝置就全部解鎖，原本的進度不變 / Unlock code: enter it in Settings to open everything on that device while keeping your progress
 - 天氣、日夜 / Weather, day and night
 - 中英文介面，英文無線電與播報 / Chinese and English interface, English radio and commentary
@@ -74,7 +76,7 @@ python3 -m http.server 8000
 
 ### 手機當方向盤 Phone as a steering wheel
 
-在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。油門和煞車在右手拇指。撞車、壓路緣、開上草地、打滑、換檔時手機會震動，強弱可以調；iPhone 的瀏覽器不能震動，改用喇叭低音讓機身發麻，音量要開大。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦盡量直接互傳。
+在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。可以傾斜手機，也可以用左手拇指左右滑；踏板、甩尾和道具都是大按鈕，道具賽會顯示你拿到什麼。撞車、壓路緣、開上草地、打滑、換檔時手機會震動，強弱可以調；iPhone 的瀏覽器不能震動，改用喇叭低音讓機身發麻，音量要開大。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦盡量直接互傳。
 
 On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. The phone vibrates on crashes, kerbs, grass, slides and gear changes, with adjustable strength. iPhone browsers cannot vibrate, so the speaker plays a deep hum you can feel; turn the volume up. Both devices need internet access. PeerJS's public server pairs them; the control data then goes directly between the two devices whenever the network allows it.
 

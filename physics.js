@@ -180,11 +180,11 @@ var CARS = {
     brake: [3500, 2200]
   },
   vapor: {
-    perf: [2.9, 316], tank: 60, eat: 0.95, rub: 1.1, price: 550000, ev: 1, fly: 1, cold: 1, tr: 'Fill the air tanks, then press H: cold-gas thrusters throw the car into the air', ref: 'Electric roadster with a cold-gas thruster pack',
+    perf: [2.8, 316], tank: 60, eat: 0.95, rub: 1.1, price: 550000, ev: 1, fly: 1, cold: 1, tr: 'Fill the air tanks, then press H: cold-gas thrusters throw the car into the air', ref: 'Electric roadster with a cold-gas thruster pack',
     name: 'Condor R2', kind: 'Triple motor, AWD', eng: 'mid', look: 'Glass-roof electric roadster, nozzles hidden in the body', body: { nose: 0.06, tail: 0.3, roof: 0.1 }, mass: 2080, mu: 44, I: [2700, 3050, 700], wb: 2.575, front: 0.47, hcg: 0.39,
     track: [0.898, 0.903], R0: 0.356, Iw: 1.5, k: [60000, 66000], cb: [3600, 3800], cr: [5600, 5900], arb: [29000, 24000], rc: [0.04, 0.07],
-    CdA: 0.6, ClA: [0.22, 0.42], grip: 1.27, maxSteer: 0.58,
-    torque: [[0, 780], [8000, 780], [10000, 660], [12000, 560], [14000, 480], [16000, 415], [17600, 330], [18400, 170]], idle: 60, red: 18000, Ie: 0.05, turbo: 0, clutch: 1700,
+    CdA: 0.59, ClA: [0.3, 0.52], grip: 1.33, maxSteer: 0.58,
+    torque: [[0, 820], [8000, 820], [10000, 700], [12000, 596], [14000, 511], [16000, 442], [17600, 352], [18400, 180]], idle: 60, red: 18000, Ie: 0.05, turbo: 0, clutch: 1700,
     gears: [1.8, 1], rev: 1.9, final: 7.4, split: 0.38, lsd: [90, 0.35], center: 260, eff: 0.94,
     brake: [4700, 2900]
   },
@@ -267,7 +267,7 @@ var SIG = {
   drift: { n: 'Hydraulic handbrake', d: 'Pulling it also opens the clutch, so the rear locks while the engine stays on song', a: 'Clutch open', b: 'Ready' },
   hyper: { n: 'Air-brake wing', d: 'Lies flat on straights and stands up when you brake', a: 'Air brake up', b: 'Ready' },
   sky: { n: 'Flight mode', d: 'H takes off and lands. Flight cells last about 25 seconds and refill on the ground', a: 'Flying', b: 'Ready' },
-  vapor: { n: 'Cold-gas thrusters', d: 'A compressor fills the air tanks in about 18 seconds. Only full tanks can launch, then ten nozzles carry the car for a few seconds', a: 'Venting', b: 'Compressor running' },
+  vapor: { n: 'Cold-gas thrusters', d: 'A compressor fills the air tanks in about 15 seconds. Only full tanks can launch, then ten nozzles carry the car for a few seconds', a: 'Venting', b: 'Compressor running' },
   wasp: { n: 'Ground-effect floor', d: 'The closer the floor gets to the road, the harder it sucks the car down' },
   truck: { n: 'Locking differentials', d: 'All four wheels lock together on grass, gravel and snow', a: 'Locked', b: 'Open' },
   retro: { n: 'Electric overdrive', d: 'Adds a long fifth ratio when you cruise in top gear', a: 'Overdrive in', b: 'Out' }

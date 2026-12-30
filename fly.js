@@ -8,8 +8,8 @@ var FLY = { A: 1.37, CAP: 3.0e7, MIN: 4, MAX: 28, CHARGE: 42 };
 /* 冷氣推進器（vapor）：高壓空氣從噴嘴膨脹噴出，推力 = 每秒噴出的質量 × 噴氣速度，沒有燃燒。
    噴氣速度用等熵膨脹算：v = √(2·cp·T·(1 − (大氣壓/噴嘴壓)^((γ−1)/γ)))，室溫空氣、70 bar 約 650 m/s（比衝約 66 秒）。
    懸停每秒要噴掉約 30 公斤空氣，所以一缸氣只夠飛幾秒，飛完要等壓縮機重新灌氣。
-   M 氣瓶裝的空氣（公斤）、T 灌滿秒數。真的壓縮機要灌十幾分鐘以上，這裡縮短成 18 秒 */
-var GAS = { M: 330, T: 18, P0: 70, MIN: 4, MAX: 20 }; GAS.ve = Math.sqrt(2 * 1005 * 293 * (1 - Math.pow(1 / GAS.P0, .2857)));
+   M 氣瓶裝的空氣（公斤）、T 灌滿秒數。真的壓縮機要灌十幾分鐘以上，這裡縮短成 15 秒 */
+var GAS = { M: 360, T: 15, P0: 70, MIN: 4, MAX: 20 }; GAS.ve = Math.sqrt(2 * 1005 * 293 * (1 - Math.pow(1 / GAS.P0, .2857)));
 (function (P) {
   /* on = true 起飛、false 降落。回傳 false 代表現在不能飛 */
   P.fly = function (on) {
@@ -30,7 +30,7 @@ var GAS = { M: 330, T: 18, P0: 70, MIN: 4, MAX: 20 }; GAS.ve = Math.sqrt(2 * 100
     vt = this.land ? -clamp(alt * 1.3, .9, 6.5) : clamp((this.hold - alt) * 1.6, -6.5, 7.5); vt += this.dg;
     var ay = clamp((vt - this.v[1]) * 3.4, -7, 9), hl = Math.hypot(F[0], F[2]) || 1, fx = F[0] / hl, fz = F[2] / hl, lx = fz, lz = -fx, vf = this.v[0] * fx + this.v[2] * fz, vl = this.v[0] * lx + this.v[2] * lz;
     // 方向：先決定想要的轉彎速率，再換算成側向加速度與傾角
-    var st = clamp(I.stick === undefined ? I.steer : I.stick, -1, 1), rc = st * Math.min(1.25, 11 / Math.max(Math.abs(vf), 6)) * (vf < -1 ? -1 : 1), al = rc * vf - .95 * vl;
+    var st = clamp(I.stick === undefined ? I.steer : I.stick, -1, 1), rc = st * Math.min(1.25, 11 / Math.max(Math.abs(vf), 6)) * (vf < -1 ? -1 : 1), al = rc * vf - .95 * vl; if (I.al !== undefined) al = I.al; /* 電腦駕駛直接算好要多少側向加速度，一樣靠傾斜車身做出來 */
     /* 飛在天上不是無敵：護欄上方是能量圍欄，真的會撞（physics.js 的 collide），撞到會失去升力往下掉。
        沒有輪胎抓地，車身會一直往外飄；高處還有陣風，飛得越快越難收 */
     if (this.stall > 0) this.stall -= dt; this.net = Math.max(0, (this.net || 0) - dt * 2); if (this.impact > 2 || this.airHit) { if (!(this.stall > .2)) this.stall = 1.15; this.net = 1; this.airHit = 0; }
@@ -43,7 +43,7 @@ var GAS = { M: 330, T: 18, P0: 70, MIN: 4, MAX: 20 }; GAS.ve = Math.sqrt(2 * 100
     /* 翻滾太快時，噴嘴（或風扇）先把轉動停下來 */ var sp = Math.hypot(this.o[0], this.o[2]); if (sp > 1.5) { var br = -14 * (1 - 1.5 / sp); Tb[0] += s.I[0] * br * this.o[0]; Tb[2] += s.I[2] * br * this.o[2]; }
     Tb[1] += ty; if (U[1] < .7) { /* 被撞歪時，陀螺儀把車身轉正 */ var ro = (.7 - U[1]) * 26; Tb[0] += s.I[0] * (ro * F[1] - 5 * this.o[0]); Tb[2] += s.I[2] * (ro * (rl || .01) / Math.max(.25, Math.hypot(rl, F[1])) - 5 * this.o[2]); }
     // 車尾兩具推進器：受推力與功率雙重限制，煞車時反向
-    var j = thr * (cold ? .7 * mass * G : Math.min(.62 * mass * G, 430000 / Math.max(spd, 8))); /* 噴氣的推力和車速無關，風扇會被功率限制 */ if (brk > .02) j -= brk * (spd > .6 ? .85 : spd > -6 ? .16 : 0) * mass * G; this.jet += (j * this.fan * dm - this.jet) * Math.min(1, dt / .12); force([0, 0, this.jet], [0, 0, -zb - .5]);
+    var j = thr * (cold ? .78 * mass * G : Math.min(.62 * mass * G, 430000 / Math.max(spd, 8))); /* 噴氣的推力和車速無關，風扇會被功率限制 */ if (brk > .02) j -= brk * (spd > .6 ? .85 : spd > -6 ? .16 : 0) * mass * G; this.jet += (j * this.fan * dm - this.jet) * Math.min(1, dt / .12); force([0, 0, this.jet], [0, 0, -zb - .5]);
     var w = Math.sqrt(sum / (RHO_AIR * FLY.A)), ram = .22 * RHO_AIR * FLY.A * w, vb = this.toBody(this.v); if (cold) { if (S.e <= 0) this.jet = 0; this.mdot = (sum + Math.abs(this.jet) + Math.abs(ty) / 2) / GAS.ve; S.e = Math.max(0, S.e - this.mdot * dt / GAS.M); this.flyP = 0; this.fold = 0; if (alt > 1) this.up = 1; } else { force([-ram * vb[0], 0, -ram * vb[2]], [0, 0, 0]);
     this.flyP = Math.pow(sum, 1.5) / (2 * Math.sqrt(RHO_AIR * FLY.A)) + Math.abs(this.jet * spd) / .75; if (!free) S.e = Math.max(0, S.e - this.flyP * dt / FLY.CAP);
     this.fold = clamp((this.fold || 0) + clamp(smooth(.5, 1.5, alt) - (this.fold || 0), -dt / .35, dt / .55), 0, 1); }

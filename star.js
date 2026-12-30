@@ -7,9 +7,23 @@ var Ace = {
     var c = r.car, I = c.in, g = r.ag || (r.ag = {}), v = c.speed(); T.locate(c.p[0], c.p[2], g); var s = (g.i + g.t) * T.ds, k = (g.i + Math.round((12 + v * .7) / T.ds)) % T.n, d = r.ad || 0;
     /* 前方有浮標就換邊閃 */
     var want = 0; if (T.sky) for (var i = 0; i < T.sky.length; i++) { var b = T.sky[i], q = b.s - s; if (q < -T.length / 2) q += T.length; if (q > -4 && q < 60 && Math.abs(b.y - c.p[1]) < b.r + 2.4) { want = b.d > 0 ? b.d - b.r - 4 : b.d + b.r + 4; break; } }
-    d = r.ad = d + clamp(clamp(want, -T.wallD + 4, T.wallD - 4) - d, -.12, .12); var dx = T.x[k] + T.lx[k] * d - c.p[0], dz = T.z[k] + T.lz[k] * d - c.p[2], e = Math.atan2(dx, dz) - Math.atan2(c.R[2], c.R[8]); while (e > Math.PI) e -= 6.28318; while (e < -Math.PI) e += 6.28318;
-    var cv = 0; for (i = 0; i < 70; i += 5) cv = Math.max(cv, Math.abs(T.c[(g.i + Math.round(i / T.ds)) % T.n])); var cap = Math.min(tv, Math.sqrt(7.5 / Math.max(cv, .0012)));
+    d = r.ad = d + clamp(clamp(want, -T.wallD + 4, T.wallD - 4) - d, r.wing && !want ? -.03 : -.12, r.wing && !want ? .03 : .12); var dx = T.x[k] + T.lx[k] * d - c.p[0], dz = T.z[k] + T.lz[k] * d - c.p[2], e = Math.atan2(dx, dz) - Math.atan2(c.R[2], c.R[8]); while (e > Math.PI) e -= 6.28318; while (e < -Math.PI) e += 6.28318;
+    var cv = 0; for (i = 0; i < 70; i += 5) cv = Math.max(cv, Math.abs(T.c[(g.i + Math.round(i / T.ds)) % T.n])); var cap = Math.min(tv, Math.sqrt((r.wing ? 5.5 : 7.5) / Math.max(cv, .0012))); if (r.wing) for (i = 70; i < 260; i += 10) cap = Math.min(cap, Math.sqrt(6 / Math.max(Math.abs(T.c[(g.i + Math.round(i / T.ds)) % T.n]), .0012) + 11 * (i - 40)));
+    if (r.wing) { /* 在空中沒有輪胎抓地，車會照慣性往彎外飄：看橫向速度提早修正 */ var lv = c.v[0] * T.lx[g.i] + c.v[2] * T.lz[g.i], a0 = v * v * (T.c[(g.i + Math.round(v * .25 / T.ds)) % T.n] || 0); if (c.land) d = r.ad = g.d; if (c.land && c.hgt < 2.2) { e = Math.atan2(c.v[0], c.v[2]) - Math.atan2(c.R[2], c.R[8]); while (e > Math.PI) e -= 6.28318; while (e < -Math.PI) e += 6.28318; } /* 快著地時車頭對準行進方向，輪子才不會一碰地就甩 */ I.al = clamp(a0 + (clamp((d - g.d) * .7, -4, 4) - lv) * 1.9, -8.6, 8.6); }
     I.stick = clamp(e * 2.4, -1, 1); I.steer = 0; I.hand = 0; I.throttle = clamp((cap - v) * .3, 0, 1); I.brake = clamp((v - cap - 3) * .12, 0, 1); I.lift = 0;
+  }
+};
+/* 一般比賽裡的電腦飛天車：玩家自己解鎖那台之後，電腦開的同款車才會飛（由 game.js 決定要不要給 r.wing）。
+   直線夠長、氣或電夠才起飛；要進站、安全車出來、快沒電、快到終點就落地。落地後照樣用輪子跑，等充好再飛 */
+var Wing = {
+  V: [56, 63, 69, 74], // 各難度在空中的目標速度（公尺／秒）
+  turn: function (T, i, m, c) { for (var k = 0; k < m; k += 4) if (Math.abs(T.c[(i + Math.round(k / T.ds)) % T.n]) > c) return true; return false; }, // 前面 m 公尺內有沒有彎
+  tick: function (r, T, dt, o) {
+    var c = r.car, i0 = r.loc.i, v = c.speed(), e = c.sg ? c.sg.e : 0, no = o.stop || r.ctl || r.fix || r.fin != null || r.pit && (r.pit.want || r.pit.st) || o.left < 260; r.wt = Math.max(0, (r.wt === undefined ? 4 + (r.vo || 0) % 5 : r.wt) - dt); r.aceV = Wing.V[o.level] || 52; c.auto = true;
+    if (!c.air) c.in.al = undefined; if (c.air) { if (!c.land && (no || e < (c.s.cold ? 0 : .3) || Wing.turn(T, i0, v * (c.hgt > 2 ? 3.8 : 1.8), .0052))) c.fly(false); return false; }
+    if (no || r.wt > 0 || v < 20 || Math.abs(r.d) > T.hw - .5 || e < (c.s.cold ? .995 : .85)) return false;
+    if (Math.abs(r.la || 0) > 1.8 || Math.abs(T.bank[i0]) > .1 || (c.s.cold ? Wing.turn(T, i0, Math.max(120, v * 3.6), .0056) : Wing.turn(T, i0, Math.max(210, v * 5.4), .0042))) return false; /* 冷氣車一次只飛幾秒，短一點的直路也能跳 */
+    if (!c.fly(true)) return false; r.wt = 3; r.wing = 1; r.ad = clamp(r.d, -5, 5); return true;
   }
 };
 var SkyField = {

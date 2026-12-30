@@ -2,7 +2,7 @@
    原則：全部靠玩就拿得到、只影響外觀和獎金、沒有抽獎、少玩一天也不會倒扣或歸零。 */
 var LEVELS = (function () {
   var L = [null, null], T = { 2: 'ember', 4: 'mint', 7: 'sakura', 10: 'neon', 14: 'gold', 18: 'ice', 22: 'toxic', 26: 'void', 31: 'magma', 36: 'comet', 40: 'rainbow' }, N = { 3: 'Weekend Racer', 6: 'Corner Hunter', 9: 'Slide Artist', 13: 'Night Runner', 17: 'Rain Master', 21: 'Track Boss', 25: 'Boost Addict', 30: 'Untouchable', 35: 'Legend', 39: 'Apex Predator' };
-  for (var i = 2; i <= 40; i++) L[i] = T[i] ? { k: 'trail', v: T[i] } : N[i] ? { k: 'title', v: N[i] } : { k: 'cash', v: (6 + i * .9 | 0) * 1000 }; return L;
+  for (var i = 2; i <= 40; i++) L[i] = T[i] ? { k: 'trail', v: T[i] } : N[i] ? { k: 'title', v: N[i] } : { k: 'cash', v: (6 + i * 1.5 | 0) * 1000 }; return L;
 })();
 /* 獎勵箱：達成的獎勵先放進來，玩家自己按「領取」才會到手。永遠不會過期。
    k：lv 等級、ms 每日任務、st 集章、go 挑戰、car 整台車 */
@@ -35,6 +35,21 @@ var MAPS = {
   /* 只能買下一張；錢不夠或跳著買都不會扣錢 */
   buy: function (p, k) { if (!k || this.next(p) !== k || p.cr < this.cost(k)) return false; p.cr -= this.cost(k); p.maps[k] = 1; return true; }
 };
+/* 比賽獎金：照花的時間給，難的、要花錢解鎖的圖給得多。
+   PAR 是每張圖一圈的標準秒數（用賽道物理算出來的，test-pay.js 會核對），所以短圈的圖不能拿來刷錢。 */
+var Pay = {
+  PAR: { forest: 77, coast: 86, alpine: 97, city: 77, sakura: 97, desert: 93, volcano: 92, oval: 48, gey: 114, bay: 117, rok: 128, sno: 123, lav: 121, neo: 124, drm: 121, sto: 125, hwcity: 81, hwcoast: 79 },
+  K: { alpine: 1.12, volcano: 1.12, city: 1.05, sakura: 1.05, desert: 1.05, oval: .92 }, LV: [.75, 1, 1.45, 2.05], PF: [1, .78, .63, .52, .44, .38, .34, .32, .31, .3], RATE: 7400, ITEM: 6500, ROAD: 8200,
+  /* 道具地圖照解鎖順序，一張比一張多 */
+  k: function (t) { var i = MAPS.list.indexOf(t); return i >= 0 ? 1 + .13 * i : this.K[t] || 1; },
+  min: function (t, laps) { return (this.PAR[t] || 90) * laps / 60 + .4; },
+  place: function (p) { return this.PF[Math.min(p, this.PF.length) - 1]; },
+  /* 名次獎金。o = { t 地圖, laps, p 名次, n 車數, lv 難度, net 連線 }；和朋友比賽人少也不會變少 */
+  finish: function (o) { var rate = MAPS.list.indexOf(o.t) >= 0 ? this.ITEM : /^hw/.test(o.t) ? this.ROAD : this.RATE; return Math.round(rate * this.min(o.t, o.laps) * this.k(o.t) * this.place(o.p) * (o.net ? 1.2 : this.LV[o.lv]) * (.75 + .06 * (o.net ? 6 : o.n))); },
+  clean: function (t, laps) { return Math.round(1100 * this.min(t, laps) * this.k(t)); },
+  /* 計時賽每次破自己的紀錄：跑得越接近這台車的實力，拿得越多。故意慢慢跑再一點一點進步划不來 */
+  time: function (t, sec, par) { return Math.round(this.RATE * (this.PAR[t] || 90) / 60 * this.k(t) * Math.min(1, Math.max(.08, (par / sec - .7) / .25))); }
+};
 /* 玩法依車手等級一個一個打開。第一級只有生涯 */
 var UNLOCK = { career: 1, item: 1, race: 2, free: 2, sNet: 3, cup: 5, time: 6, road: 7, void: 8 }, UNLOCK_N = { race: 'Quick Race', free: 'Free Drive', sNet: 'Race Friends', item: 'Boost Brawl', cup: 'Championship', time: 'Time Trial', road: 'Highway Rush', void: 'Void Escape' };
 /* 每日任務：同一天每次打開都一樣，過了午夜（玩家當地時間）換三個新的 */
@@ -44,7 +59,7 @@ var MISSIONS = [
   ['near', 'Get 20 near misses', 20, 2], ['esc', 'Slip away from the void twice', 2, 2], ['vwin', 'Be the last car standing', 1, 2], ['rwin', 'Win a circuit race', 1, 2], ['cp', 'Pass 4 highway checkpoints', 4, 2]
 ];
 var Daily = {
-  PAY: 6000, XP: 120, ALL: 10000, CARD: { 3: 15000, 7: 40000 },
+  PAY: 6000, XP: 120, ALL: 10000, up: function (p) { return 1 + .05 * (Prog.at(p.xp || 0).l - 1); }, /* 等級越高，每日任務和集章的獎金跟著變多 */ CARD: { 3: 15000, 7: 40000 },
   key: function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); },
   pick: function (key) { var h = 2166136261, i; for (i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0; return [0, 1, 2].map(function (g) { var L = MISSIONS.filter(function (m) { return m[3] === g; }); h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return L[h % L.length][0]; }); },
   /* 換日：任務重抽；集章只會前進，中間隔幾天沒玩也不會歸零 */
@@ -52,9 +67,9 @@ var Daily = {
   of: function (id) { return MISSIONS.find(function (m) { return m[0] === id; }); },
   /* 記一筆進度，回傳剛完成的項目 [{ n, cr, xp }] */
   add: function (p, d, id, n) {
-    var D = this.roll(p, d), out = [], s = this; if (!(n > 0)) return out; D.m.forEach(function (m) { if (m[0] !== id || m[2]) return; var M = s.of(id); m[1] = Math.min(M[2], m[1] + n); if (m[1] >= M[2] - 1e-6) { m[2] = 1; Box.put(p, { k: 'ms', v: id, n: M[1], cr: s.PAY }); out.push({ n: M[1], cr: s.PAY, xp: s.XP }); } });
-    if (!D.all && D.m.every(function (m) { return m[2]; })) { D.all = 1; Box.put(p, { k: 'ms', v: 'all', n: 'All three daily missions', cr: s.ALL }); out.push({ n: 'All three daily missions', cr: s.ALL, xp: 0 }); } return out;
+    var D = this.roll(p, d), out = [], s = this; if (!(n > 0)) return out; D.m.forEach(function (m) { if (m[0] !== id || m[2]) return; var M = s.of(id); m[1] = Math.min(M[2], m[1] + n); if (m[1] >= M[2] - 1e-6) { m[2] = 1; var c = Math.round(s.PAY * s.up(p) / 100) * 100; Box.put(p, { k: 'ms', v: id, n: M[1], cr: c }); out.push({ n: M[1], cr: c, xp: s.XP }); } });
+    if (!D.all && D.m.every(function (m) { return m[2]; })) { D.all = 1; var a = Math.round(s.ALL * s.up(p) / 100) * 100; Box.put(p, { k: 'ms', v: 'all', n: 'All three daily missions', cr: a }); out.push({ n: 'All three daily missions', cr: a, xp: 0 }); } return out;
   },
   /* 今天第一次跑完一場：蓋一個章，第 3 和第 7 個有獎金，蓋滿七個換新卡 */
-  stamp: function (p, d) { var D = this.roll(p, d); if (D.on) return null; D.on = 1; D.st = D.st % 7 + 1; var c = this.CARD[D.st] || 0; if (c) Box.put(p, { k: 'st', v: D.st, cr: c }); return { st: D.st, cr: c }; }
+  stamp: function (p, d) { var D = this.roll(p, d); if (D.on) return null; D.on = 1; D.st = D.st % 7 + 1; var c = Math.round((this.CARD[D.st] || 0) * this.up(p) / 100) * 100; if (c) Box.put(p, { k: 'st', v: D.st, cr: c }); return { st: D.st, cr: c }; }
 };

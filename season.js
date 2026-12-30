@@ -1,9 +1,9 @@
 /* 錦標賽積分、單圈比較（分段與即時差距）、甩尾計分。只有規則和數字，沒有畫面，可以單獨測試。 */
 var SEASONS = {
-  brawl: { n: 'Brawl Cup', t: 'Four rounds of Boost Brawl', item: 1, laps: 2, prize: 70000, R: [['gey', 'dry', 'day'], ['bay', 'dry', 'day'], ['neo', 'dry', 'night'], ['lav', 'dry', 'dusk']] },
+  brawl: { n: 'Brawl Cup', t: 'Four rounds of Boost Brawl', item: 1, laps: 2, prize: 85000, R: [['gey', 'dry', 'day'], ['bay', 'dry', 'day'], ['neo', 'dry', 'night'], ['lav', 'dry', 'dusk']] },
   sprint: { n: 'Sprint Cup', t: 'Four short rounds', laps: 2, prize: 60000, R: [['forest', 'dry', 'day'], ['coast', 'dry', 'dusk'], ['city', 'wet', 'night'], ['oval', 'dry', 'day']] },
-  tour: { n: 'Grand Tour', t: 'All eight circuits', laps: 3, prize: 160000, R: [['forest', 'dry', 'day'], ['coast', 'dry', 'day'], ['sakura', 'dry', 'dusk'], ['desert', 'dry', 'day'], ['alpine', 'snow', 'day'], ['city', 'wet', 'night'], ['volcano', 'dry', 'dusk'], ['oval', 'dry', 'night']] },
-  storm: { n: 'Storm Cup', t: 'Five wet and snowy rounds', laps: 2, prize: 95000, R: [['coast', 'wet', 'dusk'], ['sakura', 'wet', 'day'], ['alpine', 'snow', 'night'], ['volcano', 'wet', 'day'], ['forest', 'wet', 'night']] }
+  tour: { n: 'Grand Tour', t: 'All eight circuits', laps: 3, prize: 230000, R: [['forest', 'dry', 'day'], ['coast', 'dry', 'day'], ['sakura', 'dry', 'dusk'], ['desert', 'dry', 'day'], ['alpine', 'snow', 'day'], ['city', 'wet', 'night'], ['volcano', 'dry', 'dusk'], ['oval', 'dry', 'night']] },
+  storm: { n: 'Storm Cup', t: 'Five wet and snowy rounds', laps: 2, prize: 110000, R: [['coast', 'wet', 'dusk'], ['sakura', 'wet', 'day'], ['alpine', 'snow', 'night'], ['volcano', 'wet', 'day'], ['forest', 'wet', 'night']] }
 };
 var Season = {
   PTS: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], FAST: 1,

@@ -15,23 +15,23 @@ var CAREER = [
     { n: 'Coast Road Duel', k: 'duel', track: 'hwcoast', laps: 1, riv: 2, lv: 1, pay: 13000 },
     { n: 'Club Final', k: 'race', track: 'forest', laps: 3, riv: 7, lv: 1, pay: 26000, end: 1 }] },
   { n: 'National Series', t: 'Snow, night traffic and faster rivals', ref: 'gt', col: '#8d6bd8', pool: ['gt', 'drift', 'ev', 'suv', 'rally', 'muscle', 'fr', 'truck'], E: [
-    { n: 'White Pass', k: 'race', track: 'alpine', laps: 2, riv: 7, lv: 1, wx: 'snow', pay: 20000 },
-    { n: 'Rush Hour', k: 'road', track: 'hwcoast', cp: [2, 4, 6], dens: 2, pay: 19000 },
-    { n: 'Lantern Night', k: 'item', track: 'drm', laps: 2, riv: 7, lv: 1, tod: 'dusk', pay: 19000 },
-    { n: 'Harbour After Dark', k: 'race', track: 'city', laps: 3, riv: 7, lv: 2, tod: 'night', pay: 24000 },
-    { n: 'National Final', k: 'race', track: 'volcano', laps: 3, riv: 9, lv: 2, tod: 'dusk', pay: 45000, end: 1 }] },
+    { n: 'White Pass', k: 'race', track: 'alpine', laps: 2, riv: 7, lv: 1, wx: 'snow', pay: 24000 },
+    { n: 'Rush Hour', k: 'road', track: 'hwcoast', cp: [2, 4, 6], dens: 2, pay: 24000 },
+    { n: 'Lantern Night', k: 'item', track: 'drm', laps: 2, riv: 7, lv: 1, tod: 'dusk', pay: 26000 },
+    { n: 'Harbour After Dark', k: 'race', track: 'city', laps: 3, riv: 7, lv: 2, tod: 'night', pay: 30000 },
+    { n: 'National Final', k: 'race', track: 'volcano', laps: 3, riv: 9, lv: 2, tod: 'dusk', pay: 65000, end: 1 }] },
   { n: 'World Tour', t: 'Supercars on the hardest circuits', ref: 'r9', col: '#d17636', pool: ['r9', 'awd', 'f2', 'gt', 'drift', 'ev', 'wasp'], E: [
-    { n: 'Crater Run', k: 'race', track: 'volcano', laps: 3, riv: 7, lv: 2, wx: 'wet', pay: 32000 },
-    { n: 'Two-Way Trouble', k: 'road', track: 'hwcity', cp: [3, 5, 7], two: true, pay: 30000 },
-    { n: 'Something Behind You', k: 'void', track: 'rok', riv: 7, lv: 1, pay: 30000 },
-    { n: 'Storm Front', k: 'race', track: 'coast', laps: 3, riv: 9, lv: 2, wx: 'wet', tod: 'night', pay: 36000 },
-    { n: 'World Final', k: 'race', track: 'desert', laps: 5, riv: 9, lv: 2, tod: 'dusk', pay: 80000, end: 1 }] },
+    { n: 'Crater Run', k: 'race', track: 'volcano', laps: 3, riv: 7, lv: 2, wx: 'wet', pay: 48000 },
+    { n: 'Two-Way Trouble', k: 'road', track: 'hwcity', cp: [3, 5, 7], two: true, pay: 46000 },
+    { n: 'Something Behind You', k: 'void', track: 'rok', riv: 7, lv: 1, pay: 46000 },
+    { n: 'Storm Front', k: 'race', track: 'coast', laps: 3, riv: 9, lv: 2, wx: 'wet', tod: 'night', pay: 55000 },
+    { n: 'World Final', k: 'race', track: 'desert', laps: 5, riv: 9, lv: 2, tod: 'dusk', pay: 130000, end: 1 }] },
   { n: 'Apex League', t: 'The fastest cars and the best drivers', ref: 'v12', col: '#cc3b20', pool: ['v12', 'hyper', 'proto', 'f2', 'wasp', 'r9', 'awd'], E: [
-    { n: 'Ice Kings', k: 'race', track: 'alpine', laps: 3, riv: 7, lv: 3, wx: 'snow', tod: 'night', pay: 50000 },
-    { n: 'Bank Holiday', k: 'race', track: 'oval', laps: 5, riv: 9, lv: 3, pay: 55000 },
-    { n: 'Event Horizon', k: 'void', track: 'neo', riv: 7, lv: 2, tod: 'night', pay: 50000 },
-    { n: 'Midnight Three', k: 'duel', track: 'hwcity', laps: 2, riv: 3, lv: 3, pay: 55000 },
-    { n: 'Apex Final', k: 'race', track: 'sakura', laps: 5, riv: 9, lv: 3, tod: 'dusk', pay: 220000, end: 1 }] }
+    { n: 'Ice Kings', k: 'race', track: 'alpine', laps: 3, riv: 7, lv: 3, wx: 'snow', tod: 'night', pay: 85000 },
+    { n: 'Bank Holiday', k: 'race', track: 'oval', laps: 5, riv: 9, lv: 3, pay: 85000 },
+    { n: 'Event Horizon', k: 'void', track: 'neo', riv: 7, lv: 2, tod: 'night', pay: 85000 },
+    { n: 'Midnight Three', k: 'duel', track: 'hwcity', laps: 2, riv: 3, lv: 3, pay: 90000 },
+    { n: 'Apex Final', k: 'race', track: 'sakura', laps: 5, riv: 9, lv: 3, tod: 'dusk', pay: 300000, end: 1 }] }
 ];
 var Career = {
   START: ['kei', 't86', 'lite'], CASH: 5000, NEED: 6,

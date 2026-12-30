@@ -14,6 +14,10 @@ ok(H.begin(), '開始'); beat(40); var g = function (x) { return x.ev.filter(fun
 B.put({ fin: [83.2, 41.1] }); beat(30); ok(H.P.some(function (p) { return p.a.fin && p.a.fin[0] === 83.2; }), '完賽時間有送到'); B.leave(); beat(10); ok(H.list().length === 2 && A.list().length === 2, '離開後名單更新');
 var C = mk(); all.push(C); C.open(false, 'abcdefgh', info('Late')); C.set('on'); beat(40); ok(g(C) === 0, '晚到的人等下一場'); H.begin(); beat(30); ok(g(C) === 1 && g(A) === 2, '第二場有晚到的人');
 var D = mk(), E = mk(); all.push(D, E); D.open(false, 'x', info('D')); E.open(false, 'x', info('E')); beat(60); ok(H.me.L.length === 4 && !(D.inside() && E.inside()), '最多四人');
+// 道具賽：設定只收得到道具地圖，事件掉包三成也剛好各到一次
+var ic = NetSafe.cfg({ md: 'item', track: 'gey', laps: 9 }); ok(ic && ic.md === 'item' && ic.laps === 3, '道具賽設定'); ok(!NetSafe.cfg({ track: 'gey' }) && !NetSafe.cfg({ md: 'item', track: 'forest' }) && !NetSafe.cfg({ md: 'item', track: 'sch' }), '地圖和玩法要對得上');
+ok(NetSafe.evts([[1, 'u', 'storm', 5, 2, ''], [2, 'u', 'constructor', 5, 2, ''], [3, 'h', 'bad', '<b>'], [4, 'g', 'x'], 'x', null, [5, 'g', 'abcdefgh:12']]).length === 2, '髒事件被丟掉');
+loss = .3; A.ev = []; C.ev = []; H.ld = 0; [H, A, C].forEach(function (x) { x.loaded(); }); beat(30); for (var q0 = 0; q0 < 12; q0++) { H.put({}); Net.ev.call(H, ['u', 'oil', q0, 0, '']); beat(6); } beat(40); [A, C].forEach(function (x, i) { var L = x.ev.filter(function (e) { return e[0] === 'ev'; }).map(function (e) { return e[1].e[3]; }); ok(L.length === 12 && L.every(function (v, j) { return v === j; }), '事件各到一次、順序正確 ' + i + '：' + L); });
 // 髒資料
 [null, 1, 'x', [], {}, { a: 1 }, { a: { i: 'bad id' } }, { a: { i: 'zzzzzzz1', n: { toString: null }, c: '__proto__', p: 'red;url(x)', L: 'abc', cfg: { track: 'constructor' }, tm: { eng: 1e99 } } }, { f: [1, 2] }, { f: 'x' }].forEach(function (o, i) { try { H.read('evil' + i, o); } catch (e) { ok(false, '髒資料 ' + i + ' ' + e); } }); var ev = H.P.find(function (p) { return p.a.i === 'zzzzzzz1'; }); ok(ev && ev.a.c === 'fr' && ev.a.p === '' && ev.a.cfg === null, '不合理的值被換掉'); ok(NetSafe.fast(new Array(NET.FL + 6).fill(NaN)) === null, 'NaN 擋下');
 // 動態：一台 AI 車跑，另一端重建

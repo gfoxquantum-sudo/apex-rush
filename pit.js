@@ -72,7 +72,7 @@ var Pit = {
     var ent = ((P.i0 - q) % n + n) % n * ds, vt = Math.min(P.limit, Math.sqrt(0.5 * mu * G / 0.0176)); p.ent = ent;
     if (!p.st) {
       p.inLane = false; var lapN = Math.floor((r.prog - P.i0) / n);
-      if (!r.me && ent < 420 && ent > 200 && p.seen !== lapN && r.prog > 0) { p.seen = lapN; p.want = this.decide(r, T, laps); }
+      if (!r.me && !r.net && ent < 420 && ent > 200 && p.seen !== lapN && r.prog > 0) { p.seen = lapN; p.want = this.decide(r, T, laps); }
       var br = Math.max(0, (v * v - vt * vt) / (2 * 5 * mu)) + 45; if (p.want && ent < Math.max(br, 70) && r.fin == null) { p.st = 'in'; p.skip = false; if (say) say('call', r); }
       else if (r.me && r.d * P.side > T.hw + 1.6 && q > P.i0 + 8 && q < P.i2 - 4 && r.face > 0.7 && v > 2 && r.moved) { p.st = 'in'; p.skip = q > P.boxes[p.box] - 14; if (say) say('call', r); }
       if (!p.st) return false;
