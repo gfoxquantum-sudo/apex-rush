@@ -9,7 +9,7 @@ var COACH = {
     touch: {}, phone: {}
   },
   STEPS: [
-    { id: 'charge', key: 'gas', t: 'Hold the throttle to charge', s: 'Let the bar reach the green zone, then wait for the lights to go out', when: function (q) { return q.hold && q.charge !== null; }, ok: function (q) { return q.charge > .8 || !q.hold; }, end: 0 },
+    { id: 'charge', key: 'gas', t: 'Tap the throttle to charge', s: 'Keep the bar in the green, then go flat out when the lights go out', when: function (q) { return q.hold && q.charge !== null; }, ok: function (q) { return q.charge > .8 || !q.hold; }, end: 0 },
     { id: 'gas', key: 'gas', t: 'Keep the throttle down', s: 'The car shifts gears by itself', ok: function (q) { return q.v > 14; }, end: 14 },
     { id: 'steer', key: 'str', t: 'Steer gently', s: 'Short taps work better than holding the key', phone: 'Turn the phone like a steering wheel', ok: function (q, m) { return (m.a = (m.a || 0) + (Math.abs(q.steer) > .15 ? q.dt : 0)) > .5; }, end: 14 },
     { id: 'line', key: '', t: 'Follow the line on the road', s: 'Green means go. Red means slow down', ok: function (q, m) { return m.t > 5; }, end: 6 },

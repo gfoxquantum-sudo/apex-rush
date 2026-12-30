@@ -2,3 +2,4 @@
 __pycache__/
 # 語音產生工具，需要本機的模型
 voice-build/
+trial/

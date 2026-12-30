@@ -5,7 +5,7 @@ var LESSON = [
   { id: 'gas', key: 'gas', t: 'Hold the throttle', s: 'The car shifts gears by itself', max: 25 },
   { id: 'gate', key: 'str', t: 'Steer through the three gates', s: 'Short, gentle taps. The car follows', max: 60 },
   { id: 'stop', key: 'brk', t: 'Brake and stop in the yellow box', s: 'Brakes work best in a straight line', max: 50 },
-  { id: 'drift', key: 'dft', t: 'Hold drift in a corner, then let go', s: 'Wait for the sparks to change colour. That is your boost', max: 75 },
+  { id: 'drift', key: 'dft', t: 'In a corner, steer and hold drift, then let go', s: 'Wait for the sparks to change colour. That is your boost', max: 75 },
   { id: 'box', key: '', t: 'Drive into a floating crystal', s: 'There is an item inside', max: 60 },
   { id: 'use', key: 'use', t: 'Use the item', s: 'Every item does something different', max: 20 },
   { id: 'race', key: '', t: 'Beat your coach to the finish', s: 'Everything you just learned. Go!', max: 90 }
@@ -17,8 +17,8 @@ Lesson.prototype = {
   gap: function (a, b) { var L = this.T.length, g = b - a; return g > L / 2 ? g - L : g < -L / 2 ? g + L : g; },
   /* 找一段直的路：從 s 往前，長 len 公尺，彎度最小 */
   flat: function (s, len) { var T = this.T, best = s, bc = 1e9; for (var a = 0; a < 420; a += 12) { var m = a / 60000; for (var k = 0; k < len; k += 6) m = Math.max(m, Math.abs(T.c[Math.floor((s + a + k) / T.ds) % T.n]) + a / 60000); if (m < bc) { bc = m; best = s + a; } } return best % T.length; },
-  layGates: function () { var s = this.flat(this.me.s + 55, 130), H = [3, -3, 2], self = this; this.gates = H.map(function (d, i) { return { s: (s + i * 55) % self.T.length, d: d, ok: 0 }; }); this.say('lay', this.gates); },
-  layBox: function () { this.box = { s: this.flat(this.me.s + 95, 60), L: Lesson.BL }; this.say('lay', this.box); },
+  layGates: function () { var s = this.flat(this.me.s + 95, 130), H = [3, -3, 2], self = this; this.gates = H.map(function (d, i) { return { s: (s + i * 55) % self.T.length, d: d, ok: 0 }; }); this.say('lay', this.gates); },
+  layBox: function () { this.box = { s: this.flat(this.me.s + 105, 60), L: Lesson.BL }; this.say('lay', this.box); },
   next: function () {
     this.i++; this.t = 0; this.wait = 0; this.tries = 0; var c = this.cur; if (!c) { this.over = true; return; }
     if (c.id === 'gate') this.layGates(); if (c.id === 'stop') this.layBox(); if (c.id === 'race') { this.fin = (this.me.s + 650) % this.T.length; this.far = 650; this.p0 = this.me.s; this.c0 = 0; this.say('race', this.fin); } this.say('step', c);
@@ -30,7 +30,7 @@ Lesson.prototype = {
     if (c.id === 'gas') { if (v > 15) return this.ok(); }
     else if (c.id === 'gate') {
       var left = 0; this.gates.forEach(function (g, i) { if (g.ok) return; var q = s.gap(g.s, m.s); if (q > -1 && q < 9) { g.ok = Math.abs(m.d - g.d) < Lesson.GW ? 1 : 2; s.say(g.ok === 1 ? 'gate' : 'miss', i); } else if (q > 9 && q < 200) g.ok = 2; if (!g.ok) left++; });
-      if (!left) { var n = this.gates.filter(function (g) { return g.ok === 1; }).length; if (n >= 2 || ++this.tries > 2) return this.ok(); this.layGates(); }
+      if (!left) { var n = this.gates.filter(function (g) { return g.ok === 1; }).length; if (n >= 2 || ++this.tries > 2) return this.ok(); this.say('again', n); this.layGates(); }
     } else if (c.id === 'stop') { var q = this.gap(this.box.s, m.s); if (v < 1.2 && q > -1.5 && q < this.box.L + 1.5) { this.say('stop'); return this.ok(); } if (q > this.box.L + 10 && q < 300) { if (++this.tries > 2) return this.ok(); this.say('far'); this.layBox(); } }
     else if (c.id === 'drift') { if (this.mini0 === undefined) this.mini0 = this.mini; if (this.mini > this.mini0) return this.ok(); }
     else if (c.id === 'box') { if (K.it && !(K.roll > 0)) return this.ok(); }

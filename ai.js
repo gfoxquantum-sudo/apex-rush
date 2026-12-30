@@ -37,8 +37,8 @@ var AI = {
   /* 給播報員的即時消息：誰、做了什麼、對誰 */
   tell: function (r, k, q) { if (q && q.traf) return; this.news.push({ r: r, k: k, q: q || null, t: this.now }); if (this.news.length > 12) this.news.shift(); },
   think: function (r, R, T, dt, hold, props) {
-    var a = r.ai, p = r.per, c = r.car, v = Math.max(r.v, 0), n = T.n, i0 = r.loc.i, lim = T.hw - 1.15, self = this, fz = T.FZ ? T.FZ[i0] : 0, fk = 0;
-    if (fz) { var fo = T.forks[fz - 1], fs = r.s < fo.n0 ? fo.n0 - r.s : r.s < fo.n1 ? 0 : -1; if (a.fz !== fz) { a.fz = fz; a.br = Math.random() < .64 ? fo.br : -fo.br; } if (fs === 0) a.br = r.d > 0 ? 1 : -1; if (fs >= 0 && fs < 26 + v * 1.1) fk = a.br; } else a.fz = a.br = 0; /* 分岔：提早選一邊，過了島的尖端就不再換 */ a.cap = 0; a.clock += dt;
+    var a = r.ai, p = r.per, c = r.car, v = Math.max(r.v, 0), n = T.n, i0 = r.loc.i, lim = T.hw - 1.15, self = this, fz = T.FZ ? T.FZ[i0] : 0, fk = 0, fm = 1.7;
+    if (fz) { var fo = T.forks[fz - 1], fs = r.s < fo.n0 ? fo.n0 - r.s : r.s < fo.n1 ? 0 : -1; if (a.fz !== fz) { a.fz = fz; a.br = Math.random() < .64 ? fo.br : -fo.br; } if (fs > 0) fm = 3.2; if (fs === 0) a.br = r.d > 0 ? 1 : -1; if (fs >= 0 && fs < 34 + v * 1.8) fk = a.br; } else a.fz = a.br = 0; /* 分岔：提早選一邊，過了島的尖端就不再換 */ a.cap = 0; a.clock += dt;
     if (hold) { a.go = 0; c.in.throttle = 0; c.in.brake = 1; return; } a.go += dt; if (a.go < a.react) { a.hold = true; return; } a.hold = false;
 
     // ── 前方彎道
@@ -98,7 +98,7 @@ var AI = {
 
     // ── 在九條候選路線中挑成本最低的
     var best = prefer, bc = 1e9, cur = r.d; for (var L = -4; L <= 4.01; L += .5) {
-      var d = L / 4 * lim, cost = Math.abs(d - prefer) * 1 + Math.abs(d - line) * (inTurn ? .5 : .12) + Math.abs(d - cur) * .16 + (T.def.hwy ? Math.abs(d - (a.pick === undefined ? cur : a.pick)) * .7 : 0) + (T.two && d > -1.2 ? 26 + d * 2 : 0) + (fk && d * fk < 1.7 ? 30 + 9 * (1.7 - d * fk) : 0); // 對開公路：對向車道能不走就不走
+      var d = L / 4 * lim, cost = Math.abs(d - prefer) * 1 + Math.abs(d - line) * (inTurn ? .5 : .12) + Math.abs(d - cur) * .16 + (T.def.hwy ? Math.abs(d - (a.pick === undefined ? cur : a.pick)) * .7 : 0) + (T.two && d > -1.2 ? 26 + d * 2 : 0) + (fk && d * fk < fm ? 30 + 9 * (fm - d * fk) : 0); // 對開公路：對向車道能不走就不走
       near.forEach(function (m) {
         var q = m.q, qd = q.d + q.la * clamp(m.g / Math.max(v, 8), 0, .9), w = m.bad ? 3.3 : q.wide ? q.wide + 1.3 : 2.25 * roomK, lat = Math.abs(d - qd);
         if (q.traf) { // 車流：看得更遠，打了方向燈的車兩個車道都當作有人
@@ -119,7 +119,7 @@ var AI = {
     // ── 側向移動速度：平常柔順，閃避時快
     var rate = (st === 'dodge' ? 6.5 : st === 'attack' ? 2.4 + agg * 2.2 : st === 'defend' ? 3 : 2) * clamp(v / 14, .3, 1);
     if (T.def.hwy) { a.pick = best; rate = 3.6 * clamp(v / 14, .3, 1); var vt = clamp((best - a.tgt) * 1.6, -rate, rate); a.tv = (a.tv || 0) + clamp(vt - (a.tv || 0), -7 * dt, 7 * dt); a.tgt += a.tv * dt; if (v < 4) a.tgt += clamp(r.d - a.tgt, -4 * dt, 4 * dt); } // 高速變換車道要有緩急，太猛會甩尾
-    else { if (fk) { best = fk * Math.max(best * fk, 1.7); if (a.tgt * fk < 1.7) rate = Math.max(rate, 6.5); } a.tgt += clamp(best - a.tgt, -rate * dt, rate * dt); } a.off = a.tgt - line; a.want = a.tgt;
+    else { if (fk) { best = fk * Math.max(best * fk, fm); if (a.tgt * fk < fm) rate = Math.max(rate, 6.5); } a.tgt += clamp(best - a.tgt, -rate * dt, rate * dt); } a.off = a.tgt - line; a.want = a.tgt;
 
     // ── 車速：跟車距離、閃避減速、晚煞
     near.forEach(function (m) {

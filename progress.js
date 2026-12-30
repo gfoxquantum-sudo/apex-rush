@@ -25,8 +25,18 @@ var Prog = {
   /* 一場比賽的經驗：跑得久、名次好就多，最後一名也有 */
   race: function (sec, p, n) { return Math.round(70 + Math.min(sec, 420) * .7 + (n > 1 ? 170 * (n - p) / (n - 1) : 60) + (p === 1 && n > 1 ? 60 : 0)); }
 };
+/* 道具賽地圖：第一張免費，之後照順序用獎金一張一張解鎖，越後面越難也越貴 */
+var MAPS = {
+  list: ['gey', 'bay', 'drm', 'sno', 'rok', 'neo', 'lav', 'sto'], price: [0, 20000, 35000, 55000, 80000, 110000, 150000, 200000], lv: [0, 1, 1, 1, 2, 2, 3, 3], LV: ['Gentle', 'Tricky', 'Tough', 'Brutal'],
+  /* 舊存檔：已經在那張圖撿到星屑的，直接算解鎖過 */
+  init: function (p) { if (p.maps && typeof p.maps === 'object') return; p.maps = {}; for (var k in p.shard || {}) if (p.shard[k]) p.maps[k] = 1; },
+  has: function (p, k) { return this.list.indexOf(k) < 1 || !!(p.maps && p.maps[k]); }, cost: function (k) { return this.price[this.list.indexOf(k)] || 0; },
+  next: function (p) { var s = this; return this.list.find(function (k) { return !s.has(p, k); }) || ''; },
+  /* 只能買下一張；錢不夠或跳著買都不會扣錢 */
+  buy: function (p, k) { if (!k || this.next(p) !== k || p.cr < this.cost(k)) return false; p.cr -= this.cost(k); p.maps[k] = 1; return true; }
+};
 /* 玩法依車手等級一個一個打開。第一級只有生涯 */
-var UNLOCK = { career: 1, race: 2, free: 2, sNet: 3, item: 4, cup: 5, time: 6, road: 7, void: 8 }, UNLOCK_N = { race: 'Quick Race', free: 'Free Drive', sNet: 'Race Friends', item: 'Boost Brawl', cup: 'Championship', time: 'Time Trial', road: 'Highway Rush', void: 'Void Escape' };
+var UNLOCK = { career: 1, item: 1, race: 2, free: 2, sNet: 3, cup: 5, time: 6, road: 7, void: 8 }, UNLOCK_N = { race: 'Quick Race', free: 'Free Drive', sNet: 'Race Friends', item: 'Boost Brawl', cup: 'Championship', time: 'Time Trial', road: 'Highway Rush', void: 'Void Escape' };
 /* 每日任務：同一天每次打開都一樣，過了午夜（玩家當地時間）換三個新的 */
 var MISSIONS = [
   ['race', 'Finish 3 races', 3, 0], ['pod', 'Finish on the podium twice', 2, 0], ['km', 'Drive 15 km', 15, 0], ['xp', 'Earn 700 XP', 700, 0],

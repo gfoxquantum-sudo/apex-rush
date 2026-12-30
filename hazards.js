@@ -2,14 +2,14 @@
    原則：每個機關出手前都有看得懂的預告，而且永遠留一條過得去的路；被打到只是打轉，不會壞車。
    位置用 s（沿賽道的公尺）和 d（離中心線的公尺）表示。 */
 var ARENA = {
-  gey: { vent: [8, 'steam'], hop: 2, roll: [3, 'log', 9] },
-  bay: { hop: 8, roll: [4, 'ball', 8], vent: [3, 'water'] },
-  rok: { fall: [1.5, 'rock'], roll: [4, 'rock', 11], hop: 3 },
-  sno: { roll: [6, 'snow', 12], ice: 5, fall: [2.8, 'ice'], hop: 2 },
-  lav: { vent: [7, 'lava'], fall: [2, 'lava'], hop: 3 },
-  neo: { crush: 5, swing: [3, 'ball'], hop: 3 },
-  drm: { hop: 6, roll: [5, 'lamp', 9], swing: [2, 'bell'] },
-  sto: { fall: [1.15, 'bolt'], twist: 2, ice: 3, hop: 3 }
+  gey: { vent: [10, 'steam'], hop: 3, roll: [4, 'log', 9] },
+  bay: { hop: 11, roll: [6, 'ball', 9], vent: [5, 'water'] },
+  drm: { hop: 9, roll: [8, 'lamp', 10], swing: [4, 'bell'] },
+  sno: { roll: [10, 'snow', 13], ice: 8, fall: [2.4, 'ice'], hop: 3 },
+  rok: { fall: [1.3, 'rock'], roll: [7, 'rock', 12], hop: 5, swing: [2, 'ball'] },
+  neo: { crush: 9, swing: [6, 'ball'], hop: 4 },
+  lav: { vent: [13, 'lava'], fall: [1.5, 'lava'], roll: [4, 'rock', 11], hop: 4 },
+  sto: { fall: [.95, 'bolt'], twist: 4, ice: 6, swing: [3, 'bell'], hop: 4 }
 };
 function Hazards(T, B, used) {
   this.T = T; this.B = B; this.t = 0; this.rage = 1; var A = this.A = ARENA[T.id] || {}, s = this, W = T.hw, n = T.n, ds = T.ds, L = T.length, i, k = 0, rnd = function (q) { return hash2(q * 7.3 + T.id.charCodeAt(0), q + T.id.charCodeAt(1)); }; used = used || [];

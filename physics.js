@@ -471,13 +471,13 @@ P.step = function () {
     this.tc += (want0 - this.tc) * dt / (want0 < this.tc ? 0.02 : 0.08);
     thr *= this.tc; this.tcOn = this.tc < 0.93;
   }
-  var yaw = this.o[1], esc = 0; this.escOn = false;
+  var yaw = this.o[1], esc = 0, sf = this.ext && this.ext.soft ? 1.7 : 1; /* 道具賽的玩家：穩定系統晚一點、輕一點介入，換車道不掉速 */ this.escOn = false;
   if (this.air) { thr = 0; brk = 0; this.tcOn = false; }
   if (this.assist.esc && spd > 7 && !this.air && !(this.ext && this.ext.slide)) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
     var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;
     ref = clamp(ref, -cap, cap); esc = yaw - ref;
     var beta = Math.atan2(dot(this.v, Lf), spd);
-    if (Math.abs(esc) > (this.stab ? Math.min(f0.es[0], 0.2) : f0.es[0]) || Math.abs(beta) > (this.stab ? Math.min(f0.es[1], 0.24) : f0.es[1])) { this.escOn = true; thr *= clamp(1 - Math.abs(esc) * 2 * (this.stab ? Math.max(f0.ek, 0.9) : f0.ek), 0.15, 1); } else esc = 0;
+    if (Math.abs(esc) > (this.stab ? Math.min(f0.es[0], 0.2) : f0.es[0]) * sf || Math.abs(beta) > (this.stab ? Math.min(f0.es[1], 0.24) : f0.es[1]) * sf) { if (sf > 1) esc *= .4; this.escOn = true; thr *= clamp(1 - Math.abs(esc) * 2 * (this.stab ? Math.max(f0.ek, 0.9) : f0.ek), 0.15, 1); } else esc = 0;
   }
   this.absOn = false;
 
@@ -654,6 +654,8 @@ P.step = function () {
   if (s.fly) this.flight(force, Tb, F, Lf, U, spd, mass);
   Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
 
+  // 防打轉（輔助，設定裡可以關）：車尾滑超過約 7 度就把車頭扶回行進方向，滑多少扶多少；小角度的甩尾不管
+  if (this.guard && !this.air && spd > 6) { var gb = Math.atan2(dot(this.v, Lf), spd), gx = Math.abs(gb) - .12; if (gx > 0) Tb[1] += s.I[1] * clamp(Math.sign(gb) * gx * 34 - (yaw * gb < 0 ? yaw * 5 * Math.min(1, gx * 8) : 0), -9, 9); }
   // 道具賽的額外推力與力矩（公尺/秒²、弧度/秒²），見 items.js
   var EX = this.ext; if (EX) { Fb[2] += EX.f * mass; Fb[0] += EX.l * mass; Tb[0] += EX.p * s.I[0]; Tb[1] += EX.y * s.I[1]; Tb[2] += EX.r * s.I[2]; }
 

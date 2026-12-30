@@ -18,22 +18,25 @@ var TRACKS = {
   oval: { name: 'Gale Speedway', place: 'Steep banked oval', hw: 8.5, wall: 13, amp: 3, theme: 'oval', bank: 0.24, pts: [
     [0, -120, 3], [0, 60, 3], [0, 230, 3], [45, 370, 3], [175, 445, 3], [310, 400, 3], [375, 270, 3], [385, 60, 3], [380, -130, 3], [335, -300, 3], [200, -385, 3], [60, -335, 3], [5, -230, 3]] },
   // 競技場（道具賽和黑洞逃生專用）：路更寬、沒有維修站，機關寫在 hazards.js。arena = 機關表的名字，hue = 燈光主色
-  gey: { name: 'Geyser Gulch', place: 'Steam vents throw you skyward', hw: 9, wall: 13.5, amp: 7, theme: 'forest', arena: 1, hue: ['#5ff0c8', '#1c6b58'], k: 1.4, fork: [[.42, 15, 5, 5, -2.5, 0], [.8, 6, 14, 0, 4, 1]], pts: [
-    [0, -120, 4], [0, 0, 4], [0, 120, 6], [40, 210, 10], [130, 240, 14], [205, 185, 17], [205, 90, 13], [245, 15, 9], [335, 0, 6], [385, -80, 5], [335, -165, 5], [225, -170, 8], [150, -215, 9], [55, -220, 5]] },
-  bay: { name: 'Bounce Bay', place: 'Trampolines by the sea', hw: 9, wall: 13.5, amp: 6, theme: 'coast', sea: 0, arena: 1, hue: ['#ff7ac8', '#0f6f8f'], k: 1.24, fork: [[.45, 14, 6, 4, -1, 0]], pts: [
-    [0, -100, 5], [0, 30, 5], [10, 150, 7], [80, 225, 11], [180, 205, 16], [235, 115, 19], [320, 85, 16], [405, 140, 12], [485, 100, 9], [490, -10, 8], [405, -80, 10], [290, -75, 13], [205, -20, 12], [130, -80, 9], [95, -190, 6], [25, -205, 5]] },
-  rok: { name: 'Rockfall Canyon', place: 'Watch the shadows above', hw: 9, wall: 13.5, amp: 9, theme: 'desert', arena: 1, hue: ['#ffb24a', '#7a2c12'], k: 1.22, fork: [[.36, 5, 16, 7, -2, -1], [.8, 15, 5, -1, 5, 1]], pts: [
-    [0, -140, 6], [0, 20, 6], [-10, 170, 9], [50, 275, 14], [160, 285, 19], [235, 205, 22], [330, 190, 24], [420, 250, 20], [510, 200, 15], [500, 90, 12], [405, 55, 10], [305, 75, 13], [205, 60, 15], [170, -40, 11], [240, -120, 8], [200, -215, 7], [90, -235, 6]] },
-  sno: { name: 'Snowball Slope', place: 'Giant snowballs and sheet ice', hw: 9, wall: 13.5, amp: 13, theme: 'alpine', arena: 1, hue: ['#9fe0ff', '#2b4c7a'], k: 1.34, fork: [[.4, 14, 6, -2, 6, 1], [.82, 6, 15, 4, -2, 0]], pts: [
-    [0, -100, 20], [0, 40, 24], [30, 160, 30], [130, 205, 38], [210, 130, 43], [300, 120, 46], [360, 205, 49], [460, 195, 45], [495, 90, 38], [420, 10, 32], [310, 0, 27], [230, -75, 24], [240, -175, 21], [150, -235, 18], [45, -205, 18]] },
-  lav: { name: 'Lava Leap', place: 'The road spits fire', hw: 9, wall: 13.5, amp: 8, theme: 'volcano', arena: 1, hue: ['#ff6a1e', '#3a0c08'], k: 1.3, fork: [[.45, 6, 15, 5, -1, -1], [.8, 15, 5, 0, 4, 0]], pts: [
-    [0, -130, 10], [0, 10, 11], [0, 140, 15], [70, 225, 21], [180, 215, 25], [240, 120, 27], [340, 90, 27], [420, 160, 24], [520, 130, 20], [535, 20, 16], [440, -50, 14], [330, -30, 17], [230, -80, 16], [200, -185, 12], [100, -235, 10], [20, -215, 10]] },
-  neo: { name: 'Piston Works', place: 'Giant crushers and swinging hammers', hw: 9, wall: 11.6, amp: 0.6, theme: 'city', arena: 1, hue: ['#ff3df0', '#1c1450'], k: 1.36, fork: [[.4, 13, 7, 6, 0, -1], [.82, 7, 13, 0, 5, 1]], pts: [
-    [0, -100, 2], [0, 40, 2], [0, 160, 2], [45, 220, 3], [140, 225, 4], [210, 265, 5], [300, 268, 6], [355, 215, 5], [355, 120, 4], [390, 60, 3], [395, -40, 2], [350, -105, 2], [265, -115, 2.5], [215, -165, 3], [205, -235, 3], [150, -275, 2], [60, -270, 2], [5, -215, 2]] },
-  drm: { name: 'Lantern Festival', place: 'Bounce on the giant drums', hw: 9, wall: 13, amp: 7, theme: 'sakura', arena: 1, hue: ['#ff5a7a', '#4f1a3c'], k: 1.3, fork: [[.45, 15, 5, 5, -1, 0], [.85, 6, 13, 0, 4, 0]], pts: [
-    [0, -110, 4], [0, 20, 4], [20, 140, 8], [110, 205, 13], [215, 170, 17], [265, 75, 20], [355, 35, 21], [440, 80, 18], [505, 0, 14], [460, -100, 10], [350, -115, 9], [260, -65, 11], [175, -110, 9], [140, -205, 6], [45, -220, 4]] },
-  sto: { name: 'Storm Bowl', place: 'Lightning and roaming twisters', hw: 10, wall: 14, amp: 3, theme: 'oval', bank: 0.2, arena: 1, hue: ['#8fb4ff', '#1b2140'], k: 1.42, fork: [[.35, 7, 15, 6, -1, 0], [.72, 15, 7, -1, 5, 1]], pts: [
-    [0, -120, 3], [0, 60, 3], [30, 200, 4], [130, 285, 7], [260, 275, 10], [355, 180, 10], [345, 60, 7], [275, -25, 4], [305, -130, 3], [240, -245, 3], [120, -275, 3], [25, -225, 3]] },
+  /* 駕訓場：只給第一堂課用。開頭一段長直線，沒有跳台、斷軌、岔路和機關，路面素色才看得清楚黃色停車格 */
+  sch: { name: 'Driving School', place: 'Wide, flat and empty', hw: 9.5, wall: 15, amp: 2, theme: 'forest', arena: 1, school: 1, hue: ['#ffc52e', '#2f6b4a'], pts: [
+    [0, -290, 4], [0, -110, 4], [0, 80, 4], [0, 270, 4], [55, 385, 4.5], [170, 415, 5], [262, 345, 5.5], [262, 225, 5.5], [310, 130, 5], [410, 75, 5], [450, -40, 5], [405, -150, 5], [290, -200, 4.5], [235, -290, 4], [175, -385, 4], [75, -405, 4], [10, -355, 4]] },
+  gey: { name: 'Geyser Gulch', place: 'Steam vents throw you skyward', hw: 9, wall: 13.5, amp: 7, theme: 'forest', arena: 1, hue: ['#5ff0c8', '#1c6b58'], fork: [[.127, 24, 20, 5, -3, 0, 390], [.739, 18, 28, -2, 6, 1, 430]], pts: [
+    [0, -238, 4], [0, 0, 4], [84, 140, 7.5], [0, 274, 6], [19, 430, 15], [153, 512, 12], [259, 447, 18], [367, 511, 21], [458, 422, 22.5], [358, 218, 17.5], [391, -42, 8.5], [625, 35, 3], [837, -164, 4.5], [704, -328, 5.5], [511, -328, 9], [290, -529, 12.5], [187, -460, 7], [90, -445, 5.5]] },
+  bay: { name: 'Bounce Bay', place: 'Trampolines by the sea', hw: 9, wall: 13.5, amp: 6, theme: 'coast', sea: 0, arena: 1, hue: ['#ff7ac8', '#0f6f8f'], fork: [[.11, 26, 18, 6, -1, 0, 420], [.54, 18, 28, -2, 7, 1, 430]], pts: [
+    [39, -171, 5], [39, 51, 5], [103, 129, 6], [72, 296, 10.5], [161, 405, 13], [400, 374, 21.5], [458, 313, 26.5], [476, 252, 23], [599, 85, 20], [701, 125, 14.5], [753, 229, 14], [845, 238, 8.5], [887, 91, 13.5], [821, 22, 8], [649, -114, 12], [547, -134, 16], [440, -170, 14.5], [352, -18, 14], [291, -16, 13], [258, -146, 10], [302, -263, 8], [212, -319, 6.5], [150, -409, 7], [39, -351, 5]] },
+  rok: { name: 'Rockfall Canyon', place: 'Watch the shadows above', hw: 9, wall: 13.5, amp: 9, theme: 'desert', arena: 1, hue: ['#ffb24a', '#7a2c12'], fork: [[.164, 20, 30, 8, -3, -1, 460], [.644, 28, 20, -3, 8, 1, 430]], pts: [
+    [0, -237, 6], [0, 34, 6], [84, 174, 8], [-23, 294, 12], [27, 471, 17.5], [304, 482, 25.5], [380, 317, 28.5], [467, 275, 31.5], [517, 327, 32], [640, 405, 25.5], [709, 395, 24], [779, 377, 19], [856, 110, 15], [623, 51, 10], [541, 124, 15.5], [338, 127, 19], [225, -94, 14.5], [423, -202, 6], [322, -338, 10], [223, -358, 3.5], [117, -417, 6]] },
+  sno: { name: 'Snowball Slope', place: 'Giant snowballs and sheet ice', hw: 9, wall: 13.5, amp: 13, theme: 'alpine', arena: 1, hue: ['#9fe0ff', '#2b4c7a'], fork: [[.159, 28, 20, -3, 8, 1, 430], [.527, 20, 28, 8, -3, 0, 460]], pts: [
+    [0, -190, 21], [0, 76, 26.5], [-55, 301, 38], [232, 406, 51], [385, 305, 52.5], [497, 157, 57.5], [587, 204, 58], [562, 329, 59], [645, 410, 62], [740, 315, 65.5], [915, 325, 57], [954, 201, 47], [811, 22, 40], [585, 8, 30], [444, -167, 26], [523, -324, 20], [266, -477, 17.5], [169, -425, 19], [63, -431, 18]] },
+  lav: { name: 'Lava Leap', place: 'The road spits fire', hw: 9, wall: 13.5, amp: 8, theme: 'volcano', arena: 1, hue: ['#ff6a1e', '#3a0c08'], fork: [[.302, 20, 28, 8, -2, -1, 430], [.829, 28, 20, -2, 7, 0, 430]], pts: [
+    [0, -242, 10], [0, 19, 11.5], [14, 257, 17.5], [-24, 358, 23.5], [74, 445, 24.5], [337, 368, 30], [354, 282, 32], [409, 176, 33.5], [608, 137, 34.5], [817, 305, 29.5], [866, 312, 26], [946, 302, 28], [1029, 66, 17], [860, -156, 17.5], [713, -45, 16], [636, -55, 16.5], [596, -151, 24.5], [404, -192, 18.5], [404, -341, 15], [242, -493, 7], [3, -414, 10]] },
+  neo: { name: 'Piston Works', place: 'Giant crushers and swinging hammers', hw: 9, wall: 11.6, amp: 0.6, theme: 'city', arena: 1, hue: ['#ff3df0', '#1c1450'], fork: [[.215, 26, 22, 8, 0, -1, 430], [.557, 22, 26, 0, 8, 1, 420]], pts: [
+    [0, -195, 2], [0, 78, 2], [46, 159, 5], [10, 264, 3.5], [121, 391, 3.5], [231, 430, 4], [340, 581, 7], [477, 612, 8], [647, 587, 7.5], [698, 439, 5], [631, 306, 6.5], [670, 231, 5], [778, 205, 3.5], [807, 55, 4], [842, -26, 0], [693, -222, 6], [483, -227, 4], [426, -267, 5.5], [423, -427, 4], [354, -634, 4], [151, -503, 2.5], [21, -517, 1.5], [-14, -394, 2]] },
+  drm: { name: 'Lantern Festival', place: 'Bounce on the giant drums', hw: 9, wall: 13, amp: 7, theme: 'sakura', arena: 1, hue: ['#ff5a7a', '#4f1a3c'], fork: [[.31, 28, 20, 7, -2, 0, 430], [.583, 20, 28, -2, 7, 1, 430]], pts: [
+    [0, -199, 4], [0, 36, 4], [-38, 120, 5.5], [35, 211, 13.5], [205, 220, 13.5], [254, 341, 18], [345, 368, 18.5], [405, 315, 24.5], [411, 150, 26], [635, 0, 26.5], [837, 125, 24.5], [898, 87, 23], [894, 1, 18.5], [959, -120, 14.5], [783, -226, 11], [586, -244, 7], [406, -17, 16], [281, -169, 13.5], [324, -277, 9.5], [231, -464, 9], [58, -418, 4]] },
+  sto: { name: 'Storm Bowl', place: 'Lightning and roaming twisters', hw: 10, wall: 14, amp: 3, theme: 'oval', bank: 0.2, arena: 1, hue: ['#8fb4ff', '#1b2140'], fork: [[.235, 20, 28, 8, -2, 0, 460], [.581, 28, 20, -2, 8, 1, 430]], pts: [
+    [0, -223, 3], [0, 111, 3], [136, 217, 3.5], [32, 411, 4.5], [352, 572, 12.5], [540, 458, 10.5], [682, 424, 13], [667, 257, 7], [620, 77, 10.5], [520, 78, 7.5], [470, -10, 6.5], [616, -246, 6], [516, -482, -1.5], [363, -438, 2], [296, -593, 7.5], [164, -591, 1], [158, -404, 1], [24, -377, 3]] },
   // 公路（飆車模式用）：六線道、沒有維修站與緩衝區
   hwcity: { name: 'City Loop Expressway', place: 'Six-lane city highway', hw: 11, wall: 13.2, amp: 0.6, theme: 'city', hwy: 1, pts: [
     [0, -470, 3], [0, -220, 3], [0, 40, 4], [10, 300, 7], [90, 540, 10], [300, 690, 10], [560, 690, 7], [740, 520, 4], [770, 270, 3], [745, 20, 3], [800, -230, 5], [800, -480, 8], [650, -690, 9], [400, -740, 7], [150, -690, 4]] },
@@ -93,7 +96,7 @@ TP.locate = function (x, z, o) {
   return o;
 };
 TP.height = function (x, z, o) {
-  this.locate(x, z, o); if (o.isl > 0) return o.yi + Math.min(3.2, o.wd * .17) * smooth(.7, 5, o.isl) * (1 + .35 * noise2(x / 5, z / 5)); var ad = Math.abs(o.d), w = this.wallO(o), road = o.y - o.bank * clamp(o.d, -18, 18);
+  this.locate(x, z, o); if (o.isl > 0) return o.yi + (Math.min(3.2, o.wd * .17) * smooth(.7, 5, o.isl) + Math.max(0, Math.min(4.5, (o.wd - 24) * .2)) * smooth(4, 17, o.isl)) * (1 + .35 * noise2(x / 5, z / 5)); var ad = Math.abs(o.d), w = this.wallO(o), road = o.y - o.bank * clamp(o.d, -18, 18);
   var e = o.d * this.pit.side > 0 && this.ext[o.i] > .01 && w > this.wallD + .01 ? (w - this.wallD) / (this.pit.out - this.wallD) : 0; // 維修大樓底下整平，草坡退到樓房後面
   if (e > 0) { var q = w + 12 * e; road -= .3 * e * smooth(w + .3, w + 1.4, ad); return ad < q ? road : lerp(road, this.hills(x, z), smooth(q, q + (this.def.theme === 'city' ? 14 : 30), ad)); }
   if (ad < w - 2) return road; return lerp(road, this.hills(x, z), smooth(w - 2, w + (this.def.theme === 'city' ? 14 : 30), ad));
@@ -205,14 +208,15 @@ TP.drive = function (car, ai) {
 };
 
 /* 哪些地圖給哪種玩法用 */
-var isArena = function (k) { return !!(TRACKS[k] && TRACKS[k].arena); }, CIRCUITS = Object.keys(TRACKS).filter(function (k) { return !TRACKS[k].hwy && !TRACKS[k].arena; }), ARENAS = Object.keys(TRACKS).filter(isArena);
+var isArena = function (k) { return !!(TRACKS[k] && TRACKS[k].arena); }, CIRCUITS = Object.keys(TRACKS).filter(function (k) { return !TRACKS[k].hwy && !TRACKS[k].arena; }), ARENAS = Object.keys(TRACKS).filter(function (k) { return isArena(k) && !TRACKS[k].school; });
 
 /* ── 地形變化：斷軌、雙層岔路、捷徑、起伏路。道具賽每張地圖的組合不同；一般賽道只有一條小捷徑（藏東西用）
    side 捷徑：沿著彎道內側走的小路，中間用石堆和主路隔開 { a, b 起訖公尺, sd 哪一側, m 石堆離中心線, c 小路中心, o 外緣 }
    gaps 斷軌：整條路斷掉，要飛過去 { a, b }；decks 高架：半邊路面升高 { a, b, up 上坡長, H 高度, e 內緣離中心線 } */
 var FEAT = {
-  gey: { side: 2, gap: 1, hump: 1, mat: ['wood', 2] }, bay: { side: 1, gap: 1, deck: 1, mat: ['wood', 2] }, rok: { side: 1, gap: 2, hump: 1, mat: ['sand', 2] }, sno: { side: 2, gap: 1, hump: 1, mat: ['snow', 3] },
-  lav: { side: 1, gap: 2, deck: 1, mat: ['grate', 1] }, neo: { side: 1, gap: 1, deck: 2, mat: ['grate', 2] }, drm: { side: 1, gap: 1, deck: 1, mat: ['wood', 3] }, sto: { side: 1, gap: 2, hump: 1, mat: ['grate', 1] }
+  sch: {},
+  gey: { side: 2, gap: 1, hump: 1, mat: ['wood', 3] }, bay: { side: 2, gap: 2, deck: 1, mat: ['wood', 3] }, rok: { side: 2, gap: 2, deck: 1, hump: 1, mat: ['sand', 3] }, sno: { side: 2, gap: 2, hump: 1, mat: ['snow', 4] },
+  lav: { side: 2, gap: 3, deck: 1, mat: ['grate', 2] }, neo: { side: 2, gap: 2, deck: 2, mat: ['grate', 3] }, drm: { side: 2, gap: 2, deck: 1, mat: ['wood', 4] }, sto: { side: 2, gap: 3, deck: 1, hump: 1, mat: ['grate', 2] }
 };
 TP.feats = function () {
   var s = this, n = this.n, ds = this.ds, L = this.length, F = this.def.arena ? FEAT[this.id] || {} : this.def.hwy ? {} : { side: 1 }, i, k, occ = this.occ = []; this.side = []; this.gaps = []; this.decks = []; this.mats = []; this.F = F;
@@ -221,16 +225,16 @@ TP.feats = function () {
   // 分岔路：一條路分成左右兩條各自的路，隔著一座島，過一段再合起來
   this.forks = []; this.SP = new Float32Array(n); this.SN = new Float32Array(n); this.YP = new Float32Array(n); this.YN = new Float32Array(n); this.FZ = null;
   (this.def.fork || []).forEach(function (q) {
-    var ra = 74, best = null, bv = 1e9, o = {}, E = function (u) { u = clamp(u, 0, 1); return (1 - Math.cos(u * Math.PI)) / 2; };
-    for (var a = 96; a < L - 300; a += 8) [196, 226].forEach(function (len) {
-      var b = a + len; if (!free(a - 30, b + 26, 0)) return; var mx = 0, g; for (g = a; g <= b; g += 6) { var k = I(g), e = E((g - a) / ra) * E((b - g) / ra), h = 6, e1 = E((g + h - a) / ra) * E((b - g - h) / ra), e0 = E((g - h - a) / ra) * E((b - g + h) / ra), dd = (e1 - 2 * e + e0) / h / h, c = s.c[k];
-        [[q[1], 1], [-q[2], -1]].forEach(function (w) { var D = w[0] * e + w[1] * s.hw / 2; mx = Math.max(mx, Math.abs(c / Math.max(.2, 1 - c * D) + w[0] * dd)); if (1 - c * (w[0] * e + w[1] * (s.wallD + 10)) < .3) mx = 9; }); if (mx > .03) return;
+    var dm = Math.max(q[1], q[2]), ra = Math.max(74, Math.sqrt(dm * 4.93 / ((q[6] || 0) > 300 ? .0088 : .0145))), rh = Math.max(92, 15 * Math.max(Math.abs(q[3]), Math.abs(q[4]))), ln0 = q[6] || 200, best = null, bv = 1e9, o = {}, E = function (u) { u = clamp(u, 0, 1); return (1 - Math.cos(u * Math.PI)) / 2; };
+    for (var a = 96; a < L - 300; a += 8) [ln0, ln0 - 40, ln0 - 80].forEach(function (len) {
+      var b = a + len; if (!free(a - 30, b + 26, 0)) return; var mx = 0, g; for (g = a; g <= b; g += 8) { var k = I(g), e = E((g - a) / ra) * E((b - g) / ra), h = 6, e1 = E((g + h - a) / ra) * E((b - g - h) / ra), e0 = E((g - h - a) / ra) * E((b - g + h) / ra), dd = (e1 - 2 * e + e0) / h / h, c = s.c[k];
+        [[q[1], 1], [-q[2], -1]].forEach(function (w) { var D = w[0] * e + w[1] * s.hw / 2; mx = Math.max(mx, Math.abs(c / Math.max(.2, 1 - c * D) + w[0] * dd)); if (1 - c * (w[0] * e + w[1] * (s.wallD + 10)) < .3) mx = 9; }); if (mx > .03 || s.def.theme === 'coast' && s.x[k] - (s.lx[k] < 0 ? q[1] : q[2]) * e < -14) { mx = 9; return; }
         [q[1] * e + s.wallD + 13, -q[2] * e - s.wallD - 13].forEach(function (D) { s.locate(s.x[k] + s.lx[k] * D, s.z[k] + s.lz[k] * D, o); if (Math.abs(o.i - k) * ds > 34) mx = 9; }); }
-      var v = mx * 34 + Math.abs(a / L - q[0]) * 1.5; if (mx < .03 && v < bv) { bv = v; best = [a, b]; }
+      var v = mx * 34 + Math.abs(a / L - q[0]) * 3 - len * .0015; if (mx < .03 && v < bv) { bv = v; best = [a, b]; }
     });
     if (!best) return; var f = { a: best[0], b: best[1], L: q[1], R: q[2], hL: q[3], hR: q[4], tun: q[5] || 0, i0: I(best[0]), i1: I(best[1]) }, N = f.i1 - f.i0, k, t; if (!s.FZ) s.FZ = new Uint8Array(n);
-    for (k = 0; k <= N; k++) { t = k * ds; var e = E(t / ra) * E((f.b - f.a - t) / ra), hh = E(t / 92) * E((f.b - f.a - t) / 92), j = f.i0 + k; s.SP[j] = f.L * e; s.SN[j] = f.R * e; s.YP[j] = f.hL * hh; s.YN[j] = f.hR * hh; if (!f.n0 && f.L * e + f.R * e > 2) f.n0 = j * ds; if (f.L * e + f.R * e > 2) f.n1 = j * ds; }
-    for (k = -Math.round(80 / ds); k <= N + Math.round(46 / ds); k++) s.FZ[(f.i0 + k + n) % n] = s.forks.length + 1; s.forks.push(f); occ.push({ a: f.a - 12, b: f.b + 12, f: 1 });
+    for (k = 0; k <= N; k++) { t = k * ds; var e = E(t / ra) * E((f.b - f.a - t) / ra), hh = E(t / rh) * E((f.b - f.a - t) / rh), j = f.i0 + k; s.SP[j] = f.L * e; s.SN[j] = f.R * e; s.YP[j] = f.hL * hh; s.YN[j] = f.hR * hh; if (!f.n0 && f.L * e + f.R * e > 2) f.n0 = j * ds; if (f.L * e + f.R * e > 2) f.n1 = j * ds; }
+    for (k = -Math.round(120 / ds); k <= N + Math.round(46 / ds); k++) s.FZ[(f.i0 + k + n) % n] = s.forks.length + 1; s.forks.push(f); occ.push({ a: f.a - 12, b: f.b + 12, f: 1 });
   });
   // 捷徑：挑轉角大、內側放得下的彎
   var m0 = Math.max(this.hw + 2, Math.min(this.wallD - 1.6, this.hw + 2.8)), out = m0 + 8.8, C = [], o = {}; for (var a = 40; a < L - 130; a += 9) [84, 104, 126].forEach(function (len) {
