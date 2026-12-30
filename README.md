@@ -30,6 +30,7 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 車子全毀時站在場邊，等備用車真的開過來 / If your car is destroyed, you wait at the trackside while a spare is driven up
 - 完賽播放精彩片段，再用翻牌公布前三名 / Highlights after each race, then results on flipping cards
 - 26 種改裝零件、外觀改裝與調校，全部用比賽獎金購買 / 26 kinds of upgrade parts, looks and tuning, all bought with prize money
+- 優惠代碼：在「設定」輸入代碼，這台裝置就全部解鎖，原本的進度不變 / Unlock code: enter it in Settings to open everything on that device while keeping your progress
 - 天氣、日夜 / Weather, day and night
 - 中英文介面，英文無線電與播報 / Chinese and English interface, English radio and commentary
 
