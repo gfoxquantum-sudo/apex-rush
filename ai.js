@@ -28,7 +28,7 @@ var AI = {
     return { i: i, d: T.safe(i, T.line[i]) };
   },
   sense: function (R, T) { this.T0 = T; // 每個畫面一次：所有車在賽道座標中的位置
-    R.forEach(function (r) { var c = r.car, L = r.loc || (r.loc = {}); T.locate(c.p[0], c.p[2], L); r.s = (L.i + L.t) * T.ds; r.d = L.d; r.v = c.speed(); var h = T.hd[L.i], f = c.toWorld([0, 0, 1]); r.al = c.v[0] * Math.sin(h) + c.v[2] * Math.cos(h); r.la = c.v[0] * L.lx + c.v[2] * L.lz - (L.isl > -9 ? L.sl * r.al : 0); r.face = f[0] * Math.sin(h) + f[2] * Math.cos(h); });
+    R.forEach(function (r) { var c = r.car, L = r.loc || (r.loc = {}); T.locate(c.p[0], c.p[2], L); r.s = (L.i + L.t) * T.ds; r.d = L.d; r.v = c.speed(); var h = T.hd[L.i], f = c.toWorld([0, 0, 1]); r.al = c.v[0] * Math.sin(h) + c.v[2] * Math.cos(h); r.la = c.v[0] * L.lx + c.v[2] * L.lz - (L.isl > -90 ? L.sl * r.al : 0); r.face = f[0] * Math.sin(h) + f[2] * Math.cos(h); });
   },
   /* 正在路邊停車或修胎的車：回傳距離、在哪一側、通過時的界線 */
   work: function (R, me) { for (var i = 0; i < R.length; i++) { var q = R[i], f = q.fix; if (f && q !== me && (f.st === 'stop' || q.v < 14)) return { r: q, s: f.side, d: (f.st === 'stop' ? q.d : f.d) - f.side * 5.9, g: this.gap(me, q, this.T0) }; } return null; },

@@ -14,6 +14,7 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 冷氣推進器跑車「鷲 R2」：先等壓縮機把氣瓶灌滿，才能噴出冷空氣飛起來幾秒鐘。要在一般賽道的捷徑找齊八顆霜核 / Condor R2, a roadster with cold-gas thrusters: wait for the compressor to fill the tanks, then leap into the air for a few seconds. Its eight frost cores are hidden on the shortcuts of the circuits
 - 任務和等級獎勵都放在「車手」頁，等你自己按領取；領新車有專屬動畫 / Mission and level rewards wait on the Driver page until you claim them, and a new car gets its own reveal
 - 平板專用操作：滑動方向板、可深可淺的油門煞車、三種按鈕大小 / Tablet controls: a slide pad for steering, pedals that respond to how far you press, three button sizes
+- 開得好馬上有回饋：超車、完美過彎連段、比上一圈快、最後衝刺目標、七個隱藏成就 / Instant feedback for good driving: passes, perfect-corner chains, beating your last lap, a final push, seven secret feats
 - 道具大亂鬥：甩尾集氣加速、起跑加速、尾流、跳台特技、8 種道具，落後的人抽到的道具比較強；8 條專用賽道（每條約 3.3 到 3.8 公里，各有兩段完全分開的雙路線，第一條免費，其他用獎金照順序解鎖，越後面越難）有斷軌、高架岔路和捷徑，還有真正分成兩條再合起來的分岔道路：一條高、一條低，一條比較快，另一條有加速板和金幣，各有機關：噴泉、彈跳墊、落石、滾雪球、岩漿、壓板、燈籠、雷雨；另有四站的大亂鬥盃 / Boost Brawl: drift for boosts, launch boosts, slipstream, ramp tricks and 8 items, with stronger items for those behind, on 8 tracks of its own (3.3 to 3.8 km each, unlocked one by one with prize money, harder as you go) whose roads really fork into two long routes and rejoin, one branch high and one low, with geysers, bounce pads, falling rocks, snowballs, lava, crushers, lanterns and lightning, plus a four-round Brawl Cup
 - 車手等級、每日任務和蓋章卡，獎勵是加速火焰、稱號和獎金；沒有真錢付費，也沒有抽獎 / Driver level, daily missions and a stamp card that unlock boost flames, titles and prize money; no real-money purchases and no loot boxes
 - 黑洞大逃亡：黑洞在後面追，每一波吞掉最後一名，撐到只剩你 / Void Escape: a black hole chases the field and swallows the last car every wave
@@ -88,10 +89,12 @@ Choose Race Friends in the main menu, open a room and share the link, QR code or
 ```bash
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
 $JSC physics.js fly.js track.js test-physics.js
+$JSC physics.js fly.js track.js test-walls.js
 $JSC physics.js fly.js track.js ai.js test-ai.js
 $JSC physics.js fly.js track.js star.js test-fly.js
 $JSC physics.js fly.js track.js season.js career.js test-career.js
 $JSC progress.js test-progress.js
+$JSC physics.js fly.js track.js feel.js test-feel.js
 $JSC physics.js fly.js track.js ai.js pit.js test-pit.js -- forest 6 3
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
 ```

@@ -91,8 +91,8 @@ TP.locate = function (x, z, o) {
   var ex = X[a] - X[k], ez = Z[a] - Z[k], t = clamp(((x - X[k]) * ex + (z - Z[k]) * ez) / (ex * ex + ez * ez), 0, 1);
   o.i = k; o.t = t; o.lx = lerp(this.lx[k], this.lx[a], t); o.lz = lerp(this.lz[k], this.lz[a], t);
   o.d = (x - lerp(X[k], X[a], t)) * o.lx + (z - lerp(Z[k], Z[a], t)) * o.lz;
-  o.y = lerp(this.y[k], this.y[a], t); o.isl = -9; if (this.FZ && this.FZ[k]) { // 分岔：d 一律從自己那條路的內緣算起，o.isl = 踏進中間島幾公尺
-    var A = lerp(this.SP[k], this.SP[a], t), B = lerp(this.SN[k], this.SN[a], t), wd = A + B, D0 = o.d, L = D0 >= (A - B) / 2; o.wd = wd; if (wd > .02) { var yL = lerp(this.YP[k], this.YP[a], t), yR = lerp(this.YN[k], this.YN[a], t); o.isl = L ? A - D0 : D0 + B; o.d = L ? Math.max(D0 - A, .001) : Math.min(D0 + B, -.001); o.yi = o.y + lerp(yR, yL, smooth(0, 1, (D0 + B) / wd)); o.y += L ? yL : yR; o.sl = (L ? this.SP[a] - this.SP[k] : this.SN[k] - this.SN[a]) / this.ds; } } o.bank = lerp(this.bank[k], this.bank[a], t); o.c = lerp(this.c[k], this.c[a], t); o.kc = lerp(this.kc[k], this.kc[a], t);
+  o.y = lerp(this.y[k], this.y[a], t); o.isl = -99; /* -99 = 這裡不是岔路。以前用 -9，但岔路外側的牆本來就超過 9 公尺，會被當成直路，車子就沿著牆滑出去 */ if (this.FZ && this.FZ[k]) { // 分岔：d 一律從自己那條路的內緣算起，o.isl = 踏進中間島幾公尺
+    var A = lerp(this.SP[k], this.SP[a], t), B = lerp(this.SN[k], this.SN[a], t), wd = A + B, D0 = o.d, L = D0 >= (A - B) / 2; o.wd = wd; if (wd > .02) { var yL = lerp(this.YP[k], this.YP[a], t), yR = lerp(this.YN[k], this.YN[a], t); o.isl = L ? A - D0 : D0 + B; o.d = L ? Math.max(D0 - A, .001) : Math.min(D0 + B, -.001); o.yi = o.y + lerp(yR, yL, smooth(0, 1, (D0 + B) / wd)); o.y += L ? yL : yR; o.sl = (L ? this.SP[a] - this.SP[k] : this.SN[k] - this.SN[a]) / this.ds / Math.max(.3, 1 - lerp(this.c[k], this.c[a], t) * D0); } } o.bank = lerp(this.bank[k], this.bank[a], t); o.c = lerp(this.c[k], this.c[a], t); o.kc = lerp(this.kc[k], this.kc[a], t);
   return o;
 };
 TP.height = function (x, z, o) {
@@ -158,7 +158,7 @@ TP.wall = function (o, w, y) {
   var P = this.pit, r = this.rel(o.i) + o.t; if (o.d * P.side > 0 && r > P.i1 && r < P.i2) { // 隔離牆：兩面都擋，端頭也擋
     var q = Math.abs(o.d) - P.m, pl = 0.5 - Math.abs(q); if (pl > 0) { var pe = (r - P.i1) * this.ds, px = (P.i2 - r) * this.ds, sg = (q > 0 ? 1 : -1) * P.side; if (Math.min(pe, px) < pl) { sg = pe < px ? -1 : 1; w.x = -o.lz * sg; w.z = o.lx * sg; w.pen = Math.min(pe, px); } else { w.x = o.lx * sg; w.z = o.lz * sg; w.pen = pl; } return true; }
   }
-  var p = Math.abs(o.d) - this.wallO(o); if (p < 0 || p > 6) return false; var s = o.d > 0 ? -1 : 1; if (o.isl > -9) this.nrm(o, w, s); else { w.x = o.lx * s; w.z = o.lz * s; } w.pen = p; return true; };
+  var p = Math.abs(o.d) - this.wallO(o); if (p < 0) return false; var s = o.d > 0 ? -1 : 1; if (o.isl > -90) this.nrm(o, w, s); else { var E = o.d > 0 ? this.exP : this.exN; o.sl = -s * (E[(o.i + 1) % this.n] - E[o.i]) / this.ds / Math.max(.3, 1 - o.c * o.d); this.nrm(o, w, s); } /* 捷徑和維修道口的牆是斜的，推力方向要跟著牆轉 */ w.pen = p; return true; };
 /* 賽車線：在路寬內反覆拉直，得到曲率最小的走線 */
 /* 彎道清單：編號、方向（1 左 -1 右）、半徑、急彎等級 1–4（4 = 髮夾彎）。給工程師報路況用 */
 TP.turns = function () {
