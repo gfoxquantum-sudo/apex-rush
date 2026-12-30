@@ -291,6 +291,22 @@ body.tsl #touch .ar{display:none}body.tsl #tS{display:flex;position:absolute;lef
 @media(min-width:901px) and (max-height:900px){:not(.tab)>#sGar #gF dl{display:none}}
 /* 寬螢幕：字只在自己的底板上，不要用一大片黑色把車子上半部壓暗 */
 @media(min-width:901px) and (min-height:521px){:not(.tab)>#sGar:not(.tune) #gTop{background:radial-gradient(42% 100% at 0 0,rgba(8,9,10,.8),rgba(8,9,10,.5) 55%,transparent),linear-gradient(rgba(8,9,10,.6),transparent 104px)}}
+/* 得分提示、比賽訊息、新手提示各有自己的高度，不互相蓋住 */
+@media(max-height:520px){#hud:not(.kb) #pop{top:170px;font-size:32px}#hud:not(.kb):has(#msg.on) #pop{top:218px}}
+@media(max-width:960px) and (min-height:521px){.tab #hud:not(.kb) #pop{top:384px}.tab #hud:not(.kb):has(#coach.on) #msg{top:420px}.tab #hud:not(.kb):has(#coach.on) #pop{top:474px}}
+@media(min-width:961px) and (min-height:521px){.tab #hud:not(.kb):has(#coach.on) #pop{top:338px}}
+/* 矮螢幕的重播控制列壓成一行，把畫面留給車子 */
+@media(max-height:520px) and (min-width:600px){#rp{bottom:6px;padding:8px 12px;border-radius:24px;width:calc(100vw - 16px)}#rp .tl{font-size:15px}#rp .bt{flex-wrap:nowrap;gap:6px;margin-top:4px}#rp .bt button{padding:0 9px;min-height:40px;font-size:15px;white-space:nowrap}#rp #rpW{min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* 拍照面板：矮螢幕時「拍照」「關閉」固定在底部，不用捲動就按得到 */
+@media(max-height:520px),(max-width:760px){#ph .pn{padding-bottom:0}#ph .pn .act{position:sticky;bottom:0;margin:6px -4px 0;padding:8px 4px 10px;background:linear-gradient(transparent,#1b1f27 26%);z-index:1}}
+@media(max-width:620px) and (min-height:521px){#hud:not(.kb) #pop{left:84px;right:8px;top:294px;font-size:32px}#hud:not(.kb):has(#msg.on) #pop{top:338px}}
+@media(max-height:520px){#hud.kb:has(#msg.on) #pop{top:44%}}
+@media(max-width:960px) and (min-height:521px){.tab #hud #pos{gap:26px}}
+/* 車庫左側說明可以往下捲：底部淡出，看得出還有內容 */
+@media(min-width:961px){.tab #sGar:not(.tune) #gTop>div:first-child{padding-bottom:26px;-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),rgba(0,0,0,.12));mask-image:linear-gradient(#000 calc(100% - 30px),rgba(0,0,0,.12))}}
+/* 中等寬度的視窗：輪胎油量條移到名次下面，不再蓋住名次 */
+@media(min-width:761px) and (max-width:960px) and (min-height:521px){body:not(.tab) #hud:not(.ck) #strat{top:88px;left:226px;right:auto}body:not(.tab) #hud:not(.ck) #next{top:156px}body:not(.tab) #hud:not(.ck):has(#strat .so) #next{display:none}body:not(.tab) #hud:not(.kb) #msg{top:236px}body:not(.tab) #hud:not(.kb) #pop{top:300px}}
+#bRst.hint{background:var(--hot);animation:rsH .7s ease-in-out infinite alternate}@keyframes rsH{to{transform:scale(1.14)}}
 </style>
 </head>
 <body>
