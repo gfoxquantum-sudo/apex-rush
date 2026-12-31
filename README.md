@@ -19,6 +19,7 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 車手等級、每日任務和蓋章卡，獎勵是加速火焰、稱號和獎金；沒有真錢付費，也沒有抽獎 / Driver level, daily missions and a stamp card that unlock boost flames, titles and prize money; no real-money purchases and no loot boxes
 - 黑洞大逃亡：黑洞在後面追，每一波吞掉最後一名，撐到只剩你 / Void Escape: a black hole chases the field and swallows the last car every wave
 - 快速比賽、錦標賽、公路飆車、計時賽、自由駕駛，玩法隨車手等級依序解鎖 / Quick race, championship, highway traffic, time trial and free drive, unlocked one by one as your driver level rises
+- 計時賽紀錄榜：每張地圖、每種天氣、每台車都有 12 位車手的成績，全部是遊戲裡的電腦車手用同一套物理真的開出來的。賽中會看到下一個要追的人和他的幽靈車，也能用連結或 QR 碼向朋友下戰帖 / Time trial records: every map, weather and car has a board of 12 driver laps, all really driven by the game's AI drivers with the same physics. You chase the ghost of the next driver, and you can challenge a friend with a link or QR code
 - 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞；可以選一般賽車或道具大亂鬥（八種道具都會打到朋友，朋友沒解鎖的地圖也能一起玩） / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars, as a circuit race or as Boost Brawl with all 8 items (friends can join on maps they do not own)
 - 第一次玩先在平坦的駕訓場上一堂實際開車的課，再幫自己取名字；上完課就能玩生涯和道具大亂鬥 / A playable first lesson on a flat driving school, then pick your own driver name. Career and Boost Brawl open right after it
 - 防打轉輔助：後輪滑太多時幫你把車扶正，新玩家預設開啟，設定裡可以關 / Spin guard straightens the car when the tail slides too far. On for new players, and you can switch it off
@@ -82,9 +83,9 @@ On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Star
 
 ### 和朋友連線 Racing friends online
 
-主選單按「朋友對戰」開房間，把連結、QR 碼或代碼傳給朋友，由房主按「開始比賽」。連線期間房主的頁面要一直開著。連線對戰沒有電腦對手、安全車和倒轉。連線由 PeerJS 的公用伺服器配對，有些公司或學校的網路會擋住。
+主選單按「朋友對戰」開房間，把連結、QR 碼或代碼傳給朋友，由房主按「開始比賽」。連線期間房主的頁面要一直開著。連線對戰沒有電腦對手、安全車和倒轉。連線由 PeerJS 的公用伺服器配對，有些公司或學校的網路會擋住。在房間裡會自動交換彼此的計時賽最佳圈。
 
-Choose Race Friends in the main menu, open a room and share the link, QR code or room code. The host starts the race and must keep the page open. Online races have no AI drivers, safety car or rewind. Players are matched through the public PeerJS server, which some work or school networks block.
+Choose Race Friends in the main menu, open a room and share the link, QR code or room code. The host starts the race and must keep the page open. Online races have no AI drivers, safety car or rewind. Players are matched through the public PeerJS server, which some work or school networks block. Players in a room also swap their best time trial laps.
 
 ## 測試 Tests (macOS)
 
@@ -100,6 +101,7 @@ $JSC physics.js fly.js track.js feel.js test-feel.js
 $JSC physics.js fly.js track.js hands.js test-hands.js
 $JSC physics.js fly.js track.js ai.js pit.js test-pit.js -- forest 6 3
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
+$JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js records.js recdata.js ghosts.js test-records-gen.js test-records.js
 ```
 
 其他測試的指令寫在各檔案開頭。The other test files list their command at the top.
