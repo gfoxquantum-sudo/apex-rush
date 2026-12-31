@@ -15,7 +15,7 @@ var ITEMS = {
 /* 甩尾集氣：撐越久，放開時的加速越長。顏色依序是藍、橘、紫 */
 var DRIFT = { T: [.8, 1.8, 3], B: [.65, 1.15, 1.8], C: ['#38c8ff', '#ff9a2a', '#c86bff'], VMIN: 10 };
 function Brawl(T, R, o) {
-  o = o || {}; this.T = T; this.R = R; this.o = o; this.rnd = o.rnd || Math.random; this.t = 0; this.oil = []; this.drones = []; this.waves = []; this.mercy = 0; this.L = {}; this.flash = 0; this.used = [];
+  o = o || {}; this.T = T; this.R = R; this.o = o; this.rnd = o.rnd || Math.random; this.t = 0; this.oil = []; this.drones = []; this.waves = []; this.mercy = this.heat = 0; this.L = {}; this.flash = 0; this.used = [];
   this.ez = o.calm ? 1.8 : 1; this.place(); this.hz = !o.calm && T.def.arena && typeof Hazards !== 'undefined' ? new Hazards(T, this, this.used) : null; var s = this; R.forEach(function (r) { s.join(r); });
 }
 Brawl.MAXC = 10; Brawl.VLIM = 79;
@@ -71,7 +71,7 @@ Brawl.prototype = {
   },
   step: function (dt, hold) {
     var s = this, T = this.T, R = this.R, L = T.length, i, k; this.t += hold ? 0 : dt; this.flash = Math.max(0, this.flash - dt * 1.6); this.mercy = Math.max(0, this.mercy - dt);
-    this.boxes.forEach(function (b) { if (b.off > 0) b.off -= dt; }); this.coins.forEach(function (b) { if (b.off > 0) b.off -= dt; }); if (hold) return; this.ord = this.order();
+    this.boxes.forEach(function (b) { if (b.off > 0) b.off -= dt; }); this.coins.forEach(function (b) { if (b.off > 0) b.off -= dt; }); if (hold) return; this.ord = this.order(); /* heat：你跑在車隊前段才會升高，落在後面就退回 0，新手不會變難 */ var pq = this.ord.length > 1 ? this.ord.indexOf(R[0]) / (this.ord.length - 1) : 1; this.heat += ((pq < 0 ? 0 : clamp((.65 - pq) / .3, 0, 1)) - this.heat) * (1 - Math.exp(-dt / 4));
     R.forEach(function (r) {
       var K = r.K, c = r.car; if (r.gone) return; ['b', 'inv', 'shield', 'dark', 'over', 'pad'].forEach(function (q) { if (K[q] > 0) K[q] = Math.max(0, K[q] - dt); }); if (K.hit > 0 && (K.hit -= dt) <= 0) { K.hit = 0; K.inv = 2.5; }
       if (r.net) { if (r.fin != null) return; /* 朋友吃掉的箱子和金幣，我這邊也要消失 */ s.boxes.forEach(function (b) { if (b.off <= 0 && Math.abs(s.gap(r.s, b.s)) < 2.6 && Math.abs(r.d - b.d) < 1.8) { b.off = 2.6; s.say('box', r, b); } }); s.coins.forEach(function (b) { if (b.off <= 0 && Math.abs(s.gap(r.s, b.s)) < 2.4 && Math.abs(r.d - b.d) < 1.7) b.off = 9; }); if (K.over > 0) R.forEach(function (q) { if (q !== r && !q.net && Math.abs(s.gap(r.s, q.s)) < 4.6 && Math.abs(q.d - r.d) < 2.2) s.hurt(q, r, 'ram'); }); return; }
@@ -105,7 +105,7 @@ Brawl.prototype = {
   },
   /* 追趕：電腦離你太遠就等你、落後就加把勁，比賽才會一路咬到最後。你落後很多時也有一點點順風 */
   band: function (r) {
-    var me = this.R[0], a = r.ai; if (!a) return; if (a.b0 === undefined) a.b0 = a.base; var ph = this.o.laps ? clamp(me.prog / (this.o.laps * this.T.n), 0, 1) : .5, g = (r.prog - me.prog) * this.T.ds, hd = HARD[this.T.id] || 0, k = g > 0 ? (-.13 * clamp((g - 14) / 170, 0, 1) - .1 * clamp((g - 180) / 260, 0, 1)) * (1 - .12 * hd) : (.17 + .035 * hd) * clamp((-g - 20 + hd * 5) / (180 - hd * 25), 0, 1); /* 越貴的地圖對手越強 */ var O = this.ord || [], lead = O[0] === r && O[1] ? (r.prog - O[1].prog) * this.T.ds : 0; if (lead > 40) k -= .1 * clamp((lead - 40) / 120, 0, 1); /* 玩家領先時，第二、三名咬上來施壓 */ if (O[0] === me && g < -40 && (O[1] === r || O[2] === r)) k += .05 * clamp((-g - 40) / 60, 0, 1); /* 車隊拉太長：離領先者越遠越用力追 */ var far = O[0] ? (O[0].prog - r.prog) * this.T.ds : 0; if (far > 260) k += .06 * clamp((far - 260) / 300, 0, 1); if (O.length > 2 && O[O.length - 1] === r && O[O.length - 2].prog - r.prog > 30) k += .04; a.base = a.b0 * (1 + k * (1.1 - .35 * ph)); a.pull = g < -30 ? clamp((-g - 30) / 80, 0, 1) * 3.6 + clamp((-g - 140) / 200, 0, 1) * 4 : g > 90 ? -clamp((g - 90) / 160, 0, 1) * 1.6 : 0; if (far > 260 && g < 60) a.pull = Math.max(a.pull, 4.5 * clamp((far - 260) / 240, 0, 1)); if (a.pull > 0) a.pull *= 1 + .16 * hd;
+    var me = this.R[0], a = r.ai; if (!a) return; if (a.b0 === undefined) a.b0 = a.base; var ph = this.o.laps ? clamp(me.prog / (this.o.laps * this.T.n), 0, 1) : .5, g = (r.prog - me.prog) * this.T.ds, hd = HARD[this.T.id] || 0, k = g > 0 ? (-.13 * clamp((g - 14) / 170, 0, 1) - .1 * clamp((g - 180) / 260, 0, 1)) * (1 - .12 * hd) : (.17 + .035 * hd) * clamp((-g - 20 + hd * 5) / (180 - hd * 25), 0, 1); /* 越貴的地圖對手越強 */ var O = this.ord || [], lead = O[0] === r && O[1] ? (r.prog - O[1].prog) * this.T.ds : 0; if (lead > 40) k -= .1 * clamp((lead - 40) / 120, 0, 1); /* 玩家領先時，第二、三名咬上來施壓 */ if (O[0] === me && g < -40 && (O[1] === r || O[2] === r)) k += .05 * clamp((-g - 40) / 60, 0, 1); /* 車隊拉太長：離領先者越遠越用力追 */ var far = O[0] ? (O[0].prog - r.prog) * this.T.ds : 0; if (far > 260) k += .06 * clamp((far - 260) / 300, 0, 1); if (O.length > 2 && O[O.length - 1] === r && O[O.length - 2].prog - r.prog > 30) k += .04; a.base = a.b0 * (1 + k * (1.1 - .35 * ph)) * (a.ek = 1 + (r.car.w.mu < .5 ? .18 : .24) * this.heat * (1 - clamp((g - 20) / 150, 0, 1))); /* 玩家有防打轉輔助，過彎很少失手：你跑在前段時電腦要跟著變強，比賽才咬得住；已經領先你一大段的車不加。雪地補少一點，因為速度低、車隊本來就擠 */ a.pull = g < -30 ? clamp((-g - 30) / 80, 0, 1) * 3.6 + clamp((-g - 140) / 200, 0, 1) * 4 : g > 90 ? -clamp((g - 90) / 160, 0, 1) * 1.6 : 0; if (far > 260 && g < 60) a.pull = Math.max(a.pull, 4.5 * clamp((far - 260) / 240, 0, 1)); if (a.pull > 0) a.pull *= 1 + .16 * hd;
   },
   /* 每個畫面一次：把狀態換成對車子的推力和力矩。I = 玩家的操作 { steer, drift, gas, brake }，電腦不用給 */
   drive: function (r, dt, I) {
@@ -134,6 +134,7 @@ Brawl.prototype = {
       }
     }
     if (K.b > 0 && !(I && I.brake > .5)) { X.f += K.bf * cap * Math.min(1, K.b * 4); X.k = Math.max(X.k, 1.1); } if (gnd && K.fear > 0) { X.f += K.fear * 7 * cap * (I ? I.gas : 1); X.k = Math.max(X.k, 1 + .12 * K.fear); } /* 黑洞貼在背後時腎上腺素上來：跑得更快 */ if (gnd) { /* 起步推一把：低速時不靠輪胎硬抓，按住油門就有明顯的加速感 */ if (v < 20 && vb[2] > -1 && K.dark <= 0 && c.in.brake < .2) X.f += 5.5 * (I ? I.gas : c.in.throttle) * clamp((20 - v) / 9, 0, 1) * (c.gear > 0 || c.nextGear > 0 ? 1 : 0); X.f += K.coins * .045 * (I ? I.gas : 1) * cap; if (r.ai && r.ai.pull && c.in.brake < .05) { /* 追趕的推力只在前面的彎道還過得去時才給，才不會追到衝出去 */ var pl = r.ai.pull, o = r.loc; if (pl > 0 && o) { var pr = T.profile(c.s.grip * c.w.mu * (c.w.water ? .8 : 1), r.ai.br), tv = 1e9; for (i = 0; i < 4; i++) tv = Math.min(tv, pr[(o.i + Math.round(Math.max(v, 0) * (.15 + i * .3) / T.ds)) % T.n]); pl *= clamp((tv * .97 - v) / 6, 0, 1) * (Math.abs(r.d || 0) < T.hw + 1 ? 1 : 0); X.k = Math.max(X.k, 1.08); } X.f += pl * cap; } if (I && r.back120) X.f += 1.6 * I.gas * cap; }
+    if (r.ai && r.ai.ek) X.k *= c.w.mu < .5 ? r.ai.ek : r.ai.ek * r.ai.ek; /* 和 band() 的補償是一對：敢跑多快，就給多少抓地 */
     if (K.ice) { X.k *= .42; if (I) X.y += clamp((I.steer || 0) * 2.2, -2.2, 2.2); } if (K.flat > 0) X.f -= v > 24 ? 4 : 0; /* 冰面很滑、被壓扁跑不快 */
     if (!isFinite(X.f + X.l + X.y + X.p + X.r + X.k)) { X.f = X.l = X.y = X.p = X.r = 0; X.k = 1; } if (!isFinite(K.wp)) K.wp = 0; // 防護：任何一項算壞就這一格不推
   },

@@ -10,6 +10,11 @@ function geo(pos, idx, uv, col) {
   if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   if (idx) g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// 地形專用的法線：一律朝上。急彎內側的網格會折疊，一般算法在那裡正負抵消，看起來像破了一塊黑洞
+function upNormals(g) {
+  var P = g.attributes.position.array, I = g.index.array, N = new Float32Array(P.length), i, j; for (i = 0; i < I.length; i += 3) { var a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, s = y < 0 ? -1 : 1; for (j = 0; j < 3; j++) { var k = I[i + j] * 3; N[k] += x * s; N[k + 1] += y * s; N[k + 2] += z * s; } }
+  for (i = 0; i < N.length; i += 3) { var l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] = l === 1 && !N[i + 1] ? 1 : N[i + 1] / l; N[i + 2] /= l; } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
 function merge(list) { // [{g, c(color), m(matrix)}] → 單一幾何
   var p = [], n = [], c = [];
   list.forEach(function (e) {
@@ -17,6 +22,15 @@ function merge(list) { // [{g, c(color), m(matrix)}] → 單一幾何
     for (var i = 0; i < a.position.count; i++) { p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); var k = e.v ? 1 - e.v * rnd() : 1; if (K) { var kr = K.getX(i), kg = K.getY(i), kb = K.getZ(i), W = Math.min(kr, kg, kb) > .98; c.push(W ? col.r : kr, W ? col.g : kg, W ? col.b : kb); } else c.push(col.r * k, col.g * k, col.b * k); }
   });
   var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return o;
+}
+/* 只併位置和法線，保留共用的頂點（merge 會把每個三角形拆開，頂點變成兩三倍） */
+function join(L) {
+  var n = 0, m = 0, o = 0, t = 0, P, N, I; L.forEach(function (g) { n += g.attributes.position.count; m += g.index ? g.index.count : g.attributes.position.count; }); P = new Float32Array(n * 3); N = new Float32Array(n * 3); I = n > 65535 ? new Uint32Array(m) : new Uint16Array(m);
+  L.forEach(function (g) {
+    var p = g.attributes.position, q = g.attributes.normal, c = p.count, x = g.index, i; [[p, P], [q, N]].forEach(function (a) { if (a[0].array instanceof Float32Array && !a[0].isInterleavedBufferAttribute) a[1].set(c * 3 === a[0].array.length ? a[0].array : a[0].array.subarray(0, c * 3), o * 3); else for (i = 0; i < c; i++) { a[1][(o + i) * 3] = a[0].getX(i); a[1][(o + i) * 3 + 1] = a[0].getY(i); a[1][(o + i) * 3 + 2] = a[0].getZ(i); } });
+    if (x) for (i = 0; i < x.count; i++) I[t++] = x.array[i] + o; else for (i = 0; i < c; i++) I[t++] = o + i; o += c;
+  });
+  var G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); return G;
 }
 function mat4(x, y, z, sx, sy, sz, ry, rx, rz) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(sx || 1, sy || sx || 1, sz || sx || 1)); }
 

@@ -96,7 +96,7 @@ TP.locate = function (x, z, o) {
   return o;
 };
 TP.height = function (x, z, o) {
-  this.locate(x, z, o); if (o.isl > 0) return o.yi + (Math.min(3.2, o.wd * .17) * smooth(.7, 5, o.isl) + Math.max(0, Math.min(4.5, (o.wd - 24) * .2)) * smooth(4, 17, o.isl)) * (1 + .35 * noise2(x / 5, z / 5)); var ad = Math.abs(o.d), w = this.wallO(o), road = o.y - o.bank * clamp(o.d, -18, 18);
+  this.locate(x, z, o); if (o.isl > 0) { /* 中間島的土丘：離兩邊越遠越高，山頂附近修圓，不會變成一條尖稜 */ var mI = o.wd / 2, rI = Math.min(6, mI * .6), dI = mI - o.isl, e = dI < rI ? mI - (dI * dI + rI * rI) / (2 * rI) : o.isl; return o.yi + (Math.min(3.2, o.wd * .17) * smooth(.7, 5, e) + Math.max(0, Math.min(4.5, (o.wd - 24) * .2)) * smooth(4, 17, e)) * (1 + .35 * noise2(x / 5, z / 5)); } var ad = Math.abs(o.d), w = this.wallO(o), road = o.y - o.bank * clamp(o.d, -18, 18);
   var e = o.d * this.pit.side > 0 && this.ext[o.i] > .01 && w > this.wallD + .01 ? (w - this.wallD) / (this.pit.out - this.wallD) : 0; // 維修大樓底下整平，草坡退到樓房後面
   if (e > 0) { var q = w + 12 * e; road -= .3 * e * smooth(w + .3, w + 1.4, ad); return ad < q ? road : lerp(road, this.hills(x, z), smooth(q, q + (this.def.theme === 'city' ? 14 : 30), ad)); }
   if (ad < w - 2) return road; return lerp(road, this.hills(x, z), smooth(w - 2, w + (this.def.theme === 'city' ? 14 : 30), ad));

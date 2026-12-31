@@ -11,6 +11,8 @@ SafetyCar.prototype = {
   /* 提出需求；真正出場要等領先車到合適的位置。
      why：'my' 你要進站、'pit' 對手進站（有次數上限）；'boom' 爆炸、'crash' 重撞、'stop' 車停在場上、'fix' 路邊修車（事故，隨時可出動） */
   ask: function (why, who) { var p = why === 'my' || why === 'pit'; if (this.st === 'wait' && !p && (this.why === 'my' || this.why === 'pit')) { this.why = why; this.who = who; return true; } if (this.st || this.cd > (p ? 0 : 35) || p && this.np >= this.max) return false; this.st = 'wait'; this.why = why; this.who = who; this.t = 0; return true; },
+  /* 場上只剩一台：取消出動、解除禁止超車，已經在外面的就自己開回去 */
+  free: function () { if (this.st === 'wait') this.st = ''; if (this.st === 'out' || this.st === 'lead') { this.st = this.st === 'out' && this.rel() < this.T.pit.i2 ? 'home' : 'in'; this.t = 0; } this.hold = this.lamp = false; this.rs = 0; this.own = null; },
   drop: function (why) { if (this.st === 'wait' && (!why || this.why === why)) this.st = ''; },
   field: function (R) { return R.filter(function (r) { return !r.boom && r.fin == null && !r.fix && !(r.pit && (r.pit.want || r.pit.st)); }).sort(function (a, b) { return b.prog - a.prog; }); },
   path: function () {

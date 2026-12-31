@@ -3,7 +3,7 @@
    再往前推算延遲的那一小段，所以並排、碰撞和尾流都發生在正確的位置。
    連線：claude.ai 頁面用平台的即時房間；其他網站用 PeerJS，開房的人轉送大家的資料。
    收到的每個值都檢查型別和範圍，名字只留安全的字元。 */
-var NET = { MAX: 4, HZ: 12.5, FL: 1 + REC.F, KEEP: ['track', 'wx', 'tod', 'laps', 'use', 'dmg', 'tyre', 'atrk', 'ilap', 'iriv'], EV: 10 };
+var NET = { MAX: 4, HZ: 12.5, FL: 1 + REC.F, KEEP: ['track', 'wx', 'tod', 'laps', 'use', 'dmg', 'tyre', 'atrk', 'ilap', 'iriv'], EV: 10, QUIET: 20000 };
 var NetSafe = {
   num: function (v, a, b, d) { return typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d === undefined ? 0 : d; },
   name: function (s) { s = (typeof s === 'string' ? s : '').slice(0, 60).replace(/[<>&"'`\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim(); s = Array.from(s).slice(0, 14).join(''); return s || 'Driver'; },
@@ -49,6 +49,7 @@ var NetLink = {
     var put = function (c, o) { if (c && c.open) try { if (!c.dataChannel || c.dataChannel.bufferedAmount < 24000) c.send(o); } catch (e) { } };
     var keep = function (id, a, f) { var b = L.box[id] || (L.box[id] = { a: null, f: null, n: 0 }); if (a) { b.a = a; b.n = 3; } if (f) b.f = f; };
     L.send = function (a, f) { if (!host) { var o = {}; if (a) o.a = a; if (f) o.f = f; put(L.conn, { m: { x: o } }); return; } keep(me, a, f); L.t = (L.t || 0) + 1; for (var c in L.C) { var m = {}, any = 0; for (var i in L.box) if (i !== c) { var b = L.box[i], q = {}; if (b.a && (b.n > 0 || L.t % 6 === 0)) q.a = b.a; if (b.f) q.f = b.f; if (q.a || q.f) { m[i] = q; any = 1; } } if (any) put(L.C[c], { m: m }); } for (i in L.box) { L.box[i].f = null; if (L.box[i].n > 0) L.box[i].n--; } };
+    L.cut = function (id) { var c = host ? L.C[id] : id === me ? L.conn : null; if (c) try { c.close(); } catch (e) { } };
     L.close = function () { L.dead = true; clearInterval(L.iv); setTimeout(function () { if (L.peer) L.peer.destroy(); }, 250); }; // 留一點時間把「離開」送出去
     var take = function (d, from) { if (!d || typeof d !== 'object' || !d.m || typeof d.m !== 'object') return; if (from) { var o = d.m.x; if (o && typeof o === 'object') { keep(from, o.a, o.f); cb.msg(from, o); } return; } var K = Object.keys(d.m).slice(0, 8); K.forEach(function (k) { if (d.m[k] && typeof d.m[k] === 'object') cb.msg(k, d.m[k]); }); };
     PadLink.load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'Peer').then(function () {
@@ -95,10 +96,15 @@ var Net = {
   /* 道具賽的事件：留最近幾件一直重送，掉封包也不會漏；編號只會往上加，所以不會重複算 */
   ev: function (a) { if (!this.me) return 0; this.en = (this.en || 0) + 1; this.put({ E: (this.me.E || []).concat([[this.en].concat(a)]).slice(-NET.EV) }); return this.en; },
   now: function () { return Date.now(); },
-  beat: function () { if (!this.link) return; var s = this; this.n++; var a = null; if (this.dirty > 0 || this.n % 7 === 0) { a = Object.assign({}, this.me, { q: this.now(), e: {} }); this.P.forEach(function (p) { if (p.q) a.e[p.a.i] = [p.q[0], Math.round(s.now() - p.q[1])]; }); if (this.dirty > 0) this.dirty--; } this.link.send(a, this.grab ? this.grab() : null); },
+  beat: function () { if (!this.link) return; var s = this; this.quiet(); if (!this.link) return; this.n++; var a = null; if (this.dirty > 0 || this.n % 7 === 0) { a = Object.assign({}, this.me, { q: this.now(), e: {} }); this.P.forEach(function (p) { if (p.q) a.e[p.a.i] = [p.q[0], Math.round(s.now() - p.q[1])]; }); if (this.dirty > 0) this.dirty--; } this.link.send(a, this.grab ? this.grab() : null); },
+  /* 對方的網頁被關掉、沒電或斷網時，瀏覽器不一定會通知。太久沒消息就當他離開（他回來時會自動再加入）；正在載入賽道的人多等一下 */
+  quiet: function () {
+    var s = this, t = this.now(); if (t - (this.qt || t) > 4000) this.P.forEach(function (p) { p.hb = t; }); /* 是我自己剛從背景回來：重新計時 */ this.qt = t;
+    this.P.slice().forEach(function (p) { if (t - Math.max(p.q ? p.q[1] : t, p.hb || 0) < (s.seenGo && p.a.ld !== s.seenGo ? 3 : 1) * NET.QUIET) return; if (s.link && s.link.cut) s.link.cut(p.pid); if (s.P.indexOf(p) >= 0) s.drop(p.pid); });
+  },
   read: function (pid, o) {
     if (!o || typeof o !== 'object' || !this.link) return; var p = this.P.find(function (q) { return q.pid === pid; }), a = o.a && NetSafe.slow(o.a), s = this;
-    if (a) { if (a.bye) return this.drop(pid); if (a.i === this.me.i) return; if (!p) { if (this.P.length >= 8) return; p = new NetPeer(pid, a); p.es = a.E.reduce(function (m, e) { return Math.max(m, e[0]); }, 0); this.P.push(p); this.roster(); this.tell('join', p); } else { if (a.i !== p.a.i) return; var w = p.a; p.a = a; if (JSON.stringify([w.n, w.c, w.L, w.cfg, w.ld, w.go, w.st, w.h]) !== JSON.stringify([a.n, a.c, a.L, a.cfg, a.ld, a.go, a.st, a.h])) this.tell('info', p); if (JSON.stringify(w.fin) !== JSON.stringify(a.fin)) this.tell('fin', p); } p.q = [a.q, this.now()]; if (Object.prototype.hasOwnProperty.call(a.e, this.me.i)) p.echo(a.e[this.me.i], this.now()); this.follow(p); a.E.forEach(function (e) { if (e[0] <= p.es) return; p.es = e[0]; if (a.ld === s.seenGo) s.tell('ev', { p: p, e: e }); }); }
+    if (a) { if (a.bye) return this.drop(pid); if (a.i === this.me.i) return; if (!p) { if (this.P.length >= 8) return; p = new NetPeer(pid, a); p.es = a.E.reduce(function (m, e) { return Math.max(m, e[0]); }, 0); this.P.push(p); this.roster(); this.tell('join', p); } else { if (a.i !== p.a.i) return; var w = p.a; p.a = a; if (JSON.stringify([w.n, w.c, w.L, w.cfg, w.ld, w.go, w.st, w.h]) !== JSON.stringify([a.n, a.c, a.L, a.cfg, a.ld, a.go, a.st, a.h])) this.tell('info', p); if (JSON.stringify(w.fin) !== JSON.stringify(a.fin)) this.tell('fin', p); } if (!p.q || p.q[0] !== a.q) p.q = [a.q, this.now()]; /* 房主會重送舊的，要看是不是新的一筆 */ if (Object.prototype.hasOwnProperty.call(a.e, this.me.i)) p.echo(a.e[this.me.i], this.now()); this.follow(p); a.E.forEach(function (e) { if (e[0] <= p.es) return; p.es = e[0]; if (a.ld === s.seenGo) s.tell('ev', { p: p, e: e }); }); }
     if (p && o.f) { var f = NetSafe.fast(o.f); if (f) p.push(f, this.clock); }
   },
   drop: function (pid) { var i = this.P.findIndex(function (q) { return q.pid === pid; }); if (i < 0) return; var p = this.P.splice(i, 1)[0]; this.roster(); this.tell('left', p); },

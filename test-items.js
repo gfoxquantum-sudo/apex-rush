@@ -1,4 +1,4 @@
-/* 執行：jsc physics.js fly.js track.js ai.js items.js test-items.js [-- 賽道 場數]
+/* 執行：jsc physics.js fly.js track.js ai.js items.js test-items.js [-- 賽道 場數 玩家速度]
    整場道具賽用真的物理跑：看會不會卡住、名次是否常變動、差距是否咬得住、甩尾和跳台是否安全 */
 var A = typeof arguments === 'undefined' ? [] : arguments, tk = A[0] || 'forest', N = +(A[1] || 2), bad = 0; function ok(n, v) { if (!v) bad++; print((v ? '  OK  ' : ' FAIL ') + n); }
 var T = new Track(tk), ref = Object.assign({}, CARS.gt); ref.grip *= 1.2; ref.fly = false; var ids = Object.keys(CARS).filter(function (k) { return k !== 'sky' && k !== 'vapor'; });
@@ -23,5 +23,5 @@ var broke = 0; function put(R, r) { var o = AI.clear(R, T, r, r.loc.i), k = o.i;
 var R0 = [mk('gt', 0, true), mk('awd', 1), mk('ff', 2), mk('ev', 3)]; AI.sense(R0, T); var B0 = new Brawl(T, R0, {}); print('盒 ' + B0.boxes.length + ' 幣 ' + B0.coins.length + ' 加速板 ' + B0.pads.length + ' 跳台 ' + B0.ramps.length); ok('有道具箱和金幣', B0.boxes.length >= 12 && B0.coins.length >= 15);
 var cnt = [{}, {}]; [0, 3].forEach(function (i, q) { R0.forEach(function (r, j) { r.prog = 1000 - j * 60; }); for (var k = 0; k < 4000; k++) { var x = B0.draw(R0[i]); cnt[q][x] = (cnt[q][x] || 0) + 1; } }); ok('第一名拿不到超載和三連', !cnt[0].over && !cnt[0].tri); ok('最後一名常拿到強力道具', cnt[1].over + cnt[1].tri > 1200); ok('第一名多半是防守', cnt[0].oil + cnt[0].shield > 2000); print(JSON.stringify(cnt));
 R0[0].K.shield = 5; ok('護盾擋一次', !B0.hurt(R0[0], R0[1], 'drone') && B0.hurt((R0[0].K.inv = 0, R0[0]), R0[1], 'drone')); ok('打轉時不會連續被打', !B0.hurt(R0[0], R0[1], 'drone')); B0.dispose();
-var W = []; for (var k = 0; k < N; k++) W.push(race(8, 1.02)); ok('沒有壞掉的數字', !broke && !W.some(function (w) { return w.nan; })); ok('大家都跑完', !W.some(function (w) { return +w.last > 300; })); ok('前後咬得住（第一到倒數第二平均 < 750 公尺）', W.every(function (w) { return w.spread < 750; })); ok('三成以上時間 45 公尺內有對手', W.reduce(function (a, w) { return a + w.near; }, 0) / N > 30); ok('名次常變動', W.every(function (w) { return w.swaps > 25; }));
+var W = []; for (var k = 0; k < N; k++) W.push(race(8, +(A[2] || .95))); /* 第三個參數＝模擬玩家的速度：.95 是很厲害的真人，1.02 是幾乎不失誤的電腦車手 */ ok('沒有壞掉的數字', !broke && !W.some(function (w) { return w.nan; })); ok('大家都跑完', !W.some(function (w) { return +w.last > 300; })); ok('前後咬得住（第一到倒數第二平均 < 750 公尺）', W.every(function (w) { return w.spread < 750; })); ok('三成以上時間 45 公尺內有對手', W.reduce(function (a, w) { return a + w.near; }, 0) / N > 30); ok('名次常變動', W.every(function (w) { return w.swaps > 25; }));
 print(bad ? bad + ' 項失敗' : '全部通過');

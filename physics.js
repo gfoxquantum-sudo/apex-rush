@@ -403,7 +403,7 @@ P.updateR = function () {
 P.toWorld = function (a) { var R = this.R; return [R[0] * a[0] + R[1] * a[1] + R[2] * a[2], R[3] * a[0] + R[4] * a[1] + R[5] * a[2], R[6] * a[0] + R[7] * a[1] + R[8] * a[2]]; };
 P.toBody = function (a) { var R = this.R; return [R[0] * a[0] + R[3] * a[1] + R[6] * a[2], R[1] * a[0] + R[4] * a[1] + R[7] * a[2], R[2] * a[0] + R[5] * a[1] + R[8] * a[2]]; };
 /* 換上新胎；warm = 保溫毯溫度 */
-P.fit = function (t, warm) { this.tyre = t; var a = this.w.air; this.wheels.forEach(function (w) { w.wear = 0; w.flat = w.bend > 0.62 ? 1 : 0; w.T = warm || a + 28; }); };
+P.fit = function (t, warm) { this.tyre = t; var a = this.w.air; this.wheels.forEach(function (w) { w.wear = 0; w.bud = 0.1; w.flat = w.bend > 0.62 ? 1 : 0; w.T = warm || a + 28; }); };
 function wornGrip(w) { return 1 - 0.13 * w - 0.22 * smooth(0.72, 1, w); }
 /* 目前輪胎相對於全新中性胎的抓地倍率（給電腦車手與行車線估算速度） */
 P.tyreK = function () { var y = TYRES[this.tyre], m = Math.max(this.wheels[0].wear, this.wheels[1].wear, this.wheels[2].wear, this.wheels[3].wear), wl = this.w; return y.grip * wornGrip(m) * (wl.mu < 1 ? y.slick : 1) * (wl.water && y.water ? 1.08 : 1); };
@@ -442,7 +442,7 @@ P.sane = function () {
   if (isFinite(s)) { if (!((this.sn = (this.sn | 0) + 1) % 400) || !this.ok) this.ok = [a[0], a[1], a[2], q[0], q[1], q[2], q[3]]; return true; }
   if (typeof console !== 'undefined') console.warn('Car state reset', this.s.name, JSON.stringify([a, b, c, q, this.we, this.boost, this.in])); var k = this.ok || [0, 1, 0, 0, 0, 0, 1], w = this.w.air + 28;
   this.p = k.slice(0, 3); this.q = k.slice(3); this.v = [0, 0, 0]; this.o = [0, 0, 0]; this.rack = this.boost = this.kersP = this.draft = 0; this.acc = [0, 0, 0]; this.gear = this.nextGear = 1; this.shiftT = 0; this.we = this.s.idle * Math.PI / 30; if (!isFinite(this.Tw)) this.Tw = 88; if (!isFinite(this.fuel)) this.fuel = this.s.tank / 2;
-  for (var i in this.in) if (!isFinite(this.in[i])) this.in[i] = 0; this.wheels.forEach(function (t) { t.q = t.qd = t.O = t.k = t.al = t.rot = 0; if (!isFinite(t.T)) t.T = w; if (!isFinite(t.Tb)) t.Tb = 80; if (!isFinite(t.wear)) t.wear = 0; }); if (this.grounded) this.grounded(); this.updateR(); return false;
+  for (var i in this.in) if (!isFinite(this.in[i])) this.in[i] = 0; this.wheels.forEach(function (t) { t.q = t.qd = t.O = t.k = t.al = t.rot = 0; if (!isFinite(t.T)) t.T = w; if (!isFinite(t.Tb)) t.Tb = 80; if (!isFinite(t.wear)) t.wear = 0; if (!isFinite(t.bud)) t.bud = 0.1; }); if (this.grounded) this.grounded(); this.updateR(); return false;
 };
 P.step = function () {
   var s = this.s, f0 = s.f || (s.f = Object.assign({ B: MF_B }, FEEL0)), dt = DT, I = this.in, W = this.wheels, i, w, self = this;
@@ -464,7 +464,7 @@ P.step = function () {
 
   // ── 電子輔助
   var thr = I.throttle, brk = I.brake, drivenSlip = 0;
-  for (i = 0; i < 4; i++) if (this.wheelShare(W[i]) > 0) drivenSlip = Math.max(drivenSlip, W[i].k);
+  for (i = 0; i < 4; i++) if (this.wheelShare(W[i]) > 0) { var tv = W[i].surf >= 2 ? 10 : this.w.mu < 0.5 ? 6 : 0; drivenSlip = Math.max(drivenSlip, W[i].k * (tv ? Math.min(1, Math.max(vabs, Math.abs(W[i].O * W[i].Re) || 0) / tv) : 1)); } // 草地、碎石、雪地低速時看「輪子比車快多少」而不是比例，不然輪子一轉就被砍光動力，車子爬不出來
   this.tcOn = false;
   if (this.assist.tc && thr > 0) {
     var lim = 0.81 * f0.kp * this.w.peak, want0 = clamp(1 - (drivenSlip - lim) / (0.67 * f0.kp * this.w.peak), 0.05, 1); this.tc = this.tc === undefined ? 1 : this.tc;
@@ -507,8 +507,9 @@ P.step = function () {
       // 抓地係數：路面 × 天氣 × 載重敏感度 × 胎溫 × 水滑
       var tg = clamp(1 - 0.00004 * (w.T - f0.ot) * (w.T - f0.ot), 0.8, 1), road = g.surf < 2;
       if (wet.mu < 0.5) tg = 1;
-      var ty = TYRES[this.tyre], mu = s.grip * f0.gr[w.ax] * ty.grip * wornGrip(w.wear) * (wet.mu < 1 ? ty.slick : 1) * (road ? 1 : s.dirt || 1) * g.mu * (road ? wet.mu : Math.min(1, wet.mu * 1.15)) * tg * clamp(1 - f0.ls * (Fz / 3800 - 1), 0.72, 1.12);
+      var ty = TYRES[this.tyre], mu = s.grip * f0.gr[w.ax] * ty.grip * wornGrip(w.wear) * (wet.mu < 1 ? ty.slick : 1) * (road ? 1 : s.dirt || 1) * g.mu * (road ? wet.mu : clamp(wet.mu * 1.15, 0.46, 1)) * tg * clamp(1 - f0.ls * (Fz / 3800 - 1), 0.72, 1.12);
       if (wet.water > 0 && road) mu *= 1 - 0.62 * (1 - ty.water) * smooth(24, 50, Math.abs(Vx)); // NASA 水滑公式臨界約 94 km/h（26 m/s）
+      if (mu < 0.7 && vabs < 12) { var hs = Math.hypot(n[0], n[2]); if (hs > 0.1) mu += (0.7 - mu) * smooth(0.1, 0.22, hs) * (1 - smooth(6, 12, vabs)); } // 陡坡（傾斜彎、草坡）撒了防滑砂：停下來的車爬得回去，時速 43 以上不受影響
       if (w.flat) mu *= 0.58; if (this.ext) mu *= this.ext.k; w.mu = mu;
       // 鬆弛長度：胎體像彈簧，滑移要滾過一段距離才建立
       var ex = Math.exp(-V * dt / f0.rx[0]), ey = Math.exp(-V * dt / f0.rx[1]);
@@ -527,11 +528,11 @@ P.step = function () {
       var ft = Math.hypot(Fx, Fy); if (ft > D) { Fx *= D / ft; Fy *= D / ft; }
       // 胎溫：滑動摩擦功 + 滾動遲滯生熱，對空氣與路面散熱
       var big = s.mass / 1400, slipP = Math.abs(Fx * Vsx) + Math.abs(Fy * Vy); w.slip = Math.hypot(Vsx, Vy);
-      if (this.use.wear) { w.wear += Math.min(slipP, 60000) * WEAR / big * this.use.wear * (s.rub || 1) * ty.wear * (wet.mu < 0.5 ? 0.12 : wet.water ? (ty.water ? 0.6 : 0.8) : ty.water ? 2.2 : 1) * (1 + 1.5 * smooth(105, 140, w.T)) * dt; if (w.wear >= 1) { w.wear = 1; if (!w.flat && abs1(this.time + i * 0.37) < 4e-5) w.flat = 1; } }
+      if (this.use.wear) { var dr = Math.min(slipP, 60000) * WEAR / big * (s.rub || 1) * ty.wear * (wet.mu < 0.5 ? 0.12 : wet.water ? (ty.water ? 0.6 : 0.8) : ty.water ? 2.2 : 1) * (1 + 1.5 * smooth(105, 140, w.T)) * dt, dw = dr * this.use.wear; if (this.use.cap) { /* 縮時多算的胎耗有上限（pit.js 的 use）：短暫的滑動照算，長時間下來一組胎至少撐得過一圈 */ w.bud = Math.min(0.1, (w.bud === undefined ? 0.1 : w.bud) + this.use.cap * Math.sqrt(ty.wear) * vabs * dt); dw = Math.min(dw, dr + w.bud); w.bud -= dw - dr; } w.wear += dw; if (w.wear >= 1) { w.wear = 1; if (!w.flat && abs1(this.time + i * 0.37) < 4e-5) w.flat = 1; } }
       w.T += (slipP * 0.5 + 0.004 * Fz * Math.abs(Vx) - (8 + 0.8 * vabs) * (w.T - wet.air) - 12 * (w.T - wet.road) - (wet.water ? 25 * (w.T - wet.air) : 0)) / (5600 * big) * dt;
       w.trail = f0.trail * clamp(1 - rho, -0.15, 1);
     } else { w.k = w.al = w.rho = w.slip = 0; w.trail = 0; w.T += -(8 + 0.8 * vabs) * (w.T - this.w.air) / 5600 * dt; }
-    w.Fx = Fx; w.Fy = Fy; w.rc = rc; w.crr = g.crr + (w.flat ? 0.09 : 0) + w.bend * 0.03;
+    w.Fx = Fx; w.Fy = Fy; w.rc = rc; w.crr = g.crr * (g.surf >= 2 ? lerp(0.4, 1, smooth(3, 13, vabs)) * (g.surf === 3 && this.w.mu < 0.5 ? 0.45 : 1) : 1) /* 高速衝進去阻力照舊，慢慢開出來時只是輾過表面，沒有那麼重 */ + (w.flat ? 0.09 : 0) + w.bend * 0.03;
   }
 
   // ── 引擎
@@ -655,6 +656,14 @@ P.step = function () {
   Tb[0] += -2 * s.mu * (this.a - this.b) * G * U[1]; // 簧上質心與全車質心的偏移
 
   // 防打轉（輔助，設定裡可以關）：車尾滑超過約 7 度就把車頭扶回行進方向，滑多少扶多少；小角度的甩尾不管
+  /* 防打轉（一）：車身轉動跟著方向盤走，多轉的部分先輕輕拉回來。沒有這一段，後驅車低速全油門時一修方向就會左右甩不停，卡在時速 50 公里。
+     參考值是腳踏車模型的穩態橫擺率，不超過抓地力；輪子離地、拉手煞車、甩尾中、踩到冰的時候不管，想甩尾還是甩得出來。道具賽的玩家（ext.soft）一直有 */
+  var EX0 = this.ext;
+  if ((this.guard || EX0 && EX0.soft && !EX0.slide && EX0.k >= 1) && !this.air && spd > 4 && I.hand < 0.5) {
+    var gr = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), gc = 0.9 * s.grip * this.w.mu * G / spd, gn = 0; gr = clamp(gr, -gc, gc); for (i = 0; i < 4; i++) if (W[i].Fz > 60) gn += 0.25;
+    this.gr = (this.gr || 0) + (gr - (this.gr || 0)) * Math.min(1, dt / 0.1); Tb[1] += s.I[1] * clamp((this.gr - yaw) * 5, -4, 4) * smooth(4, 8, spd) * gn;
+  } else this.gr = yaw;
+  /* （二）車身已經橫了超過 7 度：用力拉回來 */
   if (this.guard && !this.air && spd > 6) { var gb = Math.atan2(dot(this.v, Lf), spd), gx = Math.abs(gb) - .12; if (gx > 0) Tb[1] += s.I[1] * clamp(Math.sign(gb) * gx * 34 - (yaw * gb < 0 ? yaw * 5 * Math.min(1, gx * 8) : 0), -9, 9); }
   // 道具賽的額外推力與力矩（公尺/秒²、弧度/秒²），見 items.js
   var EX = this.ext; if (EX) { Fb[2] += EX.f * mass; Fb[0] += EX.l * mass; Tb[0] += EX.p * s.I[0]; Tb[1] += EX.y * s.I[1]; Tb[2] += EX.r * s.I[2]; }
@@ -724,7 +733,11 @@ function carVsCar(A, B) {
   var dx = A.p[0] - B.p[0], dy = A.p[1] - B.p[1], dz = A.p[2] - B.p[2]; var rr = (A.len || 2.4) + (B.len || 2.4); if (dx * dx + dy * dy + dz * dz > rr * rr) return;
   for (var s = 0; s < 2; s++) { var a = s ? B : A, b = s ? A : B, S = b.spec || b.s, h = S.hcg;
     for (var i = 0; i < a.box.length; i++) {
-      var p = a.box[i]; if (p.k === 'floor') continue; var r = a.toWorld(p.r), x = [a.p[0] + r[0], a.p[1] + r[1], a.p[2] + r[2]], l = b.toBody([x[0] - b.p[0], x[1] - b.p[1], x[2] - b.p[2]]);
+      var p = a.box[i], fl = p.k === 'floor'; if (fl && a.p[1] < b.p[1] + 0.35) continue; var r = a.toWorld(p.r), x = [a.p[0] + r[0], a.p[1] + r[1], a.p[2] + r[2]], l = b.toBody([x[0] - b.p[0], x[1] - b.p[1], x[2] - b.p[2]]);
+      if (fl) { // 從空中落在別台車上：車底壓住對方的車頂或引擎蓋，往上頂住再滑下來，不會沉進車身裡
+        var bz = S.body, tp = (b.tall || (l[2] > -1.45 && l[2] < 0.55 ? 1.03 + (bz.roof || 0) : 0.8)) - h; if (l[1] > tp || l[1] < 0.4 - h || Math.abs(l[0]) > (b.wide || 1.01) || l[2] > b.a + 0.85 + bz.nose || l[2] < -b.b - 0.55 - bz.tail) continue;
+        var nu = b.toWorld([0, 1, 0]); if (nu[1] > 0.6) a.hit(p, x, nu, Math.min(tp - l[1], 0.25), 0.05, 0.25, b, l); continue;
+      }
       if (l[1] < 0.05 - h || l[1] > (b.tall || 1.02) - h) continue; var bb = S.body, zf = b.a + 0.85 + bb.nose, zr = -b.b - 0.55 - bb.tail, best = null, bd = 1e9;
       // 以對方已經凹陷的外形判斷是否接觸
       for (var k = 0; k < b.box.length; k++) { var q = b.box[k]; if (q.k === 'floor' || q.k === 'roof') continue; var ex = q.r[0] - l[0], ez = q.r[2] - l[2], d = ex * ex + ez * ez + 0.2 * (q.r[1] - l[1]) * (q.r[1] - l[1]); if (d < bd) { bd = d; best = q; } }

@@ -36,12 +36,10 @@ function JetCabin(ck, q) {
   loft([[0, 1], [-.004, .93], [-.018, .915], [-.034, .925], [-.06, .97], [-.13, 1.02], [-.3, 1.04]].map(function (k) { return row(E, function (s) { return at(s, yT - H + k[0], k[1] * (k[1] < 1 ? 1 : .945 / .945)); }); }), 'shell');
   put(tube(row(E, function (s) { return at(s, yT - H - .036, .921); }), .0018, 120), 'glow2');
   // ── 兩側扶手台與艙壁
-  var yc = this.yc = yT - H - .1; put(new THREE.PlaneGeometry(1.7, 1.6), 'rub', 0, fl, -.35, -Math.PI / 2);
+  var yc = this.yc = yT - H - .1; put(new THREE.PlaneGeometry(1.7, 2.6), 'rub', 0, fl, .1, -Math.PI / 2);
   [-1, 1].forEach(function (s) {
-    var Z = [-.56, -.44, -.3, -.1, .15, .45], cr = [[.35, fl], [.36, yc - .07], [.375, yc - .02], [.41, yc], [.56, yc + .006], [.66, yc + .02], [.735, yc + .07], [ex, dT]]; loft(cr.slice(0, 4).map(function (c) { return Z.map(function (z) { return new V3(s * c[0], c[1], z); }); }), 'shell'); loft(cr.slice(3, 6).map(function (c) { return Z.map(function (z) { return new V3(s * c[0], c[1], z); }); }), 'soft'); loft(cr.slice(5).map(function (c) { return Z.concat([.7]).map(function (z) { return new V3(s * c[0], c[1], z); }); }), sky ? 'shell' : 'soft');
+    var Z = [-.56, -.44, -.3, -.1, .15, .45, .72], cr = [[.35, fl], [.36, yc - .07], [.375, yc - .02], [.41, yc], [.56, yc + .006], [.66, yc + .02], [.735, yc + .07], [ex, dT]]; loft(cr.slice(0, 4).map(function (c) { return Z.map(function (z) { return new V3(s * c[0], c[1], z); }); }), 'shell'); loft(cr.slice(3, 6).map(function (c) { return Z.map(function (z) { return new V3(s * c[0], c[1], z); }); }), 'soft'); loft(cr.slice(5).map(function (c) { return Z.map(function (z) { return new V3(s * c[0], c[1], z); }); }), sky ? 'shell' : 'soft');
     put(tube(Z.map(function (z) { return new V3(s * .372, yc - .016, z); }), .002, 40), 'glow'); put(tube([-.4, -.2, 0, .3].map(function (z) { return new V3(s * .738, yc + .085, z); }), .002, 30), 'glow2');
-    // 艙框：一根肋條從台面繞到頭頂
-    put(tube([new V3(s * .76, yc + .05, -.16), new V3(s * .755, dT + .02, -.2), new V3(s * .7, q.gy(s * .7, -.2) * .55, -.22)], sky ? .013 : .017, 30), sky ? 'shell' : 'dark');
   });
   // 左手邊的動力推桿：油門推多少，桿子就走多少
   var TH = this.th = new THREE.Group(); TH.position.set(-.5, yc + .01, -.4); root.add(TH); put(box(.07, .012, .19, .02), 'blk', -.5, yc + .008, -.36); [-.016, .016].forEach(function (x) { put(box(.003, .004, .15, .001), 'glow', -.5 + x, yc + .0155, -.36); });
@@ -99,7 +97,7 @@ JP.ribbon = function (S, n) {
   jt(g, c.air ? 'ALTITUDE' : 'LIFT FANS', fx - 130, m - 34, 27, '#9db4c4', 'right'); jt(g, c.air ? Math.max(0, c.hgt).toFixed(1) + ' m' : !s.fly ? 'LOCKED' : e >= .995 ? 'READY' : Math.floor(e * 100) + '%', fx - 130, m + 12, 56, !s.fly ? '#8492a0' : e < .25 ? '#ff6a55' : '#fff', 'right', 700); jbar(g, fx - 280, H - 38, 150, 10, e, a2);
   jt(g, Math.round(bat * 100) + '%', 610, m - 12, 62, bat < .15 ? '#ff6a55' : '#fff', 'center', 700); jt(g, 'BATTERY', 610, m + 34, 25, '#9db4c4'); jbar(g, 550, H - 38, 120, 10, bat, bat < .15 ? '#ff6a55' : col);
   // 右：車況、名次與時間
-  this.body(g, c, 1420, m, H / 150, col); jt(g, Math.round((1 - Math.min(1, c.damage)) * 100) + '%', 1500, m - 12, 50, c.damage > .5 ? '#ff6a55' : '#fff', 'left', 700); jt(g, 'HULL', 1500, m + 30, 25, '#9db4c4', 'left'); jt(g, S.tm, 1615, m - 12, 62, '#fff', 'left', 700); jt(g, 'BEST ' + S.best, 1615, m + 34, 27, a2, 'left'); jt(g, 'P' + S.pos, 1900, m, 78, col, 'center', 700, 110);
+  this.body(g, c, 1420, m, H / 150, col); jt(g, Math.round((1 - Math.min(1, c.damage)) * 100) + '%', 1500, m - 12, 50, c.damage > .5 ? '#ff6a55' : '#fff', 'left', 700); jt(g, 'HULL', 1500, m + 30, 25, '#9db4c4', 'left'); jt(g, S.tm, 1615, m - 12, 62, '#fff', 'left', 700); jt(g, 'BEST ' + S.best, 1615, m + 34, 27, a2, 'left'); jt(g, S.solo ? 'LAP ' + S.lap : 'P' + S.pos, 1900, m, 78, col, 'center', 700, 110);
   Warn.strip(g, cx - 330, 4, 660, 34, s.ev); this.alert(g, W, H, S, n); q.t.needsUpdate = true;
 };
 /* 鷲：三片面板 */
@@ -107,7 +105,7 @@ JP.pane = function (q) { var g = q.g, W = q.w, H = q.h, l = g.createLinearGradie
 JP.center = function (S, n) {
   var q = this.pan[0], g = this.pane(q), W = q.w, H = q.h, c = S.car, s = c.s, v = Math.abs(c.speed()) * 3.6, cx = W / 2, r = clamp(v / 420, 0, 1), i, gr = c.gear || c.nextGear, e = this.e; // 車速：一排往外張開的斜刻度
   for (i = 0; i < 34; i++) [-1, 1].forEach(function (d) { var on = i / 34 < r, x = cx + d * (120 + i * 8.2), h = 22 + i * 1.5; g.strokeStyle = on ? i > 26 ? '#ffd27a' : '#ff4a3c' : 'rgba(255,255,255,.1)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, H * .62); g.lineTo(x + d * h * .32, H * .62 - h * 1.7); g.stroke(); });
-  jt(g, Math.round(v), cx, H * .42, H * .46, '#fff', 'center', 700); jt(g, 'km/h', cx, H * .69, 34, '#c9a8a8'); jt(g, gr < 0 ? 'R' : 'D', 70, H * .3, 84, gr < 0 ? '#ffd27a' : '#fff', 'center', 700); jt(g, 'P' + S.pos, W - 80, H * .3, 78, '#ffd27a', 'center', 700, 130);
+  jt(g, Math.round(v), cx, H * .42, H * .46, '#fff', 'center', 700); jt(g, 'km/h', cx, H * .69, 34, '#c9a8a8'); jt(g, gr < 0 ? 'R' : 'D', 70, H * .3, 84, gr < 0 ? '#ffd27a' : '#fff', 'center', 700); jt(g, S.solo ? 'LAP ' + S.lap : 'P' + S.pos, W - 80, H * .3, 78, '#ffd27a', 'center', 700, 130);
   jbar(g, 40, H - 62, W - 80, 20, e, e >= .995 ? '#7df0b4' : e < .25 ? '#ff4a3c' : '#9fdcff'); jt(g, !s.cold ? 'THRUSTERS LOCKED' : c.air ? 'AIRBORNE' : e >= .995 ? 'THRUSTERS READY' : 'AIR TANKS ' + Math.floor(e * 100) + '%', cx, H - 24, 30, e >= .995 ? '#7df0b4' : '#e8d8d8'); Warn.strip(g, 60, 4, W - 120, 40, s.ev); this.alert(g, W, H, S, n); q.t.needsUpdate = true;
 };
 JP.left = function (S) { // 十個噴嘴的出力、電量
@@ -116,7 +114,7 @@ JP.left = function (S) { // 十個噴嘴的出力、電量
   jt(g, 'BATTERY', 40, H - 66, 32, '#c9a8a8', 'left'); jt(g, Math.round(bat * 100) + '%', W - 40, H - 66, 44, bat < .15 ? '#ff4a3c' : '#fff', 'right', 700); jbar(g, 40, H - 38, W - 80, 14, bat, bat < .15 ? '#ff4a3c' : '#ffb05a'); q.t.needsUpdate = true;
 };
 JP.right = function (S) { // 雷達：前方和後方 120 公尺內的對手
-  var q = this.pan[2], g = this.pane(q), W = q.w, H = q.h, c = S.car, cx = 190, cy = H / 2, R = H * .43, i; g.lineWidth = 3; for (i = 1; i < 4; i++) { g.strokeStyle = 'rgba(255,110,95,' + (.5 - i * .1) + ')'; g.beginPath(); g.arc(cx, cy, R * i / 3, 0, 7); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); for (i = -120; i <= 120; i += 8) { var T = S.T, k = ((T.near ? 0 : 0) + (S.R[0].lastI || 0) + Math.round(i / T.ds) + T.n) % T.n, b = c.toBody([T.x[k] - c.p[0], 0, T.z[k] - c.p[2]]); if (Math.hypot(b[0], b[2]) < 120) g.lineTo(cx - b[0] / 120 * R, cy - b[2] / 120 * R); } g.stroke();
+  var q = this.pan[2], g = this.pane(q), W = q.w, H = q.h, c = S.car, cx = 190, cy = H / 2, R = H * .43, i; g.lineWidth = 3; for (i = 1; i < 4; i++) { g.strokeStyle = 'rgba(255,110,95,' + (.5 - i * .1) + ')'; g.beginPath(); g.arc(cx, cy, R * i / 3, 0, 7); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); for (i = -120; i <= 120; i += 8) { var T = S.T, k = ((S.R[0].lastI || 0) + Math.round(i / T.ds) + T.n) % T.n, b = c.toBody([T.x[k] - c.p[0], 0, T.z[k] - c.p[2]]); if (Math.hypot(b[0], b[2]) < 120) g.lineTo(cx - b[0] / 120 * R, cy - b[2] / 120 * R); } g.stroke();
   S.R.forEach(function (r) { if (r.me) return; var b = c.toBody([r.car.p[0] - c.p[0], 0, r.car.p[2] - c.p[2]]), d = Math.hypot(b[0], b[2]); if (d > 120) return; g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(cx - b[0] / 120 * R, cy - b[2] / 120 * R, 9, 0, 7); g.fill(); }); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx, cy - 16); g.lineTo(cx + 11, cy + 12); g.lineTo(cx - 11, cy + 12); g.fill();
   jt(g, S.tm, W - 34, 62, 78, '#fff', 'right', 700); jt(g, 'BEST ' + S.best, W - 34, 122, 34, '#ffd27a', 'right'); this.body(g, c, W - 250, H * .69, H / 230, '#ffb05a'); jt(g, Math.round((1 - Math.min(1, c.damage)) * 100) + '%', W - 34, H * .66, 60, c.damage > .5 ? '#ff4a3c' : '#fff', 'right', 700); jt(g, 'HULL', W - 34, H * .82, 30, '#c9a8a8', 'right'); q.t.needsUpdate = true;
 };

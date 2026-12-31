@@ -28,4 +28,11 @@ loss = 0; var T = new Track('forest'); function drive(lat, jit, los, slow) {
   e.sort(function (a, b) { return a - b; }); j.sort(function (a, b) { return a - b; }); var R = function (L, q) { return L[Math.floor(L.length * q)].toFixed(2); }; print('  延遲 ' + lat * 1000 + ' 抖動 ' + jit * 1000 + ' ms 掉包 ' + los * 100 + '%：位置誤差 中位 ' + R(e, .5) + ' m，95% ' + R(e, .95) + ' m；每格跳動 95% ' + R(j, .95) + ' m，最大 ' + R(j, .9999)); return [+R(e, .5), +R(e, .95), +R(j, .95)];
 }
 var a = drive(.03, .02, 0, false), b = drive(.05, .04, .05, true), z = drive(.12, .08, .15, true); ok(a[1] < 1.2, '近距離連線誤差'); ok(b[1] < 2.2, '一般連線誤差'); ok(z[1] < 6, '很差的連線誤差'); ok(a[2] < .15, '不抖');
+// 有人的網頁突然關掉（沒說再見）：太久沒消息就離開名單，回來自動再加入；自己被系統暫停過，不能誤刪別人
+(function () {
+  hub.length = 0; loss = 0; var ck = 0, X = mk(), Y = mk(), Z = mk(), W = [X, Y, Z], run = function (L, s) { for (var i = 0; i < s * NET.HZ; i++) { ck += 1000 / NET.HZ; L.forEach(function (x) { x.beat(); }); } }, n = function (x) { return x.list().length; };
+  W.forEach(function (x, i) { x.now = function () { return ck; }; x.qt = 0; x.open(!i, 'q', info('P' + i)); x.set('on'); }); X.put({ cfg: cfg }); run(W, 3); ok(n(X) === 3 && n(Y) === 3, '三個人在房間'); run([X, Y], 15); ok(n(X) === 3, '短暫沒消息不踢人'); run([X, Y], 8); ok(n(X) === 2 && n(Y) === 2 && Y.P.length === 1, '斷線太久就離開名單 ' + [n(X), n(Y)]);
+  run(W, 2); ok(n(X) === 3 && n(Y) === 3 && n(Z) === 3, '回來後自動再加入 ' + [n(X), n(Y), n(Z)]); ck += 60000; run(W, 1); ok(n(X) === 3 && n(Z) === 3, '自己被暫停過不會誤刪別人');
+  X.begin(); run(W, 1); X.loaded(); Y.loaded(); run([X, Y], 40); ok(n(X) === 3, '載入比較慢的人多等一下'); run([X, Y], 25); ok(n(X) === 2 && X.ready(), '一直沒載入好就不再等他');
+})();
 print(bad ? 'net: 有 ' + bad + ' 項沒過' : 'net: 全部通過');

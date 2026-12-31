@@ -1,13 +1,19 @@
 /* 觸控操作：左手滑動方向板（或左右按鈕）、右手油門煞車踏板。
    s 方向 -1（左）～1（右），沒有手指時是 null；th/br 是踏板深度；big 表示平板大小的螢幕 */
 window.Touch = (function () {
-  var T = { s: null, th: 1, br: 1, key: null, opt: null, big: false }, root, pad, knob, owner = null, held = {};
+  var T = { s: null, th: 1, br: 1, key: null, opt: null, big: false, wheeling: false }, MR = null, root, pad, knob, owner = null, held = {};
   var coarse = function () { return matchMedia('(pointer:coarse)').matches; };
   T.mode = function () { var o = T.opt || {}; return o.tst === 'slide' || o.tst === 'btn' ? o.tst : T.big ? 'slide' : 'btn'; };
   T.layout = function () {
     /* 看螢幕本身的大小：Safari 的網址列和分頁列會讓可用高度變矮，不能因此當成手機；分割畫面太窄時才用手機版面 */ var m = Math.min(innerWidth, innerHeight); T.big = coarse() && (m >= 600 || m >= 480 && Math.min(screen.width, screen.height) >= 600); if (!root) return;
-    var b = document.body.classList; b.toggle('tab', T.big); b.toggle('emb', T.big && window.top !== window); b.toggle('tsl', T.mode() === 'slide');
+    var b = document.body.classList; b.toggle('tab', T.big && !T.wheeling); b.toggle('emb', T.big && !T.wheeling && window.top !== window); b.toggle('tsl', T.mode() === 'slide');
     document.body.style.setProperty('--k', { s: .84, m: 1, l: 1.16 }[T.opt.tsz] || 1);
+  };
+  /* 手機當方向盤時，平板的方向板和踏板用不到：收起來，畫面排版換成和電腦一樣（把樣式表裡「觸控」的條件關掉、「滑鼠」的條件打開）；手機斷線就換回來 */
+  T.wheel = function (on) {
+    on = !!on && coarse(); if (on === T.wheeling) return; T.wheeling = on; T.free(); document.body.classList.toggle('phw', on);
+    if (!MR) { MR = []; [].forEach.call(document.styleSheets, function (s) { var R; try { R = s.cssRules; } catch (e) { return; } [].forEach.call(R, function (r) { var t = r.media && r.cssRules && r.media.mediaText; if (t && /pointer: ?(coarse|fine)/.test(t)) MR.push([r.media, t, t.replace(/\(pointer: ?coarse\)/g, '(max-width: 1px)').replace(/\(pointer: ?fine\)/g, '(min-width: 1px)')]); }); }); }
+    MR.forEach(function (m) { m[0].mediaText = m[on ? 2 : 1]; }); T.layout();
   };
   T.free = function () { for (var i in held) { var q = held[i]; if (q.b) set(q.b, false); } held = {}; owner = null; T.s = null; T.th = T.br = 1; draw(); };
   function draw() { if (knob) { var s = T.s || 0; knob.style.transform = 'translate(-50%,-50%) translateX(' + (s * pad.offsetWidth * .34).toFixed(1) + 'px)'; pad.classList.toggle('on', T.s !== null); } }
@@ -20,7 +26,7 @@ window.Touch = (function () {
   function steer(x) { var r = pad.getBoundingClientRect(), d = (x - r.left - r.width / 2) / (r.width * .38), a = Math.min(1, Math.max(0, (Math.abs(d) - .06) / .94)); T.s = Math.sign(d) * Math.pow(a, 1.35); draw(); }
   function near(x, y, grp) { var best = null, bd = 26; root.querySelectorAll('button[data-g="' + grp + '"]').forEach(function (b) { if (b.hidden || !b.offsetWidth) return; var r = b.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (d < bd) { bd = d; best = b; } }); return best; }
   /* 方向板周圍也算方向板，拇指不用看著按；超出上緣一點點也還抓得到 */
-  T.zone = function (x, y) { if (!pad || !pad.offsetWidth || document.body.classList.contains('kbd') || getComputedStyle(pad).visibility === 'hidden') return false; var r = pad.getBoundingClientRect(); return x > r.left - 40 && x < r.right + 56 && y > r.top - 64; };
+  T.zone = function (x, y) { if (T.wheeling || !pad || !pad.offsetWidth || document.body.classList.contains('kbd') || getComputedStyle(pad).visibility === 'hidden') return false; var r = pad.getBoundingClientRect(); return x > r.left - 40 && x < r.right + 56 && y > r.top - 64; };
   function role(t) { var e = t.target, b = e && e.closest && e.closest('#touch button[data-k]'); if (b) return { b: b, g: b.dataset.g }; if (e && (pad.contains(e) || e.id === 'view' && T.zone(t.clientX, t.clientY))) return { s: 1 }; return null; }
   /* 最新按下的那根手指說了算：手掌先靠在板子上也不會擋住拇指 */
   function grab(id, r, x, y) { drop(id); held[id] = r; if (r.s) { owner = id; steer(x); } else { set(r.b, true); depth(r.b, y); } }

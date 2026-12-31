@@ -129,7 +129,11 @@ var AI = {
     a.brk = (1 + (T.def.hwy ? 0 : a.cv)) * (a.sw > 1.3 ? .95 : 1) * (a.miss > 0 ? 1.16 : st === 'attack' && nc ? p.late : 1 + (p.late - 1) * .5); var pf = p.phase; a.pace = a.base * (st === 'attack' ? 1.012 : st === 'defend' ? .985 : 1) * (1 + a.form + hunt * .03 + (pf ? ph < .33 ? pf[0] : ph < .67 ? pf[1] : pf[2] : 0) + hot * .012 - a.mad * (p.nerve || 0) * .02) * (inTurn || nc && nd < 40 ? p.cor || 1 : 1);
 
     // ── 卡住：先倒車脫困，再不行才由場務吊回
-    if (a.rev > 0) { a.rev -= dt; if (a.rev <= 0) { c.shift(2); a.go = 0; } } else if (v < 1.2) { r.stuck += dt; if (r.stuck > 1.6 && a.revD < 2) { a.rev = 1.5; a.revD++; r.stuck = 0; if (c.gear > 0) c.shift(-c.gear - 1); } } else { r.stuck = 0; if (v > 12) a.revD = 0; }
+    a.v0 = a.v0 === undefined ? v : a.v0 + (v - a.v0) * Math.min(1, dt / .4);
+    if (a.rev > 0) { /* 三點式掉頭：車頭歪向哪邊，倒車時方向盤就打那邊；角度夠了、退得夠遠或後面有東西就停 */
+      var fw = c.toWorld([0, 0, 1]), ix = r.loc.i, nose = fw[0] * T.lx[ix] + fw[2] * T.lz[ix], back = -c.speed(); a.rev -= dt; a.rs = clamp((nose + .3 * (r.d > 0 ? 1 : -1)) * 4, -1, 1); if (c.gear < 0) { a.rt += dt; a.rm += Math.max(back, 0) * dt; }
+      if (r.face > .7 && a.rm > 2.2 || a.rm > 9 || a.rt > 1.6 && back < .3) a.rev = 0; if (a.rev <= 0) { a.rev = 0; a.go = 0; if (a.rm < .5) a.revD++; }
+    } else if (v < 1.2) { r.stuck += dt * (v - a.v0 > .06 ? .15 : r.prog < 0 || a.cap && a.cap < 4 ? .3 : a.revD > 3 ? 1.6 : 1); /* 速度有在往上爬（雪地、碎石起步慢）、還在起跑格、前面有車擋著：都不算卡住；試過幾次都不行就早點叫場務 */ if (r.stuck > 1.5 && a.revD < 4) { a.rev = 4; a.rt = a.rm = a.rs = 0; a.revD++; r.stuck = 0; } } else { r.stuck = 0; if (v > 12) a.revD = 0; }
 
     // ── 告訴玩家和播報員發生了什麼
     if (st !== a.st) { if (st === 'attack' && ahead && a.sw <= 0) self.tell(r, nc && bias === nc ? 'in' : nc && bias === -nc ? 'out' : 'pull', ahead); else if (st === 'defend' && behind && a.used) self.tell(r, 'shut', behind); else if (st === 'dodge' && hazard) self.tell(r, 'dodge', hazard.q); var me = R[0], g = self.gap(r, me, T); if (self.say && a.stT > .5) { if (st === 'attack' && ahead === me) self.say(r, 'intent', nc && bias === nc ? 'dives for the inside' : nc && bias === -nc ? 'goes around the outside' : bias > 0 ? 'pulls out to the left' : 'pulls out to the right'); else if (st === 'defend' && behind === me) self.say(r, 'tight', 'is blocking you'); else if (st === 'dodge' && hazard && hazard.q === me) self.say(r, '', 'swerves around you'); else if (st === 'error' && Math.abs(g) < 60) self.say(r, '', 'braked too late'); } a.st = st; a.stT = 0; } a.stT = (a.stT || 0) + dt;
@@ -137,7 +141,9 @@ var AI = {
   // 每 10 毫秒：把決定轉成方向盤、油門、煞車
   drive: function (r, T) {
     var a = r.ai, c = r.car; if (a.hold) { c.in.throttle = .25; c.in.brake = 1; return; }
-    if (a.rev > 0) { c.in.throttle = .55; c.in.brake = 0; c.in.steer = clamp((r.d > 0 ? 1 : -1) * .8 * (r.face >= 0 ? 1 : -1), -1, 1); return; }
+    var gr = c.gear || c.nextGear;
+    if (a.rev > 0) { c.in.steer = a.rs; if (gr > 0) { c.in.throttle = 0; c.in.brake = 1; if (c.shiftT <= 0) c.shift(-c.gear - 1); return; } var bv = -c.speed(), sp0 = 0; c.wheels.forEach(function (w) { sp0 = Math.max(sp0, Math.abs(w.O * w.Re) - bv); }); c.in.steer = a.rs * Math.min(1, 26 / Math.max(bv * bv, 1)); c.in.brake = clamp((bv - 5.6) * .35, 0, .7); c.in.throttle = sp0 > 2.5 ? .08 : clamp((5 - bv) * .4, 0, bv < 1 ? clamp(a.rt * 1.6, .5, 1) : .6); return; } /* 倒車輕踩油門，輪子空轉就收；下坡倒太快要煞車、方向盤少打一點，不然高的車會側翻 */
+    if (gr < 0) { c.in.throttle = 0; c.in.brake = 1; if (c.shiftT <= 0) c.shift(2); return; } /* 還掛著倒檔：先煞停再換前進檔。倒車太快時變速箱不讓換，只喊一次會一路倒到撞牆 */
     T.drive(c, a); if (T.def.hwy) return;
     // 手和腳有速度限制：方向盤要時間轉、油門要慢慢踩深、煞車先重後輕；被撞或嚇到會先收油
     var I = c.in, dt = .01, v = c.speed(), w = c.w.mu < .5 ? 0 : 1; if (a.lift > 0) { a.lift -= dt; I.throttle *= .25; }

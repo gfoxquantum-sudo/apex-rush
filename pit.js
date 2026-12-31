@@ -31,7 +31,8 @@ var Pit = {
   // 給了車種 s 時，油耗倍率再依油箱、車重、耗油程度換算，讓每台車一箱油能跑的距離相同；吃胎程度仍各有不同。
   use: function (mode, T, laps, s) {
     if (mode === 'off') return USE.off; if (mode === 'real' || !laps) return USE.real; var L = T.length * laps, m = { long: [1.3, 1.7, 2.6], one: [0.74, 1.05, 2], two: [0.42, 0.6, 1.5] }[mode] || [1.3, 1.7, 2.6], far = function (k) { return Math.max(L * k, T.length * m[2]); };
-    return { fuel: s ? Math.max(1, s.tank / (RIG.need(s) * far(m[0]))) : Math.max(1, 62 / (0.00042 * far(m[0]))), wear: Math.max(1, 1 / (0.0000055 * far(m[1]))) };
+    return { fuel: s ? Math.max(1, s.tank / (RIG.need(s) * far(m[0]))) : Math.max(1, 62 / (0.00042 * far(m[0]))), wear: Math.max(1, 1 / (0.0000055 * far(m[1]))),
+      cap: 1 / Math.max(T.length * 1.6, far(m[1]) / 2.2) }; // 中性胎每公尺最多磨多少：大馬力車在高速彎會吃掉三、四倍的胎，沒有上限的話半圈就磨光，來不及進站
   },
   /* 這次停站各步驟的時間：接油管、加油、拔管 → 換胎 → 修車。失誤不算在內 */
   time: function (c, team, K) {
@@ -95,7 +96,11 @@ var Pit = {
     if (p.st === 'in' && !p.skip) cap = Math.min(cap, dB > 0.25 ? Math.max(0.9, Math.sqrt(2 * 3.4 * mu * Math.max(dB - 0.4, 0))) : 0);
     R.forEach(function (o) { if (o === r) return; var g = AI.gap(r, o, T); if (g < 0.5 || g > 60 || Math.abs(o.d - r.d) > (p.inLane && o.pit && o.pit.st === 'out' ? 4 : 2.1)) return; if (o.pit && o.pit.st === 'stop' && Math.abs(r.d) < P.lane + 1 && Math.abs(o.d) > P.box - 1) return; cap = Math.min(cap, Math.sqrt(Math.max(o.v, 0) * Math.max(o.v, 0) + 2 * 4 * mu * Math.max(g - 6.2, 0)) * (g < 5.6 ? 0.4 : 1)); });
     p.cap = Math.max(cap, 0.02);
-    if (v < 0.4 && cap > 1.5) { if ((p.jam = (p.jam || 0) + dt) > 4) { var k = r.loc.i, d = this.offset(r, T)(k); p.jam = 0; if (!R.some(function (o) { return o !== r && Math.abs(AI.gap(r, o, T)) < 5 && Math.abs(o.d - d) < 2.2; })) c.place(T.x[k] + T.lx[k] * d, T.z[k] + T.lz[k] * d, T.hd[k]); } } else p.jam = 0; return true;
+    /* 車道裡動不了：自己被卡住 4 秒，或排在不動的車後面 14 秒，就往前找第一個空位放（只看原地的話，後面貼著一台車就永遠放不了，整排跟著卡死） */
+    p.jam = v < 0.4 && cap > 1.5 ? (p.jam || 0) + dt : 0; p.wait = v < 0.4 ? (p.wait || 0) + dt : 0;
+    if (p.jam > 4 || p.wait > 14) { var of = this.offset(r, T), far = p.st === 'in' && !p.skip ? Math.max(0, dB - 3) : 1e9; p.jam = p.wait = 0;
+      for (var m = 0; m <= 48 && m <= far; m += 3) { var k = (r.loc.i + Math.round(m / ds)) % n, d = of(k), gm = (k - r.loc.i + n) % n * ds; if (R.some(function (o) { return o !== r && Math.abs(AI.gap(r, o, T) - gm) < 5.4 && Math.abs(o.d - d) < 2.3; })) continue; c.place(T.x[k] + T.lx[k] * d, T.z[k] + T.lz[k] * d, T.hd[k]); break; } }
+    return true;
   },
   drive: function (r, T) { var c = r.car, p = r.pit; if (c.gear < 1 && c.shiftT <= 0) c.shift(1 - c.gear); if (p.st === 'stop') { c.in.throttle = 0; c.in.brake = 1; c.in.steer = 0; c.in.hand = 0; return; } T.drive(c, { off: 0, pace: 0.85, brk: 1, cap: p.cap, path: this.offset(r, T) }); }
 };

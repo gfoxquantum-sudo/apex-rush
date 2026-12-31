@@ -19,6 +19,8 @@ var Surf = (function () {
     le: 'vec3 T,B;vec2 q=suv(T,B)*230.,i=floor(q),f=fract(q);float k=sf2(q),d1=9.,d2=9.;vec2 m;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),h=vec2(sh(vec3(i+g,1.)),sh(vec3(i+g,5.)))*.8+.1;vec2 r=g+h-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;m=r;}else if(d<d2)d2=d;}float e=smoothstep(.0,.22,sqrt(d2)-sqrt(d1));sN=-(T*m.x+B*m.y)*.55*k*(1.-e*.5);diffuseColor.rgb*=mix(1.,.5+.55*e,k);sR=.14*(1.-e)*k-.06;',
     // 麂皮：沒有反光，邊緣有絨毛光，順逆毛深淺不同
     al: 'vec3 q=vS*600.;float k=sfd(q),r=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);diffuseColor.rgb*=(.92+.18*sn(vS*vec3(31.,17.,31.)+sn(vS*9.)*3.))*(1.+(sn(q)-.5)*.8*k)*(1.+2.2*r);sR=.3;',
+    // 賽車服、手套：細織的防火布，邊緣有一點絨光
+    su: 'vec3 q=vS*620.;float k=sfd(q),r=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.);diffuseColor.rgb*=1.+.8*r;if(k>.02){vec3 n=s3(q);sN=n*.34*k;diffuseColor.rgb*=1.+n.x*.4*k;}sR=.2;',
     // 格紋布
     cl: 'vec3 T,B;vec2 p=suv(T,B),q=p*340.,f=fract(q)-.5;float k=sf2(q),o=step(1.,mod(floor(q.x)+floor(q.y),2.));vec2 g=abs(fract(p*8.5)-.5),l=abs(fract(p*8.5+.23)-.5);float w=step(.36,g.x)*.5+step(.36,g.y)*.5,z=step(.478,l.x)+step(.478,l.y);diffuseColor.rgb=mix(diffuseColor.rgb*.45,vec3(.32,.3,.27),w*.55)+uSf*min(z,1.)*.6;diffuseColor.rgb*=1.+(o-.5)*.55*k;sN=(o>.5?T*f.x:B*f.y)*.5*k;sR=.35;',
     // 地毯
@@ -36,6 +38,9 @@ var Surf = (function () {
     // 頭燈的稜鏡紋、尾燈的點狀 LED
     hl: 'vec3 T,B;vec2 q=suv(T,B)*vec2(120.,60.);float k=sf2(q);sE=mix(1.,.45+1.1*pow(abs(sin(q.x*3.1416)),2.),k);',
     bl: 'vec3 T,B;vec2 q=suv(T,B)*uSf.y,f=fract(q)-.5;float k=sf2(q);sE=mix(1.,.35+2.2*smoothstep(.42,.1,length(f)),k);',
+    // 水箱罩：立體的蜂巢網，洞裡看得到後面的散熱片（隨視角位移）。uSf.y = 每公尺幾格，uSf.x = 1 時改成橫條
+    gr: 'vec3 T,B;vec2 p=suv(T,B);vec3 V=normalize(vViewPosition),M=normalize(vNormal);vec2 o=vec2(dot(V,T),dot(V,B))/max(.3,abs(dot(V,M))),q=p*uSf.y;float k=sf2(q*.8);vec2 r=vec2(1.,1.7320508),h=r*.5,a=mod(q,r)-h,b=mod(q-h,r)-h,g=dot(a,a)<dot(b,b)?a:b,e=abs(g),z=normalize(r);float s=dot(e,z),d=.5-max(s,e.x),w=.1,rb=1.-smoothstep(w,w+.045,d);vec2 n=s>e.x?z*sign(g):vec2(sign(g.x),0.);' +
+      'float y=(p.y-o.y*.035)*62.,fi=smoothstep(.3,.42,abs(fract(y)-.5)),sh0=smoothstep(w,w+.16,d);vec3 ho=vec3(.0035)+vec3(.02,.021,.023)*fi*sh0;sN=-(T*n.x+B*n.y)*smoothstep(.0,w,d)*.9*rb*k;diffuseColor.rgb=mix(mix(ho,diffuseColor.rgb,.42),mix(ho,diffuseColor.rgb*(1.15-.5*smoothstep(.0,w,d)),rb),k);sR=mix(.2,.5*(1.-rb),k);',
     // 水泥地、烤漆鐵件（車庫與維修站）
     co: 'vec3 T,B;vec2 p=suv(T,B);float a=sn(vec3(p*1.3,1.)),b=sn(vec3(p*7.,2.)),q0=sn(vec3(p*60.,3.));vec3 q=vec3(p*420.,4.);float k=sfd(q),g=sn(q);diffuseColor.rgb*=.9+.12*a+.08*b;diffuseColor.rgb*=1.-.35*smoothstep(.72,.8,q0)*(1.-smoothstep(.3,1.,fwidth(p.x)*60.));diffuseColor.rgb*=1.+(g-.5)*.35*k;sR=(b-.5)*.08+(a-.5)*.07+(1.-smoothstep(.0,.3,a*b))*.1;sN=s3(q)*.22*k;',
     pm: 'vec3 q=vS*130.;float k=sfd(q);sN=s3(q)*.07*k;float s=smoothstep(.68,.74,sn(vS*vec3(9.,60.,9.))*.6+sn(vS*70.)*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2),s*.35*smoothstep(.03,.1,dot(diffuseColor.rgb,vec3(.33))));sR=s*.25;'

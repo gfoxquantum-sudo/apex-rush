@@ -5,7 +5,7 @@ var CAREER = [
   { n: 'Street Start', t: 'Small cars, short races', ref: 'kei', col: '#3f9a5c', pool: ['kei', 't86', 'lite', 'retro', 'ff'], E: [
     { n: 'First Green Light', k: 'race', track: 'forest', laps: 1, riv: 3, lv: 0, pay: 6000 },
     { n: 'Seaside Sprint', k: 'race', track: 'coast', laps: 2, riv: 5, lv: 0, tod: 'dusk', pay: 7000 },
-    { n: 'Night Shift', k: 'road', track: 'hwcity', cp: [1, 2, 4], pay: 7000 },
+    { n: 'Night Shift', k: 'road', track: 'hwcity', cp: [1, 2, 4], tod: 'night', pay: 7000 },
     { n: 'Petals Everywhere', k: 'race', track: 'sakura', laps: 2, riv: 5, lv: 0, pay: 8000 },
     { n: 'Street Final', k: 'race', track: 'oval', laps: 3, riv: 7, lv: 1, pay: 16000, end: 1 }] },
   { n: 'Club Racer', t: 'Hot hatches, rain and your first item race', ref: 'ff', col: '#2a9dc0', pool: ['ff', 'fr', 'rally', 'muscle', 'retro', 'lite', 't86'], E: [
@@ -16,7 +16,7 @@ var CAREER = [
     { n: 'Club Final', k: 'race', track: 'forest', laps: 3, riv: 7, lv: 1, pay: 26000, end: 1 }] },
   { n: 'National Series', t: 'Snow, night traffic and faster rivals', ref: 'gt', col: '#8d6bd8', pool: ['gt', 'drift', 'ev', 'suv', 'rally', 'muscle', 'fr', 'truck'], E: [
     { n: 'White Pass', k: 'race', track: 'alpine', laps: 2, riv: 7, lv: 1, wx: 'snow', pay: 24000 },
-    { n: 'Rush Hour', k: 'road', track: 'hwcoast', cp: [2, 4, 6], dens: 2, pay: 24000 },
+    { n: 'Rush Hour', k: 'road', track: 'hwcoast', cp: [2, 4, 6], dens: 2, tod: 'night', pay: 24000 },
     { n: 'Lantern Night', k: 'item', track: 'drm', laps: 2, riv: 7, lv: 1, tod: 'dusk', pay: 26000 },
     { n: 'Harbour After Dark', k: 'race', track: 'city', laps: 3, riv: 7, lv: 2, tod: 'night', pay: 30000 },
     { n: 'National Final', k: 'race', track: 'volcano', laps: 3, riv: 9, lv: 2, tod: 'dusk', pay: 65000, end: 1 }] },
@@ -30,7 +30,7 @@ var CAREER = [
     { n: 'Ice Kings', k: 'race', track: 'alpine', laps: 3, riv: 7, lv: 3, wx: 'snow', tod: 'night', pay: 85000 },
     { n: 'Bank Holiday', k: 'race', track: 'oval', laps: 5, riv: 9, lv: 3, pay: 85000 },
     { n: 'Event Horizon', k: 'void', track: 'neo', riv: 7, lv: 2, tod: 'night', pay: 85000 },
-    { n: 'Midnight Three', k: 'duel', track: 'hwcity', laps: 2, riv: 3, lv: 3, pay: 90000 },
+    { n: 'Midnight Three', k: 'duel', track: 'hwcity', laps: 2, riv: 3, lv: 3, tod: 'night', pay: 90000 },
     { n: 'Apex Final', k: 'race', track: 'sakura', laps: 5, riv: 9, lv: 3, tod: 'dusk', pay: 300000, end: 1 }] }
 ];
 var Career = {

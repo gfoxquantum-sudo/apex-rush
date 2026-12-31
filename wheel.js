@@ -59,5 +59,6 @@ var Phone = {
   tick: function (dt) { if (!this.on) return; var d = this.at += dt * 1000; /* 只算畫面有在跑的時間，載入賽道卡住時不會誤判斷線 */ if (d > 600) { this.t = this.b = this.h = 0; this.s *= .9; } if (d > 1500) this.set('lost'); },
   url: function () { var h = location.hostname, b = PadLink.inClaude() ? this.ART : /^(localhost|127\.|\[|$)/.test(h) ? this.WEB : location.origin + location.pathname; return b + '#pad-' + this.code; },
   qr: function (cv, text) { return PadLink.load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'qrcode').then(function () {
-    var q = qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount(), u = 10, m = 3 * u, g = cv.getContext('2d'), i, j; cv.width = cv.height = n * u + m * 2; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#0d1118'; for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(m + j * u, m + i * u, u, u); }); }
+    var q = qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount(), u = 10, m = 3 * u, g = cv.getContext('2d'), i, j; cv.width = cv.height = n * u + m * 2; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#0d1118'; for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(m + j * u, m + i * u, u, u);
+    cv.style.background = 'center/100% 100% url(' + cv.toDataURL() + ')'; /* 背景再放一份：手機鎖屏或切到別的分頁時，瀏覽器可能收走畫布內容，QR 不能變空白 */ }); }
 };

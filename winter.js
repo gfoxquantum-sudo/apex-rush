@@ -2,7 +2,8 @@
    只改畫面，不碰物理；摩擦係數仍由 physics.js 決定。 */
 var Winter = (function () {
   var NO = 'float wh(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}\n';
-  function wrap(m, key, fn) { var f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = function (s, r) { f.call(m, s, r); fn(s); }; m.customProgramCacheKey = function () { return k.call(m) + key; }; return m; }
+  // 名字要在換掉函式之前先算好；晚一步讀到的會是外層函式，不同材質就會共用同一個著色器（遠方的樹曾因此側面朝人、細得像針）
+  function wrap(m, key, fn) { var f = m.onBeforeCompile, k = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { f.call(m, s, r); fn(s); }; m.customProgramCacheKey = function () { return k + key; }; return m; }
   function after(s, chunk, code) { s.fragmentShader = s.fragmentShader.replace('#include <' + chunk + '>', '#include <' + chunk + '>\n' + code); }
   return {
     bump: { value: 1 }, // 平板和低畫質不算雪面凹凸
@@ -19,7 +20,8 @@ var Winter = (function () {
       });
     },
     /* 路緣石薄薄一層雪，紅白色還看得到，才認得出路的邊界 */
-    kerb: function (m, u) { return wrap(m, 'wkerb', function (s) { s.uniforms.uSnR = u; s.fragmentShader = 'uniform float uSnR;\n' + NO + s.fragmentShader; after(s, 'color_fragment', 'if(uSnR>.01)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.83),uSnR*.75*smoothstep(.42,.7,wn(vMapUv*vec2(3.,7.))));'); }); },
+    kerb: function (m, u) { return wrap(m, 'wkerb', function (s) { s.uniforms.uSnR = u; s.fragmentShader = 'uniform float uSnR;\n' + NO + s.fragmentShader; after(s, 'color_fragment', // 雪先卡在橫向溝紋和兩側，中間被輪胎輾薄；邊緣有大有小、碎碎的，太遠就只留大塊的
+        'if(uSnR>.01){vec2 k=vMapUv*vec2(1.25,3.);float f=length(fwidth(k)),a=wn(k*1.3+7.),b=mix(wn(k*4.7),.5,smoothstep(.1,.3,f)),c=mix(wn(k*19.),.5,smoothstep(.02,.07,f)),n=a*.5+b*.31+c*.19+.13*(1.-smoothstep(0.,.3,fract(vMapUv.y*16.)))*(1.-smoothstep(.04,.12,f))+.1*smoothstep(.3,.5,abs(vMapUv.x-.5));diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uSnR),vec3(.72,.77,.83)*(.9+.2*c),uSnR*.94*smoothstep(.5,.62,n));}'); }); },
     /* 道具賽的土堤：和旁邊的地面一樣積雪 */
     bank: function (m, u) { return wrap(m, 'wbank', function (s) { s.uniforms.uSnR = u; s.fragmentShader = 'uniform float uSnR;\n' + s.fragmentShader; after(s, 'color_fragment', 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.75,.81),step(.01,uSnR)*.88);'); }); },
     /* 樹：受光的葉尖積雪 */
@@ -39,10 +41,10 @@ var Winter = (function () {
       'vec4 snowG(vec2 q,float w){float s=max(ar(q,P.x),ar(q,P.y)),r=min(length(q-vec2(P.x,.03)),length(q-vec2(P.y,.03))),far=mix(1.,.42,smoothstep(.7,.86,r)),n=.5*vn(q*13.)+.3*vn(q*34.+5.)+.2*vn(q*95.),m=(1.-s)*bu*1.15*far+s*(1.-s)*bu*1.3,al=smoothstep(1.-m-.22,1.-m+.14,n)*.94,salt=floor((pt-w)*2.+.5);' +
       'for(int L=0;L<2;L++){float z=30.+float(L)*27.;vec2 g=q*z+float(L)*3.7,id=floor(g),f=fract(g)-.5;float r0=h(id+salt*1.7);f-=(vec2(h(id+salt+3.1),h(id+salt+7.7))-.5)*.55;f+=(vn(q*170.)-.5)*.16;al=max(al,.8*step(r0,w*.42)*smoothstep(.3,.14,length(f)*(1.+1.4*h(id+9.))));}' +
       'al=max(al,s*.16*smoothstep(.5,.85,vn(vec2(r*85.,salt)))*exp(-w*7.));al*=smoothstep(P.w,P.w-.07,q.y);return vec4(c*(.72+.5*n),al);}',
-    /* 夜晚車內：儀表的光照在方向盤、手和儀表台上，外面雪地的反光從前擋風玻璃進來 */
+    /* 夜晚車內：儀表的光照在方向盤、手和儀表台上（照到柱子和車頂就很弱了，淺色內裝才不會整片發亮），外面雪地的反光從前擋風玻璃進來 */
     cabin: function (M) {
       var U = { ckP: { value: new THREE.Vector3(0, -.2, -.5) }, ckD: { value: new THREE.Vector3(0, .5, -.8) }, ckC: { value: new THREE.Color(0, 0, 0) }, ckF: { value: new THREE.Color(0, 0, 0) } };
-      for (var k in M) if (M[k].isMeshStandardMaterial) wrap(M[k], 'wcab', function (s) { Object.assign(s.uniforms, U); s.fragmentShader = 'uniform vec3 ckP,ckD,ckC,ckF;\n' + s.fragmentShader; after(s, 'lights_fragment_end', '{vec3 a=min(diffuseColor.rgb,vec3(.35))+.02,L=ckP+vViewPosition;float d=length(L),k=max(dot(normal,L/d)*.62+.38,0.),f=max(dot(normal,ckD)*.65+.35,0.);reflectedLight.directDiffuse+=a*(ckC*k*k/(.05+d*d*5.)+ckF*f*f);}'); });
+      for (var k in M) if (M[k].isMeshStandardMaterial) wrap(M[k], 'wcab', function (s) { Object.assign(s.uniforms, U); s.fragmentShader = 'uniform vec3 ckP,ckD,ckC,ckF;\n' + s.fragmentShader; after(s, 'lights_fragment_end', '{vec3 a=min(diffuseColor.rgb,vec3(.35))+.02,L=ckP+vViewPosition;float d=length(L),k=max(dot(normal,L/d)*.62+.38,0.),f=max(dot(normal,ckD)*.65+.35,0.);reflectedLight.directDiffuse+=a/(1.+a*2.5)*ckC*k*k/(.05+d*d*5.)*mix(1.,.35,smoothstep(.35,.75,d))+a*ckF*f*f;}'); });
       return U;
     }
   };
