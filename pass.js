@@ -1,7 +1,10 @@
-/* 優惠代碼：輸入正確就把車、零件、外觀、地圖、玩法和生涯章節全部打開。
+/* 優惠代碼：輸入正確就送一台車（CAR），同一份存檔只能領一次；已經有這台車的人改送同樣價值的獎金。
    這裡只放代碼的指紋，不放代碼本身。遊戲沒有伺服器，所以同一組代碼可以給很多人用，也沒辦法限次數。
-   等級、獎金和生涯的星星都不會動，原本的進度照樣留著。 */
+   為什麼送狐 R4：讓「反應慢、煞車抓不準、常常轉過頭」的模擬新手在八條賽道、晴雨雪都開過，它比三台入門車快 6～9%，
+   出事的次數卻差不多；下雨下雪不容易打滑，衝到草地上也不太會慢下來。
+   第 45 版以前的代碼是全部打開（存檔裡的 vip），已經輸入過的人照樣保留，所以 fill 還在。 */
 var Pass = {
+  CAR: 'rally',
   KEYS: ['3bba633b33913a653fe17a669dc43c3a84a4597b6ee67d9ff8bcbc466e692b33'], N: 4000, on: false,
   clean: function (s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); },
   sha: function (s) {
@@ -12,7 +15,9 @@ var Pass = {
   },
   print: function (s) { s = 'apex-rush:' + this.clean(s); for (var i = 0; i < this.N; i++) s = this.sha(s); return s; },
   ok: function (s) { return this.clean(s).length > 7 && this.KEYS.indexOf(this.print(s)) >= 0; },
-  /* 把東西放進存檔。每次開遊戲都補一次，以後新增的車和零件也會有 */
+  /* 領代碼：把車（或獎金）放進獎勵箱，回傳那一份 */
+  gift: function (p) { var id = this.CAR, have = p.own && p.own[id] || Box.find(p, 'car', id); p.code = 1; return Box.put(p, have ? { k: 'ms', v: 'code', n: 'Code accepted', cr: CARS[id].price } : { k: 'car', v: id }); },
+  /* 舊版的全部打開。每次開遊戲都補一次，以後新增的車和零件也會有 */
   fill: function (p) {
     var id; p.vip = 1; this.on = true; p.own = p.own || {}; p.parts = p.parts || {}; p.look = p.look || {}; p.maps = p.maps || {}; MAPS.list.forEach(function (k) { p.maps[k] = 1; });
     var LV = { paint: PAINTS, rim: RIMS, liv: LIVN.map(function (x) { return x[0]; }) };
@@ -20,7 +25,7 @@ var Pass = {
     p.box = Box.list(p).filter(function (o) { return !o || o.k !== 'car'; });
   }
 };
-/* 規則函式：代碼生效後一律放行 */
+/* 規則函式：全部打開的存檔一律放行 */
 (function () {
   var h = Prog.has, t = Prog.titles, o = Career.open, c = Career.can;
   Prog.has = function (p, k) { return Pass.on || h.call(this, p, k); };

@@ -25,6 +25,9 @@ function school(who, ch, seed) {
 var o, steps = function (o) { return o.ev.filter(function (e) { return GUIDE.S.drive.concat(GUIDE.S.items).some(function (s) { return s.id === e; }); }); };
 print('第 1 章，照著做的人'); o = school('good', 0); print('  ' + o.ev.join(' ')); ok('上完（秒）', o.t, 40, 200); ok('自己做到的步數', o.L.n.ok, 6, 7); ok('有結束', o.ev[o.ev.length - 1] === 'end' ? 1 : 0, 1, 1);
 print('第 2 章，照著做的人'); o = school('good', 1); print('  ' + o.ev.join(' ')); ok('上完（秒）', o.t, 40, 200); ok('自己做到的步數', o.L.n.ok, 4, 5); ok('有結束', o.ev[o.ev.length - 1] === 'end' ? 1 : 0, 1, 1); ok('打中教練', o.L.hits, 1, 9);
+print('手機方向盤練習，照著做的人'); o = school('good', GUIDE.PI); print('  ' + o.ev.join(' ')); ok('上完（秒）', o.t, 40, 200); ok('自己做到的步數', o.L.n.ok, 5, 6); ok('有結束', o.ev[o.ev.length - 1] === 'end' ? 1 : 0, 1, 1);
+print('手機方向盤練習，完全不動的人'); o = school('none', GUIDE.PI); print('  ' + o.ev.join(' ')); ok('還是會走完（秒）', o.t, 20, 420); ok('每一步都有出現', GUIDE.S.phone.filter(function (x) { return o.ev.indexOf(x.id) >= 0; }).length, 6, 6); ok('有給提示', o.hint.length, 1, 9);
+[5, 23].forEach(function (s) { o = school('mash', GUIDE.PI, s); print('手機方向盤練習，亂按的人 ' + s + '：' + o.ev.join(' ')); ok('走得完（秒）', o.t, 10, 420); });
 [0, 1].forEach(function (c) { print('第 ' + (c + 1) + ' 章，完全不動的人'); o = school('none', c); print('  ' + o.ev.join(' ')); ok('還是會走完（秒）', o.t, 20, 420); ok('每一步都有出現', steps(o).filter(function (e, i, a) { return a.indexOf(e) === i; }).length, GUIDE.S[GUIDE.CH[c].id].length, GUIDE.S[GUIDE.CH[c].id].length); ok('有給提示', o.hint.length, 1, 9); });
 [3, 11, 29].forEach(function (s) { [0, 1].forEach(function (c) { o = school('mash', c, s); print('第 ' + (c + 1) + ' 章，亂按的人 ' + s + '：' + o.ev.join(' ')); ok('走得完（秒）', o.t, 10, 420); }); });
 /* ── 第四章：第一場比賽。只驗規則：用假的進站狀態走一遍 */
@@ -37,5 +40,5 @@ function race(press) {
 print('第 4 章，自己按進站'); o = race(true); print('  ' + o.ev.join(' ')); ok('上完（秒）', o.t, 60, 200); ok('車隊沒有代按', o.auto, 0, 0); ok('六步都有', GUIDE.S.race.filter(function (s) { return o.ev.indexOf(s.id) >= 0; }).length, 6, 6);
 print('第 4 章，忘了按'); o = race(false); print('  ' + o.ev.join(' ')); ok('車隊幫忙叫一次', o.auto, 1, 1); ok('有結束', o.ev[o.ev.length - 1] === 'end' ? 1 : 0, 1, 1);
 /* ── 內容檢查：句子夠短、每一步都有圖 */
-var all = [].concat(GUIDE.S.drive, GUIDE.S.items, GUIDE.S.race); ok('最長的標題（字數）', Math.max.apply(0, all.map(function (s) { return s.t.split(' ').length; })), 1, 9); ok('每一步都有圖', all.filter(function (s) { return !GUIDE.I[s.id]; }).length, 0, 0); ok('每一步都有放行時間', all.filter(function (s) { return !(s.max > 0); }).length, 0, 0);
+var all = [].concat(GUIDE.S.drive, GUIDE.S.items, GUIDE.S.race, GUIDE.S.phone); ok('最長的標題（字數）', Math.max.apply(0, all.map(function (s) { return s.t.split(' ').length; })), 1, 9); ok('每一步都有圖', all.filter(function (s) { return !GUIDE.I[s.id]; }).length, 0, 0); ok('每一步都有放行時間', all.filter(function (s) { return !(s.max > 0); }).length, 0, 0);
 print(bad ? bad + ' 項沒過' : '全部通過');

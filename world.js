@@ -75,7 +75,7 @@ WLink.prototype = {
 
 // ── 榜
 var World = {
-  URLS: ['wss://relay.primal.net', 'wss://nostr.oxtr.dev', 'wss://nos.lol', 'wss://relay.damus.io', 'wss://purplerelay.com'] /* 免費、不用帳號的公開中繼站。多放幾台：有些網路連不到其中幾台，也沒有哪一台保證一直都在 */, KIND: 34722 /* 每人每張榜只留最新一筆的那一類 */, TAG: 'apexrush-',
+  URLS: ['wss://relay.primal.net', 'wss://nos.lol', 'wss://relay.ditto.pub', 'wss://offchain.pub', 'wss://purplerelay.com'] /* 免費、不用帳號的公開中繼站，2027-01-01 每一台都實際存過、讀回、刪掉才列進來。多放幾台：有些網路連不到其中幾台，也沒有哪一台保證一直都在 */, KIND: 34722 /* 每人每張榜只留最新一筆的那一類 */, TAG: 'apexrush-',
   LIM: 500, PAGE: 4 /* 每台最多翻幾頁 */, WAIT: 8000, REST: 45000, FRESH: 180000, GAP: 3000 /* 補送的間隔 */, BACK: 40 /* 第一次最多補送幾筆 */, CAP: 3000,
   sk: '', pk: '', sent: {} /* 'm.x.c' → 已經放上去的毫秒 */, hide: [] /* 自己藏起來的人 */, used: {} /* 收過我成績的伺服器：刪除時這幾台都要刪到 */, re: {} /* 這次開遊戲已經補過的 */, go: {} /* 正在送的 */, on: null /* 送成功時叫 */, lost: 0, B: {}, Q: [], R: null, no: 0,
   /* s = 存檔 { sk, sent, hide, used }；save(s) 有變動時存起來；busy() 正在開車就先不補送 */

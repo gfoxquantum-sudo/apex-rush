@@ -72,8 +72,8 @@ function chunkInst(par, im, cell, list) { // 沿較長的軸對半切，直到�
 }
 
 /* 大型地形／路面切塊：共用同一組頂點，只把三角形依位置分組，看不到的塊就不送去畫。原物件保留當第一塊的父層，外部開關照常有效 */
-function splitMesh(x, max) {
-  var g = x.geometry, ix = g.index && g.index.array, P = g.attributes.position; if (!ix || ix.length / 3 < max * 1.5) return; var N = ix.length / 3, all = new Uint32Array(N), i, out = []; for (i = 0; i < N; i++) all[i] = i;
+function splitMesh(x, max, soup) { // soup：合併出來、沒有共用頂點的網格也切
+  var g = x.geometry, ix = g.index ? g.index.array : soup ? Uint32Array.from({ length: g.attributes.position.count }, function (_, i) { return i; }) : null, P = g.attributes.position; if (!ix || ix.length / 3 < max * 1.5) return; var N = ix.length / 3, all = new Uint32Array(N), i, out = []; for (i = 0; i < N; i++) all[i] = i;
   (function cut(L) {
     if (L.length <= max) { out.push(L); return; } var lo = [1e9, 1e9], hi = [-1e9, -1e9], i, v; for (i = 0; i < L.length; i++) { v = ix[L[i] * 3]; var a = P.getX(v), b = P.getZ(v); lo[0] = Math.min(lo[0], a); hi[0] = Math.max(hi[0], a); lo[1] = Math.min(lo[1], b); hi[1] = Math.max(hi[1], b); }
     var ax = hi[0] - lo[0] > hi[1] - lo[1] ? 0 : 1, K = new Float32Array(L.length); for (i = 0; i < L.length; i++) { v = ix[L[i] * 3]; K[i] = ax ? P.getZ(v) : P.getX(v); } var md = K.slice().sort()[K.length >> 1], A = [], B = []; for (i = 0; i < L.length; i++) (K[i] < md ? A : B).push(L[i]); if (!A.length || !B.length) { out.push(L); return; } cut(A); cut(B);

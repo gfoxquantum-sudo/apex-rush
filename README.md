@@ -22,11 +22,11 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 計時賽紀錄榜：每張地圖、每種天氣、每台車都有 12 位車手的成績，全部是遊戲裡的電腦車手用同一套物理真的開出來的。賽中會看到下一個要追的人和他的幽靈車，也能用連結或 QR 碼向朋友下戰帖 / Time trial records: every map, weather and car has a board of 12 driver laps, all really driven by the game's AI drivers with the same physics. You chase the ghost of the next driver, and you can challenge a friend with a link or QR code
 - 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞；可以選一般賽車或道具大亂鬥（八種道具都會打到朋友，朋友沒解鎖的地圖也能一起玩） / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars, as a circuit race or as Boost Brawl with all 8 items (friends can join on maps they do not own)
 - 全球榜：計時賽可以選擇把自己的成績分享給所有玩家，也可以只看不分享。成績存在免費的公開伺服器上，沒有裁判、不保證永久保存；伺服器連不上時，遊戲其他部分照常能玩 / World board: you can share your time trial laps with every player, or only look. Laps are kept on free public servers, with no referee and no promise that they stay for ever. If the servers are out of reach, the rest of the game works as usual
-- 第一次玩有五章邊開邊學的新手教學（開車、甩尾和道具、第一台車、第一場比賽和進站、認識車庫和模式），只會自動出現一次，之後可以在設定裡重玩 / A five-chapter tutorial you learn by driving: the basics, drifting and items, your first car, a first race with a pit stop, and a tour of the garage and modes. It appears once and can be replayed from Settings
+- 第一次玩有五章邊開邊學的新手教學（開車、甩尾和道具、第一台車、第一場比賽和進站、認識車庫和模式，也會教你把手機接成方向盤），只會自動出現一次，之後可以在設定裡重玩 / A five-chapter tutorial you learn by driving: the basics, drifting and items, your first car, a first race with a pit stop, and a tour of the garage and modes that also shows how to use your phone as the wheel. It appears once and can be replayed from Settings
 - 還沒解鎖的模式和地圖會說明在玩什麼、幾級解鎖 / Locked modes and maps explain what they are and when they open
 - 岩漿會讓引擎過熱：溫度計升高、馬力下降，離開岩漿就會慢慢降溫 / Lava overheats the engine: the gauge climbs and power drops until you get off and let it cool
 - 防打轉輔助：後輪滑太多時幫你把車扶正，新玩家預設開啟，設定裡可以關 / Spin guard straightens the car when the tail slides too far. On for new players, and you can switch it off
-- 第一次比賽有逐步提示，手機會自動調整畫質保持順暢 / First-race tips, and automatic quality that keeps phones smooth
+- 畫質分極高、高、中、低四級。「自動」會在載入時量這台裝置跑得多快，挑它撐得住的那一級，比賽中真的太慢才降 / Four graphics levels: ultra, high, balanced and low. Automatic times your device while loading and picks the level it can hold, and only steps down if a race really runs too slowly
 - 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
 - 每台車各有一項真的會影響物理的招牌配備，例如單踏板動能回收、空氣煞車尾翼、後輪轉向 / Every car has one signature feature that really changes the physics, such as one-pedal regeneration, an air-brake wing or rear-wheel steering
 - 車漆、碳纖維、皮革、麂皮、格紋布、煞車碟和排氣管各有自己的表面質感 / Paint, carbon fibre, leather, suede, tartan, brake discs and exhausts each have their own surface
@@ -37,7 +37,7 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 26 種改裝零件、外觀改裝與調校，全部用比賽獎金購買 / 26 kinds of upgrade parts, looks and tuning, all bought with prize money
 - 獎金照花的時間、名次和難度給，越後面解鎖的地圖和生涯章節給得越多，沒有可以刷錢的短賽道 / Prize money follows time, result and difficulty, and later maps and chapters pay more
 - 你自己解鎖飛天車之後，電腦開的飛天車也會在直路起飛 / Once you own a flying car, rivals in that car take off too
-- 優惠代碼：在「設定」輸入代碼，這台裝置就全部解鎖，原本的進度不變 / Unlock code: enter it in Settings to open everything on that device while keeping your progress
+- 優惠代碼：在「設定」輸入代碼就送一台車，每台裝置一次 / Gift code: enter it in Settings to get one free car, once per device
 - 天氣、日夜 / Weather, day and night
 - 中英文介面，英文無線電與播報 / Chinese and English interface, English radio and commentary
 
@@ -80,9 +80,9 @@ python3 -m http.server 8000
 
 ### 手機當方向盤 Phone as a steering wheel
 
-在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。可以傾斜手機，也可以用左手拇指左右滑；踏板、甩尾和道具都是大按鈕，道具賽會顯示你拿到什麼。撞車、壓路緣、開上草地、打滑、換檔時手機會震動，強弱可以調；iPhone 的瀏覽器不能震動，改用喇叭低音讓機身發麻，音量要開大。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦盡量直接互傳。
+在電腦的主選單按「手機方向盤」，用手機掃 QR 碼，按「開始」並允許動作感測，把手機橫著拿就能轉向。可以傾斜手機，也可以用左手拇指左右滑；踏板、甩尾和道具都是大按鈕，道具賽會顯示你拿到什麼。撞車、壓路緣、開上草地、打滑、換檔時手機會震動，強弱可以調；iPhone 的瀏覽器不能震動，改用喇叭低音讓機身發麻，音量要開大。兩台裝置都要能上網；連線透過 PeerJS 的公開伺服器配對，之後手機和電腦直接互傳；網路不讓它們直接連時，幾秒內會自動改由免費的公開訊息中繼站轉送（HiveMQ、Eclipse Mosquitto、EMQX、shiftr.io），內容有加密，轉向會慢大約四分之一到半秒。連上後畫面會先讓你試轉、試踩，還有一段練習路線。
 
-On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. The phone vibrates on crashes, kerbs, grass, slides and gear changes, with adjustable strength. iPhone browsers cannot vibrate, so the speaker plays a deep hum you can feel; turn the volume up. Both devices need internet access. PeerJS's public server pairs them; the control data then goes directly between the two devices whenever the network allows it.
+On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Start, allow motion access and hold the phone sideways. The phone vibrates on crashes, kerbs, grass, slides and gear changes, with adjustable strength. iPhone browsers cannot vibrate, so the speaker plays a deep hum you can feel; turn the volume up. Both devices need internet access. PeerJS's public server pairs them and the control data then goes directly between the two devices. If the network blocks that, it switches within seconds to free public message relays (listed above), encrypted, with about a quarter to half a second more steering delay. Once connected, the screen lets you test the wheel and pedals, and there is a short practice drive.
 
 ### 和朋友連線 Racing friends online
 
@@ -92,7 +92,7 @@ Choose Race Friends in the main menu, open a room and share the link, QR code or
 
 ### 全球榜 World board
 
-在計時賽的紀錄榜選「全球榜」，可以「只看就好」，也可以取一個暱稱放上自己的成績；選之前不會連線。送出的只有暱稱、圈速、地圖、天氣、車款，和那一圈怎麼開的（別人才能追你的幽靈車）。成績放在五台免費的公開伺服器（Nostr 中繼站：relay.primal.net、nostr.oxtr.dev、nos.lol、relay.damus.io、purplerelay.com），任何人都看得到；可以在設定裡要求刪除，但不保證每一台都會照做。沒有裁判，只會藏起物理上不可能的成績，獎勵也不看這個榜。在 Claude 裡打開的頁面不能連到外面的伺服器，所以全球榜只在公開網址上有用。
+在計時賽的紀錄榜選「全球榜」，可以「只看就好」，也可以取一個暱稱放上自己的成績；選之前不會連線。送出的只有暱稱、圈速、地圖、天氣、車款，和那一圈怎麼開的（別人才能追你的幽靈車）。成績放在五台免費的公開伺服器（Nostr 中繼站：relay.primal.net、nos.lol、relay.ditto.pub、offchain.pub、purplerelay.com），任何人都看得到；可以在設定裡要求刪除，但不保證每一台都會照做。沒有裁判，只會藏起物理上不可能的成績，獎勵也不看這個榜。在 Claude 裡打開的頁面不能連到外面的伺服器，所以全球榜只在公開網址上有用。
 
 Open the record board in Time trial and choose World board. You can only look, or pick a nickname and put up your laps; nothing is contacted before you choose. Only the nickname, lap time, map, weather, car and the way the lap was driven are sent, so others can chase your ghost. Laps are kept on five free public servers (Nostr relays, listed above) where anyone can read them. You can ask for deletion in Settings, but not every server promises to do it. There is no referee: only physically impossible times are hidden, and no reward depends on this board. Pages opened inside Claude cannot reach other servers, so the board works on the public web page only.
 

@@ -6,6 +6,8 @@
      lay 擺門或停車格　gate／miss 過門　stop 停好　far 停太遠　again 再來一次　duel 衝刺開始　auto 幫忙叫進站　end 這一章結束 */
 var GUIDE = {
   CH: [{ id: 'drive', t: 'Behind the wheel' }, { id: 'items', t: 'Drift and items' }, { id: 'car', t: 'Your first car' }, { id: 'race', t: 'Your first race' }, { id: 'home', t: 'Garage and modes' }],
+  /* 五章以外的一課：接上手機之後，從「手機方向盤」畫面隨時能玩。規則沿用前兩章，說明都在教手機上的按鈕 */
+  PAD: { id: 'phone', t: 'Phone wheel' }, PI: 5,
   /* key：要亮出來的按鍵　max：幾秒後放行　hw：幾秒沒進展就給提示　rest：做到之後停多久再換　quiet：只是看一下，不用慶祝 */
   S: {
     drive: [
@@ -31,6 +33,14 @@ var GUIDE = {
       { id: 'pit', key: 'pit', t: 'Call your pit crew', s: 'One press. The car drives itself in', max: 999, hw: 6 },
       { id: 'crew', key: '', t: 'Hands off, the car drives itself', s: 'It knows the way to your crew', max: 999, hw: 99 },
       { id: 'last', key: '', t: 'Last lap. Go for the line!', s: '', max: 999, hw: 999, quiet: 1 }
+    ],
+    phone: [
+      { id: 'gas', key: 'gas', t: 'Hold the throttle', s: 'Right thumb: hold the gas', h: 'Keep it pressed, do not let go yet', max: 25, hw: 5 },
+      { id: 'gate', key: 'str', t: 'Drive through the gates', s: 'Turn the phone like a steering wheel', h: 'Small turns are enough. Look at the next gate', max: 60, hw: 14 },
+      { id: 'stop', key: 'brk', t: 'Stop in the yellow box', s: 'Left thumb: hold the brake', h: 'Roll into the box, then hold the brake', max: 50, hw: 14 },
+      { id: 'dft', key: 'dft', t: 'Drift through a corner', s: 'Tilt and hold the Drift button', h: 'Steer first, then hold drift until it sparks', max: 60, hw: 12 },
+      { id: 'cam', key: 'cam', t: 'Try another view', s: 'Tap Camera on your phone', max: 16, hw: 7, rest: 2.6 },
+      { id: 'rst', key: 'rst', t: 'Stuck? Jump back on track', s: 'On your phone: More, then Reset', max: 18, hw: 7 }
     ]
   },
   /* 同一步裡換的句子：[標題, 說明] */
@@ -62,7 +72,7 @@ var GUIDE = {
 GUIDE.I.crew = GUIDE.I.pit; GUIDE.I.last = GUIDE.I.duel;
 
 function Guide(ch, T, R, say) {
-  this.ch = ch; this.C = GUIDE.CH[ch].id; this.L = GUIDE.S[this.C]; this.T = T; this.R = R; this.me = R[0]; this.co = R[1]; this.say = say;
+  this.ch = ch; this.C = (GUIDE.CH[ch] || GUIDE.PAD).id; this.L = GUIDE.S[this.C]; this.T = T; this.R = R; this.me = R[0]; this.co = R[1]; this.say = say;
   this.i = -1; this.t = this.p = this.top = this.idle = 0; this.wait = this.C === 'race' ? 1.9 : 2.2; /* 先讓章節標題演完 */ this.m = {}; this.told = this.over = this.win = false; this.mini = this.used = this.hits = this.tries = this.redo = 0; this.gates = []; this.box = null; this.n = { ok: 0, pass: 0 };
 }
 /* 每一步怎麼算做到：回傳 0～1 的進度，1 = 做到了，-1 = 不用教了直接下一步 */

@@ -94,8 +94,17 @@ var Pit = {
     if (K.fix && q[3] && q[3].length && u > p.t0 && !p.fixed) r.car.hurt = { Z: q[3], now: q[3][Math.min(q[3].length - 1, Math.floor((u - p.t0) / Math.max(p.need - 1 - p.t0, .1) * q[3].length))] };
     if (K.tyre) p.jack = clamp(Math.min((u - p.tF - .35) * 4, (Math.min(p.need - .25, K.fix ? p.t0 + .1 : 1e9) - u) * 4), 0, 1);
   },
+  /* 出站：過了牆尾就加速，沿一條平順的線一路併回賽道邊上（以前是先急煞、再慢慢滑出去） */
+  outAt: function (T, q) { var P = T.pit, n = T.n; return Math.min(lerp(P.lane, T.hw - 1.5, smooth(P.i2, P.i3, q)), T.wallAt(((Math.round(q) % n) + n) % n, P.side) - 1.7); },
+  /* 這條線每一點最快能開多快：把路本身的彎和往旁邊併的彎加在一起，用六成抓地力過彎；往回推，該先減速的地方才來得及 */
+  outV: function (c, T, q) {
+    var P = T.pit, n = T.n, m = Math.round(this.mu(c) * 25) / 25, A = T.pitX || (T.pitX = {}), V = A[m], a = P.i2 - 30, N = P.i3 + 16 - a, i, s = this;
+    if (!V) { var at = function (k) { var j = ((k % n) + n) % n, w = P.side * (k > P.i3 ? T.hw - 1.5 : k < P.i2 ? P.lane : s.outAt(T, k)); return [T.x[j] + T.lx[j] * w, T.z[j] + T.lz[j] * w]; }; V = A[m] = new Float32Array(N + 1);
+      for (i = N; i >= 0; i--) { var u = at(a + i - 5), v = at(a + i), w = at(a + i + 5), x1 = v[0] - u[0], z1 = v[1] - u[1], x2 = w[0] - v[0], z2 = w[1] - v[1], L = (Math.hypot(x1, z1) + Math.hypot(x2, z2)) / 2, k = Math.abs(Math.atan2(x1 * z2 - z1 * x2, x1 * x2 + z1 * z2)) / L; V[i] = Math.min(60, Math.sqrt(.6 * m * G / Math.max(k, 1e-4)), i < N ? Math.sqrt(V[i + 1] * V[i + 1] + 2 * .4 * m * G * T.ds) : 60); } }
+    return this.at(V, T, (q - a) * T.ds);
+  },
   offset: function (r, T) { var P = T.pit, p = r.pit, bx = P.boxes[p.box], e = T.hw - 1.5, tp = Math.min(20 / T.ds, (P.boxes[1] - P.boxes[0]) * 0.9), W = p.W || 42, q0 = p.q0, D = q0 == null || Math.abs(p.D) < .15 ? 0 : p.D; return function (k) { var b = base(k); return D ? b + D * (1 - smooth(q0, q0 + p.F, T.rel(k))) : b; }; function base(k) {
-    var q = T.rel(k); if (q < P.i0) return lerp(T.line[k], P.side * e, smooth(P.i0 - W, P.i0 - 3, q)); if (q > P.i3) return P.side * e; if (q > P.i2) return P.side * T.pitOut(q);
+    var q = T.rel(k); if (q < P.i0) return lerp(T.line[k], P.side * e, smooth(P.i0 - W, P.i0 - 3, q)); if (q > P.i3) return P.side * e; if (q > P.i2) return P.side * Pit.outAt(T, q);
     return P.side * (e + (P.lane - e) * smooth(P.i0, P.i1, q) + (p.skip ? 0 : (P.box - P.lane) * smooth(bx - tp, bx - 1.5, q) * smooth(bx + tp, bx + 1.5, q))); }; },
   // 每個畫面一次；回傳 true 表示這台車由維修站流程接管
   update: function (r, R, T, dt, laps, choice, say) {
@@ -121,14 +130,15 @@ var Pit = {
       if (p.t >= p.need && p.fuelLeft <= 0) { if (K.fix && !p.fixed) { p.fixed = true; c.repair(); if (say) say('fix', r); }
         var busy = R.some(function (o) { if (o === r || Math.abs(o.d) < P.m || o.d * P.side < 0 || !o.pit || o.pit.st === 'stop') return false; var g = AI.gap(o, r, T); return g > -9 && g < 9 + Math.max(o.v, 0) * 1.6 && (o.v > 0.8 || o.pit.st === 'out'); });
         p.clr = Math.min(1, (p.clr || 0) + dt / 0.75); // 工作人員先退到兩側，前方淨空才放行
+        p.gapT = busy && p.clr >= 1 ? (p.gapT || 0) + dt : 0; // 等旁邊的車先過，等了幾秒（畫面上會說明）
         if (!busy && p.clr >= 1) { p.st = 'out'; p.n++; p.log.push({ lap: Math.max(1, Math.floor(r.prog / n) + 1), tyre: K.tyre, fuel: K.fuel, t: p.t }); p.want = false; if (say) say('go', r); } }
       return true;
     }
-    if (p.st === 'in' && !p.skip) { if (Math.abs(dB) < 0.9 && v < 0.35) { var t = TEAMS[p.team]; p.plan = this.plan(r, T, laps, choice); p.bad = p.plan.tyre && Math.random() < t.err; p.badW = Math.random() * 4 | 0; var tm = this.time(c, p.team, p.plan); if (!tm.fuel) p.plan.fuel = 0; p.tF = tm.fuel; p.tT = p.plan.tyre ? p.tF + t.tyre * (0.92 + Math.random() * 0.16) + (p.bad ? t.slip : 0) : 0; p.fuelLeft = p.plan.fuel; p.need = Math.max(p.tT + (p.tT ? 0.3 : 0), p.tF, 0.8) + tm.fix + (p.tow ? 6 : 0); p.tow = false; p.had = false; p.t = 0; p.t0 = Math.max(p.tT, p.tF, .7); p.clr = 0; p.fitted = p.fixed = false; p.st = 'stop'; if (say) say('stop', r); return true; } if (dB < -2.5) p.skip = true; }
-    if (q > P.i3 || (p.st === 'out' && q > P.i3 - 1)) { if (q < P.i3 + 40) { p.st = ''; p.want = false; p.inLane = false; if (r.ai) { r.ai.tgt = r.d; r.ai.st = 'line'; } if (say) say('end', r); return false; } }
+    if (p.st === 'in' && !p.skip) { if (Math.abs(dB) < 0.9 && v < 0.35) { var t = TEAMS[p.team]; p.plan = this.plan(r, T, laps, choice); p.bad = p.plan.tyre && Math.random() < t.err; p.badW = Math.random() * 4 | 0; var tm = this.time(c, p.team, p.plan); if (!tm.fuel) p.plan.fuel = 0; p.tF = tm.fuel; p.tT = p.plan.tyre ? p.tF + t.tyre * (0.92 + Math.random() * 0.16) + (p.bad ? t.slip : 0) : 0; p.fuelLeft = p.plan.fuel; p.need = Math.max(p.tT + (p.tT ? 0.3 : 0), p.tF, 0.8) + tm.fix + (p.tow ? 6 : 0); p.tow = false; p.had = false; p.t = 0; p.t0 = Math.max(p.tT, p.tF, .7); p.clr = 0; p.gapT = 0; p.fitted = p.fixed = false; p.st = 'stop'; if (say) say('stop', r); return true; } if (dB < -2.5) p.skip = true; }
+    if (q > P.i3 || p.st === 'out' && (q > P.i3 - 1 || q > (P.i2 + P.i3) / 2 && Math.abs(r.d) < T.hw - .9 && r.face > .995)) { /* 整台車已經在賽道上、方向也擺正了，就把車交還 */ if (q < P.i3 + 40) { p.st = ''; p.want = false; p.inLane = false; if (r.ai) { r.ai.tgt = r.d; r.ai.st = 'line'; } if (say) say('end', r); return false; } }
     // 車速：入口前減到速限、車道內 80 km/h、停進自己的格子
     if (p.st === 'in' && q > P.i0 - 24 / ds && q < P.i0 + 2 && v > vt + 8) { p.st = ''; p.late = Math.floor((r.prog - P.i0 - 6) / n); if (say) say('late', r); return false; } // 被撞或打滑，沒慢下來：放棄這次，車子留在賽道上
-    if (q < P.i0) cap = this.at(this.prof(c, T, p.k || .55), T, ent - v * .4); else if (q < P.i1 + 4) { cap = vt; /* 快到牆頭了還沒橫移到位：先慢下來再轉進去 */ var dn = (P.i1 - q) * ds - 2.5, nd = P.m + 1.5 - r.d * P.side; if (dn > 0 && nd > 0) cap = lerp(vt, Math.min(vt, 4), clamp((nd / dn - .16) / .2, 0, 1)); } else if (q < P.i2) cap = P.limit; else cap = vt;
+    if (q < P.i0) cap = this.at(this.prof(c, T, p.k || .55), T, ent - v * .4); else if (q < P.i1 + 4) { cap = vt; /* 快到牆頭了還沒橫移到位：先慢下來再轉進去 */ var dn = (P.i1 - q) * ds - 2.5, nd = P.m + 1.5 - r.d * P.side; if (dn > 0 && nd > 0) cap = lerp(vt, Math.min(vt, 4), clamp((nd / dn - .16) / .2, 0, 1)); } else cap = q < P.i2 - 28 ? P.limit : Math.min(q < P.i2 ? P.limit : 99, this.outV(c, T, q));
     if (p.st === 'in' && !p.skip) cap = Math.min(cap, dB > 0.25 ? Math.max(0.9, Math.sqrt(2 * 3.4 * mu * Math.max(dB - 0.4, 0))) : 0);
     R.forEach(function (o) { if (o === r) return; var g = AI.gap(r, o, T); if (g < 0.5 || g > 60 || Math.abs(o.d - r.d) > (p.inLane && o.pit && o.pit.st === 'out' ? 4 : 2.1)) return; if (o.pit && o.pit.st === 'stop' && Math.abs(r.d) < P.lane + 1 && Math.abs(o.d) > P.box - 1) return; cap = Math.min(cap, Math.sqrt(Math.max(o.v, 0) * Math.max(o.v, 0) + 2 * 4 * mu * Math.max(g - 6.2, 0)) * (g < 5.6 ? 0.4 : 1)); });
     p.cap = Math.max(cap, 0.02);

@@ -66,3 +66,29 @@ function View(cam) { this.cam = cam; this.t = 0; this.look = { x: 0, y: 0, tx: 0
   // 不穿牆、不入地
   P.keep = function (T, q) { var o = {}; T.locate(q.x, q.z, o); if (o.isl > 1.4 && o.wd > 3) { var si = (o.d > 0 ? 1 : -1) * Math.min(o.isl - 1.4, 5); q.x += o.lx * si; q.z += o.lz * si; q.y += Math.min(o.isl - 1.4, 5) * .3; } var ov = Math.abs(o.d) - (T.wallO(o) - .6); if (ov > 0 && ov < 9) { var s = Math.sign(o.d) * ov; q.x -= o.lx * s; q.z -= o.lz * s; q.y += ov * .35; } var y = T.height(q.x, q.z, {}) + .45; if (q.y < y) q.y = y; };
 })();
+/* 一鏡到底的運鏡：停站和路邊換胎用。鏡頭記成「繞著車的角度 a、距離 d、高度 h、看哪裡 x y z、視角 f」七個數，
+   每一格用臨界阻尼往目標靠過去，所以不會硬切、也不會從車身穿過去；快做完時先滑回駕駛視角，車子一動就接得上。
+   a = 0 在正後方，往 side 的反方向（車道那一側）為正。 */
+function Glide() { this.on = false; this.w = 0; this.s = {}; this.v = {}; this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.m = new THREE.Matrix4(); this.e = new THREE.Vector3(); this.l = new THREE.Vector3(); this.d = new THREE.Vector3(); }
+Glide.K = ['a', 'd', 'h', 'x', 'y', 'z', 'f'];
+Glide.prototype = {
+  axes: function (car) { var f = car.toWorld([0, 0, 1]), n = Math.hypot(f[0], f[2]) || 1; return { f: [f[0] / n, f[2] / n], x: car.p[0], y: car.p[1] - car.s.hcg, z: car.p[2] }; },
+  /* 世界座標的鏡頭（位置 p、看的點 l、視角 f）→ 繞車座標 */
+  rig: function (car, side, p, l, f) {
+    var A = this.axes(car), at = function (q) { var x = q[0] - A.x, z = q[2] - A.z; return [x * A.f[1] - z * A.f[0], q[1] - A.y, x * A.f[0] + z * A.f[1]]; }, a = at(p), b = at(l);
+    return { a: Math.atan2(-side * a[0], -a[2]), d: Math.hypot(a[0], a[2]), h: a[1], x: b[0], y: b[1], z: b[2], f: f };
+  },
+  home: function (car, side, cam) { cam.getWorldDirection(this.d); var p = cam.position, k = Math.max(3, Math.hypot(p.x - car.p[0], p.z - car.p[2])), d = this.d; return this.rig(car, side, [p.x, p.y, p.z], [p.x + d.x * k, p.y + d.y * k, p.z + d.z * k], cam.fov); },
+  /* 從這個位置開始（駕駛視角現在的樣子，或直接就定位） */
+  set: function (t) { var s = this.s, v = this.v; Glide.K.forEach(function (k) { s[k] = t[k]; v[k] = 0; }); this.on = true; this.w = 1; },
+  step: function (t, time, dt) {
+    var s = this.s, v = this.v, o = 2 / time, x = o * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x); dt = Math.max(dt, 1e-4);
+    Glide.K.forEach(function (k) { var g = t[k], c, m; if (k === 'a') g += Math.round((s.a - g) / 6.28318) * 6.28318; /* 走比較近的那一邊 */ c = s[k] - g; if (k === 'a') c = clamp(c, -1.3 * time, 1.3 * time); /* 繞車最快每秒 75 度，看了不會暈 */ g = s[k] - c; m = (v[k] + o * c) * dt; v[k] = (v[k] - o * m) * e; s[k] = g + (c + m) * e; });
+  },
+  /* 把結果放到鏡頭上；w < 1 時和駕駛視角混合 */
+  put: function (car, side, cam) {
+    var A = this.axes(car), s = this.s, sn = -side * Math.sin(s.a) * s.d, cs = -Math.cos(s.a) * s.d, W = function (v, x, y, z) { return v.set(A.x + x * A.f[1] + z * A.f[0], A.y + y, A.z - x * A.f[0] + z * A.f[1]); }, w = smooth(0, 1, this.w), U = this.d.set(0, 1, 0);
+    W(this.p, sn, s.h, cs); W(this.l, s.x, s.y, s.z); this.q.setFromRotationMatrix(this.m.lookAt(this.p, this.l, U));
+    if (w >= 1) { cam.position.copy(this.p); cam.quaternion.copy(this.q); cam.fov = s.f; } else { cam.position.lerp(this.p, w); cam.quaternion.slerp(this.q, w); cam.fov += (s.f - cam.fov) * w; } cam.updateProjectionMatrix();
+  }
+};

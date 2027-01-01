@@ -6,5 +6,6 @@
 - **ambientCG photos** (`town.js`) — [CC0](https://docs.ambientcg.com/license/). Building fronts: Facade001, Facade006, Facade009, Facade018A, Facade018C, Facade021C, Facade022C. Changes: straightened, cropped to whole windows, resized and recompressed; lit windows for night were made from the same photos. [Source](https://ambientcg.com).
 - **three.js 0.159** — [MIT License](https://github.com/mrdoob/three.js/blob/dev/LICENSE). Loaded from jsDelivr, not included.
 - **PeerJS 1.5** — [MIT License](https://github.com/peers/peerjs/blob/master/LICENSE). Loaded from jsDelivr when the phone wheel or online racing is used, not included.
+- **Public MQTT relays** (HiveMQ, Eclipse Mosquitto, EMQX, shiftr.io) — free test services without any guarantee, contacted by `relay.js` only when the phone wheel cannot connect directly. The client code in `relay.js` is original; the data is encrypted with a key made from the pairing code.
 - **qrcode-generator** — [MIT License](https://github.com/kazuhikoarase/qrcode-generator). Loaded from jsDelivr when the phone wheel or online racing is used, not included.
 - **Barlow** fonts — [SIL Open Font License 1.1](https://openfontlicense.org/). Loaded from Google Fonts, not included.
