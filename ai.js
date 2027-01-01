@@ -20,6 +20,7 @@ var DRIVERS = [
 var AI = {
   init: function (r, i, pace) { var p = r.per; r.ai = { off: 0, tgt: 0, pace: pace * (p.pace || 1), base: pace * (p.pace || 1), cap: 0, brk: 1, st: 'line', t: Math.random() * .1, corner: -1, wide: 0, used: 0, feint: 0, rev: 0, revD: 0, dodge: 0, passT: 0, foe: null, react: p.react * (.8 + Math.random() * .5), go: 0, flash: 0, mad: 0, rel: new Map(), mem: {}, cv: 0, wa: 0, hs: 0, th: 0, bk: 0, lift: 0, hz: 0, wt: 0, sw: 0, ab: 0, ph: Math.random() * 9, form: 0, lap: -9, clock: Math.random() * 9 }; },
   len: 0, // 整場比賽的長度（索引數），用來判斷現在是前段還是後段
+  PRO: { push: .04, late: 1.035 }, /* 職業級對決時：節奏多拉幾成、煞車點晚多少 */
   /* 被撞、被超：依個性生氣或緊張，並記住對象 */
   upset: function (r, foe, k) { var a = r.ai; if (!a) return; a.mad = clamp(a.mad + k, 0, 1); if (k > .1 && (r.per.tmp || 0) < .9) a.lift = .25 + Math.random() * .3; if (k > .1) { a.foe = foe; a.foeT = 25; } },
   /* 拉回賽道的位置：從原地開始往後找，挑一個 7 公尺內沒有別台車的地方，才不會放下去就卡在一起 */
@@ -34,18 +35,23 @@ var AI = {
   work: function (R, me) { for (var i = 0; i < R.length; i++) { var q = R[i], f = q.fix; if (f && q !== me && (f.st === 'stop' || q.v < 14)) return { r: q, s: f.side, d: (f.st === 'stop' ? q.d : f.d) - f.side * 5.9, g: this.gap(me, q, this.T0) }; } return null; },
   gap: function (a, b, T) { var g = b.s - a.s, L = T.length; if (g > L / 2) g -= L; if (g < -L / 2) g += L; return g; },
   say: null, news: [], now: 0, lvl: 1,
+  /* 這台是不是真人在開的那台（第一台、沒有交給電腦） */
+  isMe: function (q, R) { return q === R[0] && !q.ai; },
   /* 給播報員的即時消息：誰、做了什麼、對誰 */
   tell: function (r, k, q) { if (q && q.traf) return; this.news.push({ r: r, k: k, q: q || null, t: this.now }); if (this.news.length > 12) this.news.shift(); },
   think: function (r, R, T, dt, hold, props) {
     var a = r.ai, p = r.per, c = r.car, v = Math.max(r.v, 0), n = T.n, i0 = r.loc.i, lim = T.hw - 1.15, self = this, fz = T.FZ ? T.FZ[i0] : 0, fk = 0, fm = 1.7;
     if (fz) { var fo = T.forks[fz - 1], fs = r.s < fo.n0 ? fo.n0 - r.s : r.s < fo.n1 ? 0 : -1; if (a.fz !== fz) { a.fz = fz; a.br = Math.random() < .64 ? fo.br : -fo.br; } if (fs > 0) fm = 3.2; if (fs === 0) a.br = r.d > 0 ? 1 : -1; if (fs >= 0 && fs < 34 + v * 1.8) fk = a.br; } else a.fz = a.br = 0; /* 分岔：提早選一邊，過了島的尖端就不再換 */ a.cap = 0; a.clock += dt;
     if (hold) { a.go = 0; c.in.throttle = 0; c.in.brake = 1; return; } a.go += dt; if (a.go < a.react) { a.hold = true; return; } a.hold = false;
+    /* 職業級（a.pro，由比賽設定；紀錄榜的單飛圈沒有）：玩家就在前後時進入對決——不讓路、提早卡住內線、直線上擋一次、晚一點煞車、節奏再拉高，而且很少失誤。
+       yg 玩家在前面幾公尺（負的是在後面）；press 玩家從後面逼近的程度；duel 0～1 */
+    var PRO = a.pro && !T.def.hwy ? a.pro : 0, you = PRO && R[0] !== r && self.isMe(R[0], R) && !(R[0].pit && R[0].pit.inLane) && R[0].fin == null ? R[0] : null, yg = you ? self.gap(r, you, T) : 999, press = you && yg < 0 ? clamp((34 + yg) / 20, 0, 1) : 0, duel = you ? Math.max(press, yg > 0 ? clamp((60 - yg) / 20, 0, 1) : 0) : 0;
 
     // ── 前方彎道
     var k0 = Math.round(v * .5 / T.ds), nc = 0, nd = 0; for (var k = k0; k < k0 + 130; k += 3) { var cc = T.c[(i0 + k) % n]; if (Math.abs(cc) > .011) { nc = cc > 0 ? 1 : -1; nd = k * T.ds; break; } } // nc>0 左彎，內側 d>0
     var inTurn = Math.abs(T.c[(i0 + 4) % n]) > .009, cid = nc ? Math.round((i0 + nd / T.ds) / 12) : -1;
     // 失誤：接近彎道時擲一次骰子，失誤就煞太晚、往外飄
-    if (nc && nd < 70 && cid !== a.corner && v > 22) { a.corner = cid; a.used = 0; var pressed = R.some(function (q) { var g = self.gap(q, r, T); return q !== r && g > 0 && g < 14; }); a.miss = Math.random() < p.err * (pressed ? 1.8 : 1) * (self.lvl > 2 ? .45 : 1) * (a.hunt > 0 ? .35 : 1) * (1 + a.mad * ((p.tmp || 0) * .8 + (p.nerve || 0) * 2.5)) ? 1.7 : 0;
+    if (nc && nd < 70 && cid !== a.corner && v > 22) { a.corner = cid; a.used = 0; var pressed = R.some(function (q) { var g = self.gap(q, r, T); return q !== r && g > 0 && g < 14; }); a.miss = Math.random() < p.err * (pressed ? 1.8 : 1) * (self.lvl > 2 ? .45 : 1) * (a.hunt > 0 || duel > .5 ? .35 : 1) * (1 + a.mad * ((p.tmp || 0) * .8 + (p.nerve || 0) * 2.5)) ? 1.7 : 0;
       // 人不會每次都開得一模一樣：煞車點、切彎的位置每次都差一點；上一圈在這裡失誤過，這圈就會小心
       var tn = T.turns ? T.where((i0 + Math.round(nd / T.ds)) % n) : 0, ga0 = function () { return Math.random() + Math.random() + Math.random() - 1.5; }, me0 = a.mem[tn] || 0; a.tn = tn; a.cv = ga0() * (.006 + p.err * .32) * (1 + a.mad) - me0; a.wa = ga0() * (.18 + p.err * 7); a.mem[tn] = a.miss ? .035 : me0 * .55; if (a.miss) self.tell(r, 'miss'); a.swOk = Math.random() < .25 + p.agg * .5; }
     if (a.miss > 0) a.miss -= dt; a.mad = Math.max(0, a.mad - dt / 28); if (a.foeT > 0 && (a.foeT -= dt) <= 0) a.foe = null;
@@ -53,7 +59,7 @@ var AI = {
     if (lapN !== a.lap) { a.lap = lapN; a.form = p.form ? (Math.random() * 2 - 1) * p.form : 0; }
 
     /* 被玩家超過之後會鎖定玩家：更敢出手、少失誤、出彎更早補油；搶回來以後會守一陣子 */
-    var hunt = a.hunt > 0 ? (a.hunt -= dt, self.lvl > 2 ? 1 : .6) : 0; if (a.keep > 0) a.keep -= dt; agg += hunt * .45; gapK *= 1 - hunt * .45;
+    var hunt = a.hunt > 0 ? (a.hunt -= dt, self.lvl > 2 ? 1 : .6) : 0; if (a.keep > 0) a.keep -= dt; if (PRO && yg > 0) hunt = Math.max(hunt, duel); agg += hunt * .45; gapK *= 1 - hunt * .45;
     // ── 掃描周圍車輛
     var ahead = null, ga = 1e9, behind = null, gb = 1e9, near = [], hazard = null;
     R.forEach(function (q) {
@@ -91,9 +97,12 @@ var AI = {
     if (a.sw > 0) { a.sw -= dt; st = 'attack'; prefer = (a.sw > 1.3 ? -1 : 1) * (nc || Math.sign(T.c[(i0 + 4) % n]) || 1) * lim * .7; }
     // 防守：直線上後車逼近時往它那側移一次（正規賽事只准變換一次路線）
     if (p.weave && behind && gb < 16 && straight && st === 'line' && v > 20) { prefer = clamp(line + Math.sin(a.clock * 1.7) * lim * .42, -lim, lim); st = 'defend'; }
-    if (p.easy && !hunt && !(a.keep > 0) && behind && gb < 7 && behind.al > r.al + 1.5 && st === 'line' && !inTurn) { prefer = clamp(-Math.sign(behind.d - r.d || 1) * lim * .7, -lim, lim); if (self.say && behind === R[0] && !(a.gave > 0)) { a.gave = 20; self.say(r, 'yield', 'lets you through'); } } a.gave = (a.gave || 0) - dt;
+    if (p.easy && !PRO && !hunt && !(a.keep > 0) && behind && gb < 7 && behind.al > r.al + 1.5 && st === 'line' && !inTurn) { prefer = clamp(-Math.sign(behind.d - r.d || 1) * lim * .7, -lim, lim); if (self.say && behind === R[0] && !(a.gave > 0)) { a.gave = 20; self.say(r, 'yield', 'lets you through'); } } a.gave = (a.gave || 0) - dt;
     if (p.block2 && a.used && (a.usedT = (a.usedT || 0) + dt) > 1.8) { a.usedT = 0; a.used = 0; }
-    if (behind && gb < 15 * (p.def > .9 ? 1.4 : 1) && gb > 5 && behind.al > r.al - 1 && st !== 'attack' && p.def + hot * .3 + (a.keep > 0 ? .5 : 0) > .3 && !inTurn && nc && nd < 190) { if (!a.used) a.used = Math.abs(behind.d - r.d) > .5 ? Math.sign(behind.d - r.d) : nc; defend = p.def; st = 'defend'; prefer = clamp(lerp(line, a.used * lim * .62, p.def), -lim, lim); }
+    var proD = PRO && behind === you, busy = st === 'attack' && !(proD && !(ahead && ga < 7.5)); /* 職業級對玩家：每一位都會守，守得更早、更近、更徹底；自己正在追前車也先守住（除非已經跟前車並排了） */
+    if (behind && gb < 15 * (p.def > .9 || proD ? 1.5 : 1) && gb > 5 && behind.al > r.al - (proD ? 2.5 : 1) && !busy && (proD || p.def + hot * .3 + (a.keep > 0 ? .5 : 0) > .3) && !inTurn && nc && nd < (proD ? 250 : 190)) { if (!a.used) a.used = Math.abs(behind.d - r.d) > .5 ? Math.sign(behind.d - r.d) : nc; defend = proD ? Math.max(p.def, .88) : p.def; st = 'defend'; prefer = clamp(lerp(line, a.used * lim * .62, defend), -lim, lim); }
+    /* 職業級：直線上玩家從後面拉出來，就往那一側擋一次。只擋一次；對方已經並排就不再動，留出位置 */
+    if (proD && (st === 'line' || st === 'follow' || st === 'attack' && !busy) && !inTurn && gb < 15 && gb > 5.8 && behind.al > r.al + .3 && v > 18 && (a.blk || (gb - 4.7) / (behind.al - r.al) > 1.3)) { if (!a.blk) { a.blk = 1; a.blkD = clamp(behind.d, -lim * .78, lim * .78); } prefer = a.blkD; defend = 1; st = 'defend'; } /* 對方衝得太快、來不及反應的時候不擋：擋人要留時間給後車 */ else if (a.blk && (!proD || gb > 28 || inTurn)) a.blk = 0;
     if (a.miss > 0) { st = 'error'; prefer = -nc * lim * .8 || line; }
 
     // ── 在九條候選路線中挑成本最低的
@@ -126,7 +135,7 @@ var AI = {
       if (m.g < 1 || m.g > (m.q.traf ? Math.max(70, v * 2.4) : 70)) return; var qd = m.q.d + m.q.la * .35, lat = Math.min(Math.abs(cur - qd), Math.abs(a.tgt - m.q.d)), w = m.q.traf ? m.q.wide + 1.25 : m.bad ? 2.5 : 2.02; if (lat > w && Math.abs(cur - qd) > w) return; if (Math.abs(cur - qd) > w && m.g > (m.q.traf ? 9 + m.dv * .8 : 9)) return;
       var safe = (m.q.len ? 2.4 + m.q.len : 4.75) + gapK * (st === 'attack' ? .35 : 1), dist = m.g - safe, qv = Math.max(m.q.al, 0), cap = dist > 0 ? Math.sqrt(qv * qv + 2 * 6.5 * c.w.mu * dist) : qv + dist * 1.4; if (m.bad) cap = Math.max(cap, 5); a.cap = a.cap ? Math.min(a.cap, Math.max(cap, 3)) : Math.max(cap, 3);
     });
-    a.brk = (1 + (T.def.hwy ? 0 : a.cv)) * (a.sw > 1.3 ? .95 : 1) * (a.miss > 0 ? 1.16 : st === 'attack' && nc ? p.late : 1 + (p.late - 1) * .5); var pf = p.phase; a.pace = a.base * (st === 'attack' ? 1.012 : st === 'defend' ? .985 : 1) * (1 + a.form + hunt * .03 + (pf ? ph < .33 ? pf[0] : ph < .67 ? pf[1] : pf[2] : 0) + hot * .012 - a.mad * (p.nerve || 0) * .02) * (inTurn || nc && nd < 40 ? p.cor || 1 : 1);
+    a.brk = (1 + (T.def.hwy ? 0 : a.cv)) * (a.sw > 1.3 ? .95 : 1) * (a.miss > 0 ? 1.16 : st === 'attack' && nc ? p.late : press > .4 && nc ? Math.max(1 + (p.late - 1) * .5, AI.PRO.late) : 1 + (p.late - 1) * .5); var pf = p.phase; a.pace = a.base * (st === 'attack' ? 1.012 : st === 'defend' ? (PRO ? 1 : .985) : 1) * (1 + a.form + (PRO ? Math.max(hunt, duel) * AI.PRO.push : hunt * .03) + (pf ? ph < .33 ? pf[0] : ph < .67 ? pf[1] : pf[2] : 0) + hot * .012 - a.mad * (p.nerve || 0) * .02) * (inTurn || nc && nd < 40 ? p.cor || 1 : 1);
 
     // ── 卡住：先倒車脫困，再不行才由場務吊回
     a.v0 = a.v0 === undefined ? v : a.v0 + (v - a.v0) * Math.min(1, dt / .4);
