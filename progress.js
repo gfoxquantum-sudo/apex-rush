@@ -61,9 +61,11 @@ var MISSIONS = [
 var Daily = {
   PAY: 6000, XP: 120, ALL: 10000, up: function (p) { return 1 + .05 * (Prog.at(p.xp || 0).l - 1); }, /* 等級越高，每日任務和集章的獎金跟著變多 */ CARD: { 3: 15000, 7: 40000 },
   key: function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); },
-  pick: function (key) { var h = 2166136261, i; for (i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0; return [0, 1, 2].map(function (g) { var L = MISSIONS.filter(function (m) { return m[3] === g; }); h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return L[h % L.length][0]; }); },
+  /* 還沒解鎖的玩法不出任務（黑洞大逃亡要等級 8，新玩家抽到就永遠做不完）。game.js 會換成真正的判斷，輸入優惠代碼全開的人也算解鎖 */
+  NEED: { esc: 'void', vwin: 'void' }, shut: function (p, g) { return (UNLOCK[g] || 1) > Prog.at(p.xp || 0).l; },
+  pick: function (key, no) { var h = 2166136261, i; for (i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0; return [0, 1, 2].map(function (g) { var L = MISSIONS.filter(function (m) { return m[3] === g && !(no && no(m[0])); }); h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return L[h % L.length][0]; }); },
   /* 換日：任務重抽；集章只會前進，中間隔幾天沒玩也不會歸零 */
-  roll: function (p, d) { var k = this.key(d), D = p.daily; if (D && D.d === k && Array.isArray(D.m)) return D; return p.daily = { d: k, m: this.pick(k).map(function (id) { return [id, 0, 0]; }), all: 0, st: D && D.st || 0, on: 0 }; },
+  roll: function (p, d) { var k = this.key(d), D = p.daily, s = this, no = function (id) { return !!s.NEED[id] && s.shut(p, s.NEED[id]); }; if (D && D.d === k && Array.isArray(D.m)) { D.m.forEach(function (m, i) { if (!m[2] && no(m[0])) D.m[i] = [s.pick(k, no)[i], 0, 0]; }); return D; } return p.daily = { d: k, m: this.pick(k, no).map(function (id) { return [id, 0, 0]; }), all: 0, st: D && D.st || 0, on: 0 }; },
   of: function (id) { return MISSIONS.find(function (m) { return m[0] === id; }); },
   /* 記一筆進度，回傳剛完成的項目 [{ n, cr, xp }] */
   add: function (p, d, id, n) {

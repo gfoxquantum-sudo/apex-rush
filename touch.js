@@ -7,13 +7,16 @@ window.Touch = (function () {
   T.layout = function () {
     /* 看螢幕本身的大小：Safari 的網址列和分頁列會讓可用高度變矮，不能因此當成手機；分割畫面太窄時才用手機版面 */ var m = Math.min(innerWidth, innerHeight); T.big = coarse() && (m >= 600 || m >= 480 && Math.min(screen.width, screen.height) >= 600); if (!root) return;
     var b = document.body.classList; b.toggle('tab', T.big && !T.wheeling); b.toggle('emb', T.big && !T.wheeling && window.top !== window); b.toggle('tsl', T.mode() === 'slide');
-    document.body.style.setProperty('--k', { s: .84, m: 1, l: 1.16 }[T.opt.tsz] || 1);
+    document.body.style.setProperty('--k', { s: .84, m: 1, l: 1.16 }[T.opt.tsz] || 1); media();
   };
-  /* 手機當方向盤時，平板的方向板和踏板用不到：收起來，畫面排版換成和電腦一樣（把樣式表裡「觸控」的條件關掉、「滑鼠」的條件打開）；手機斷線就換回來 */
-  T.wheel = function (on) {
-    on = !!on && coarse(); if (on === T.wheeling) return; T.wheeling = on; T.free(); document.body.classList.toggle('phw', on);
+  /* 手機當方向盤時，方向板和踏板用不到：收起來。平板的排版換成和電腦一樣（把樣式表裡「觸控」的條件關掉、「滑鼠」的條件打開），手機螢幕太小，維持手機的排版；斷線就換回來 */
+  var MW = false; function media() {
+    var w = T.wheeling && T.big; if (w === MW) return; MW = w;
     if (!MR) { MR = []; [].forEach.call(document.styleSheets, function (s) { var R; try { R = s.cssRules; } catch (e) { return; } [].forEach.call(R, function (r) { var t = r.media && r.cssRules && r.media.mediaText; if (t && /pointer: ?(coarse|fine)/.test(t)) MR.push([r.media, t, t.replace(/\(pointer: ?coarse\)/g, '(max-width: 1px)').replace(/\(pointer: ?fine\)/g, '(min-width: 1px)')]); }); }); }
-    MR.forEach(function (m) { m[0].mediaText = m[on ? 2 : 1]; }); T.layout();
+    MR.forEach(function (m) { m[0].mediaText = m[w ? 2 : 1]; });
+  }
+  T.wheel = function (on) {
+    on = !!on && coarse(); if (on === T.wheeling) return; T.wheeling = on; T.free(); document.body.classList.toggle('phw', on); T.layout();
   };
   T.free = function () { for (var i in held) { var q = held[i]; if (q.b) set(q.b, false); } held = {}; owner = null; T.s = null; T.th = T.br = 1; draw(); };
   function draw() { if (knob) { var s = T.s || 0; knob.style.transform = 'translate(-50%,-50%) translateX(' + (s * pad.offsetWidth * .34).toFixed(1) + 'px)'; pad.classList.toggle('on', T.s !== null); } }

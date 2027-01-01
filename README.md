@@ -21,7 +21,10 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 快速比賽、錦標賽、公路飆車、計時賽、自由駕駛，玩法隨車手等級依序解鎖 / Quick race, championship, highway traffic, time trial and free drive, unlocked one by one as your driver level rises
 - 計時賽紀錄榜：每張地圖、每種天氣、每台車都有 12 位車手的成績，全部是遊戲裡的電腦車手用同一套物理真的開出來的。賽中會看到下一個要追的人和他的幽靈車，也能用連結或 QR 碼向朋友下戰帖 / Time trial records: every map, weather and car has a board of 12 driver laps, all really driven by the game's AI drivers with the same physics. You chase the ghost of the next driver, and you can challenge a friend with a link or QR code
 - 朋友對戰：開房間傳連結，最多 4 個人各用自己的裝置連線比賽，會互相碰撞；可以選一般賽車或道具大亂鬥（八種道具都會打到朋友，朋友沒解鎖的地圖也能一起玩） / Race friends: open a room, share the link, up to 4 players on their own devices, with real contact between cars, as a circuit race or as Boost Brawl with all 8 items (friends can join on maps they do not own)
-- 第一次玩先在平坦的駕訓場上一堂實際開車的課，再幫自己取名字；上完課就能玩生涯和道具大亂鬥 / A playable first lesson on a flat driving school, then pick your own driver name. Career and Boost Brawl open right after it
+- 全球榜：計時賽可以選擇把自己的成績分享給所有玩家，也可以只看不分享。成績存在免費的公開伺服器上，沒有裁判、不保證永久保存；伺服器連不上時，遊戲其他部分照常能玩 / World board: you can share your time trial laps with every player, or only look. Laps are kept on free public servers, with no referee and no promise that they stay for ever. If the servers are out of reach, the rest of the game works as usual
+- 第一次玩有五章邊開邊學的新手教學（開車、甩尾和道具、第一台車、第一場比賽和進站、認識車庫和模式），只會自動出現一次，之後可以在設定裡重玩 / A five-chapter tutorial you learn by driving: the basics, drifting and items, your first car, a first race with a pit stop, and a tour of the garage and modes. It appears once and can be replayed from Settings
+- 還沒解鎖的模式和地圖會說明在玩什麼、幾級解鎖 / Locked modes and maps explain what they are and when they open
+- 岩漿會讓引擎過熱：溫度計升高、馬力下降，離開岩漿就會慢慢降溫 / Lava overheats the engine: the gauge climbs and power drops until you get off and let it cool
 - 防打轉輔助：後輪滑太多時幫你把車扶正，新玩家預設開啟，設定裡可以關 / Spin guard straightens the car when the tail slides too far. On for new players, and you can switch it off
 - 第一次比賽有逐步提示，手機會自動調整畫質保持順暢 / First-race tips, and automatic quality that keeps phones smooth
 - 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
@@ -87,6 +90,12 @@ On the computer, choose Phone wheel in the main menu. Scan the QR code, tap Star
 
 Choose Race Friends in the main menu, open a room and share the link, QR code or room code. The host starts the race and must keep the page open. Online races have no AI drivers, safety car or rewind. Players are matched through the public PeerJS server, which some work or school networks block. Players in a room also swap their best time trial laps.
 
+### 全球榜 World board
+
+在計時賽的紀錄榜選「全球榜」，可以「只看就好」，也可以取一個暱稱放上自己的成績；選之前不會連線。送出的只有暱稱、圈速、地圖、天氣、車款，和那一圈怎麼開的（別人才能追你的幽靈車）。成績放在五台免費的公開伺服器（Nostr 中繼站：relay.primal.net、nostr.oxtr.dev、nos.lol、relay.damus.io、purplerelay.com），任何人都看得到；可以在設定裡要求刪除，但不保證每一台都會照做。沒有裁判，只會藏起物理上不可能的成績，獎勵也不看這個榜。在 Claude 裡打開的頁面不能連到外面的伺服器，所以全球榜只在公開網址上有用。
+
+Open the record board in Time trial and choose World board. You can only look, or pick a nickname and put up your laps; nothing is contacted before you choose. Only the nickname, lap time, map, weather, car and the way the lap was driven are sent, so others can chase your ghost. Laps are kept on five free public servers (Nostr relays, listed above) where anyone can read them. You can ask for deletion in Settings, but not every server promises to do it. There is no referee: only physically impossible times are hidden, and no reward depends on this board. Pages opened inside Claude cannot reach other servers, so the board works on the public web page only.
+
 ## 測試 Tests (macOS)
 
 ```bash
@@ -100,7 +109,11 @@ $JSC progress.js test-progress.js
 $JSC physics.js fly.js track.js feel.js test-feel.js
 $JSC physics.js fly.js track.js hands.js test-hands.js
 $JSC physics.js fly.js track.js ai.js pit.js test-pit.js -- forest 6 3
+$JSC physics.js fly.js track.js ai.js pit.js test-dry.js
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js test-net.js
+$JSC physics.js fly.js track.js ai.js hazards.js lava.js items.js test-lava.js
+$JSC physics.js fly.js track.js ai.js pit.js hazards.js items.js guide.js test-guide.js
+$JSC physics.js fly.js track.js ai.js parts.js replay.js net.js recdata.js records.js world.js test-world.js
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js records.js recdata.js ghosts.js test-records-gen.js test-records.js
 ```
 

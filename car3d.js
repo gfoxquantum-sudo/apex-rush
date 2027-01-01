@@ -38,12 +38,28 @@ var LIV = {
 var PAINTS = ['#a80f12', '#0f3f8c', '#d99a00', '#e9e9e6', '#0c0d0f', '#5b6268', '#0d5a3c', '#c84a0a', '#4a1d6e', '#7fa9c4', '#e0c7a0', '#d3578a', '#1fa39a', '#6f1a2a'];
 var CarAssets = {
   /* 蓋好的車留著重複用。平板記憶體小，只留最近用過的 12 台（一場比賽最多 11 種車），更早的放掉，下次再蓋 */
-  shapes: {}, fused: {}, recent: [], keep: matchMedia('(pointer:coarse)').matches ? 12 : 99, shape: function (id) {
+  shapes: {}, fused: {}, recent: [], keep: matchMedia('(pointer:coarse)').matches ? 12 : 99, used: function (id) {
     var L = this.recent, i = L.indexOf(id), old; if (i >= 0) L.splice(i, 1); L.push(id); while (L.length > this.keep) { old = L.shift(); delete this.shapes[old]; delete this.fused[old]; }
-    return this.shapes[id] || (this.shapes[id] = buildShape(id, this.geos, this.pts, this.skin));
+  }, shape: function (id) { // 馬上要用：沒蓋過就一口氣蓋完
+    if (!this.shapes[id]) { var g = buildShape(id, this.geos, this.pts, this.skin), r; while (!(r = g.next()).done); this.shapes[id] = r.value; } this.used(id); return this.shapes[id];
+  }, grow: function* (id) { // 提早慢慢蓋：給載入畫面和車庫用，蓋到一半別人先蓋好了就用別人的
+    if (!this.shapes[id]) { const L = yield* buildShape(id, this.geos, this.pts, this.skin); if (!this.shapes[id]) this.shapes[id] = L; } this.used(id);
+  },
+  /* 車模的頂點資料存的是「跟前一個的差」，同一類的位元組放在一起，網路傳輸才壓得小。這裡排回原本的樣子，內容一個位元都不差 */
+  unpack: function (b, L) {
+    var V = 0, X = 0, end = 0; L.forEach(function (m) { V += m.v; X += m.o[4][1]; end = Math.max(end, m.o[4][0] + m.o[4][1] * 2); });
+    var out = new ArrayBuffer(end), p = [0, V, 2 * V], h = 3 * V, n = [6 * V, 7 * V, 8 * V], u = [9 * V, 13 * V], w = [11 * V, 15 * V], x = 17 * V, y = x + X;
+    L.forEach(function (m) {
+      var v = m.v, o = m.o, P = new Int16Array(out, o[0][0], v * 3), N = new Int8Array(out, o[1][0], v * 3), I = new Uint16Array(out, o[4][0], o[4][1]), c, i, k, d, a, j, U;
+      for (c = 0; c < 3; c++) { j = p[c]; for (a = 0, i = c, k = 0; k < v; k++, i += 3) { d = b[j++] | b[h++] << 8; P[i] = a += d >>> 1 ^ -(d & 1); } p[c] = j; }
+      for (c = 0; c < 3; c++) { j = n[c]; for (a = 0, i = c, k = 0; k < v; k++, i += 3) { d = b[j++]; N[i] = a += d >>> 1 ^ -(d & 1); } n[c] = j; }
+      for (c = 0; c < 4; c++) { j = c >> 1; if (!(c & 1)) U = new Uint16Array(out, o[2 + j][0], v * 2); for (a = 0, i = c & 1, k = 0; k < v; k++, i += 2) { d = b[u[j]++] | b[w[j]++] << 8; U[i] = a += d >>> 1 ^ -(d & 1); } }
+      for (a = 0, k = 0; k < I.length; k++) { d = I[k] = a - (b[x++] | b[y++] << 8); if (d >= a) a = d + 1; }
+    });
+    return out;
   },
   load: function (done) {
-    if (this.geos) return done(); var self = this, M = CAR_MODEL, bin = atob(M.bin), buf = new Uint8Array(bin.length), i; for (i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); buf = buf.buffer; M.bin = '';
+    if (this.geos) return done(); var self = this, M = CAR_MODEL, bin = atob(M.bin), buf = new Uint8Array(bin.length), i; for (i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); buf = this.unpack(buf, M.meshes); M.bin = '';
     // 潰縮點（車模座標）
     var probe = { a: MODEL_FZ, b: -MODEL_RZ, s: { hcg: 0 }, box: [] }; Car.prototype.initBox.call(probe); var pts = probe.box; this.pts = pts;
     this.geos = M.meshes.map(function (m) {
@@ -53,9 +69,9 @@ var CarAssets = {
       g.setIndex(new THREE.BufferAttribute(v > 65535 ? new Uint32Array(buf, m.o[4][0], m.o[4][1]) : new Uint16Array(buf, m.o[4][0], m.o[4][1]), 1)); if (/^door[LR]$/.test(m.part) && /^(int1|accent|hard)$/.test(m.mat) && typeof Cabin !== 'undefined') Cabin.fine(g, .08); g.computeBoundingSphere(); g.boundingSphere.radius += 0.8;
       if (m.part.slice(0, 5) !== 'wheel') self.skin(g, pts); return { g: g, part: m.part, mat: m.mat, box: m.box };
     });
-    var T = this.tex = {}, names = Object.keys(M.tex), left = names.length; names.forEach(function (n) { var im = new Image(); im.onload = im.onerror = function () { var t = T[n] = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; if (n === 'dashE') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; if (!--left) done(); }; im.src = M.tex[n]; });
+    var T = this.tex = {}, names = Object.keys(M.tex), left = names.length; names.forEach(function (n) { var im = new Image(); im.onload = im.onerror = function () { var t = T[n] = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; if (n === 'dashE') t.colorSpace = THREE.SRGBColorSpace; if (n === 'ao' && window.WebGL2RenderingContext) t.format = THREE.RedFormat; /* 灰階圖只存一個色版，少佔 16 MB 顯示記憶體 */ t.needsUpdate = true; if (!--left) done(); }; im.src = M.tex[n]; });
     T.crack = canvasTex(512, 512, function (g, w) { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); g.strokeStyle = '#fff'; [[150, 180], [380, 320], [300, 90]].forEach(function (c) { for (var a = 0; a < 26; a++) { var an = a / 26 * 6.283 + rnd() * .15, x = c[0], y = c[1], len = 60 + rnd() * 170; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); for (var s = 0; s < 9; s++) { an += (rnd() - .5) * .35; x += Math.cos(an) * len / 9; y += Math.sin(an) * len / 9; g.lineTo(x, y); } g.stroke(); } for (var r = 8; r < 90; r *= 1.45) { g.lineWidth = .9; g.beginPath(); for (a = 0; a <= 26; a++) { an = a / 26 * 6.283; var rr = r * (.8 + rnd() * .4); g.lineTo(c[0] + Math.cos(an) * rr, c[1] + Math.sin(an) * rr); } g.stroke(); } g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(c[0], c[1], 6, 0, 7); g.fill(); }); }, true, false);
-    T.shadow = canvasTex(128, 256, function (g, w, h) { var im = g.createImageData(w, h); for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var u = Math.abs(x / w * 2 - 1), v = Math.abs(y / h * 2 - 1), d = Math.pow(Math.pow(u, 3.2) + Math.pow(v, 4.5), 1 / 3.6); im.data[(y * w + x) * 4 + 3] = 235 * (1 - smooth(.5, 1, d)); } g.putImageData(im, 0, 0); }, false, false);
+    T.shadow = canvasTex(128, 256, function (g, w, h) { var im = g.createImageData(w, h); for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var u = Math.abs(x / w * 2 - 1), v = Math.abs(y / h * 2 - 1), d = Math.pow(Math.pow(u, 3.2) + Math.pow(v, 4.5), 1 / 3.6); im.data[(y * w + x) * 4 + 3] = 250 * (1 - smooth(.56, 1, d)); } g.putImageData(im, 0, 0); }, false, false);
   },
   skin: function (g, pts) { // 每個頂點記住受哪些潰縮點影響：車頭車尾像手風琴沿縱向壓縮，側面往內壓
     var K = pts.K || (pts.K = ['front', 'rear', 'side', 'roof'].map(function (k) { var L = []; pts.forEach(function (q, j) { if (q.k === k) L.push(q.r0[0], q.r0[1], q.r0[2], j); }); return new Float64Array(L); }));
@@ -96,7 +112,7 @@ function Car3D(id, o) {
           /* 車內視角：駕駛艙是不會塌的安全籠，外板不能擠進來擋住視線 */ 'if(uIn>.5){transformed.y=clamp(transformed.y,position.y-.05,position.y+.05);if(abs(position.x)>.55&&position.z<uIn+.15)transformed.x=sign(position.x)*max(abs(transformed.x),abs(position.x)-.05);if(position.z>.75)transformed.z=max(transformed.z,min(position.z,uIn));}}');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDm;varying vec3 vP;uniform float uDirt,uSW,uCrack,uFz;uniform vec3 uStripe;uniform sampler2D uCrT,uNT;uniform float uTop,uNum,uTwo,uIn;float gS;\n' + GLN + (kind === 'paint' ? LVG : ''))
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'paint' ? 'diffuseColor.rgb=livery(diffuseColor.rgb);if(uSW>0.){float e=abs(abs(vP.x)-uSW*.5-.05);float st=1.-smoothstep(uSW*.5-.003,uSW*.5+.003,e);st*=step(.45,vP.y)+step(1.9,abs(vP.z));diffuseColor.rgb=mix(diffuseColor.rgb,uStripe,clamp(st,0.,1.));}if(vP.y<uTwo)diffuseColor.rgb=vec3(.014);if(vP.y>uTop)diffuseColor.rgb=vec3(.012);if(uNum>.5&&abs(vP.x)>.8){vec2 q=vec2((vP.z-.08)*-sign(vP.x)/.86+.5,(vP.y-.33)/.43);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 nt=texture2D(uNT,q);diffuseColor.rgb=mix(diffuseColor.rgb,nt.rgb,nt.a);}}' : '') +
-          (kind === 'glass' ? 'float cr=texture2D(uCrT,vP.xz*.62+.2).r*uCrack*.55;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85),cr);diffuseColor.a=clamp(diffuseColor.a+cr*.9+uCrack*.12,0.,1.);gS=cr;' :
+          (kind === 'glass' ? 'float cr=texture2D(uCrT,vP.xz*.62+.2).r*uCrack*.55;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85),cr);diffuseColor.a=clamp(diffuseColor.a+cr*.9+uCrack*.12,0.,1.);if(uIn>.5)diffuseColor.a*=smoothstep(.1,.45,vViewPosition.z);gS=cr;' /* 坐在車裡：離眼睛太近的玻璃會被鏡頭切掉，先淡出才不會在天空留下一條線 */ :
             'float sc=smoothstep(.57,.63,n3(vP*vec3(7.,95.,10.))*.6+n3(vP*vec3(60.,150.,60.))*.4),chip=smoothstep(.66,.7,n3(vP*34.)*.7+n3(vP*140.)*.3);gS=smoothstep(.02,.3,vDm)*max(sc*.75,chip);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*smoothstep(.1,.4,vDm)),mix(vec3(.05),vec3(.3),chip),gS*.9);float dt=clamp(uDirt*(1.25-vP.y*1.1)*(.35+n3(vP*5.)*.9+n3(vP*40.)*.35),0.,.88);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.082,.055),dt);gS=max(gS,dt);') +
           /* 坐在車裡看到的車漆「內側」（窗框、接縫）當成黑色密封條，不要露出一條車身顏色 */ (kind === 'paint' ? 'if(uIn>.5&&dot(normalize(vNormal),normalize(vViewPosition))<-.08){diffuseColor.rgb=vec3(.012);gS=1.;}' : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.78,gS);' + (kind === 'paint' ? 'float fz=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.2);diffuseColor.rgb=mix(diffuseColor.rgb,uF*(.25+.75*dot(diffuseColor.rgb,vec3(.5))),min(fz*.42*uFz,.85)*(1.-gS)*(1.-exp(-dot(diffuseColor.rgb,vec3(14.)))));' : ''))
@@ -154,7 +170,7 @@ function Car3D(id, o) {
   if (!lod) { var bay = this.bay = new THREE.Group(); bay.visible = false; P.body.add(bay); bx(1.0, .3, .5, M.black, 0, .42, 1.55, bay); bx(.95, .3, .06, M.black, 0, .42, 1.84, bay); bx(.4, .16, .3, M.chrome, .15, .62, 1.52, bay); [-.32, -.42].forEach(function (x) { var c = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .2, 14), M.chrome); c.position.set(x, .62, 1.5); bay.add(c); }); }
   this.flap = flap;
   // 車底接觸陰影
-  var sh = this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4.9), new THREE.MeshBasicMaterial({ map: T.shadow, transparent: true, depthWrite: false, color: 0, opacity: .8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); sh.rotation.x = -Math.PI / 2; sh.position.set(0, .025, .2); sh.renderOrder = 1; B.add(sh);
+  var sh = this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(3, 5.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: T.shadow, transparent: true, depthWrite: false, color: 0, opacity: .8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); sh.position.set(0, .025, .2); sh.renderOrder = 1; B.add(sh);
   if (!o.ghost) { // 夜間車燈光束與路面光斑
     var bm = M.beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, /* 不改透明度：那是路面「有多濕」的標記，蓋掉就沒有倒影 */ uniforms: { k: { value: .022 } }, vertexShader: 'varying float d;varying vec3 n,e;void main(){d=position.z;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform float k;varying float d;varying vec3 n,e;void main(){float f=1.-d/11.;float r=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(.86,.93,1.)*k*f*f*r*r*smoothstep(0.,.5,d),1.);}' }), beams = this.beams = new THREE.Group(), cg = new THREE.CylinderGeometry(1.5, .07, 11, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, 5.5); [1, -1].forEach(function (s) { var c = new THREE.Mesh(cg, bm); c.position.set(s * .68, .58 - (sil.n || 0), 2.02 + (sil.f || 0) * .6); c.rotation.set(.06, s * .03, 0); c.renderOrder = 4; beams.add(c); });
     if (lod) { var pm = M.pool = new THREE.MeshBasicMaterial({ map: CarAssets.poolT || (CarAssets.poolT = canvasTex(128, 256, function (g, w, h) { var im = g.createImageData(w, h); for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var v = 1 - y / h, u = (x / w * 2 - 1) / (.25 + v * .75), a = Math.exp(-u * u * 3.2) * Math.pow(1 - v, 1.4) * smooth(0, .1, v) * smooth(1, .8, Math.abs(x / w * 2 - 1)); im.data[(y * w + x) * 4] = im.data[(y * w + x) * 4 + 1] = im.data[(y * w + x) * 4 + 2] = 255 * a; im.data[(y * w + x) * 4 + 3] = 255; } g.putImageData(im, 0, 0); })), color: 0x23272d, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false }), pp = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 22), pm); pp.rotation.set(-Math.PI / 2, 0, Math.PI); pp.position.set(0, .05, 13.2); pp.renderOrder = 2; beams.add(pp); }
@@ -201,20 +217,24 @@ C3.setTune = function (t, s) {
 /* 精簡網格：同一小格、朝向相近的頂點併成一個，壓扁的三角形丟掉。頂點資料照抄（變形也照樣有效），
    是獨立的一份，釋放顯示記憶體時不會牽連原本的模型。做過的記在原模型上，同款車共用。 */
 Car3D.thin = function (g, cell) {
-  var K = g.slim || (g.slim = {}); if (K[cell]) return K[cell]; var P = g.attributes.position, N = g.attributes.normal, ix = g.index, n = ix ? ix.count : P.count, map = new Map(), rep = new Int32Array(P.count).fill(-1), used = [], out = [], i, v, k, t = [0, 0, 0], q = 1 / cell;
+  var K = g.slim || (g.slim = {}); if (K[cell]) return K[cell]; var P = g.attributes.position, N = g.attributes.normal, ix = g.index, n = ix ? ix.count : P.count, rep = new Int32Array(P.count).fill(-1), used = [], out, no = 0, i, v, k, t = [0, 0, 0], q = 1 / cell;
   if (n < 7500) return K[cell] = g;
+  var cap = 1024, hk, hv, m; while (cap < P.count * 2) cap *= 2; m = cap - 1; hk = new Float64Array(cap); hv = new Int32Array(cap).fill(-1); out = new Uint32Array(n); // 自己排的雜湊表：鑰匙超過 32 位元，用 Map 會慢好幾倍
   for (i = 0; i < n; i++) {
-    v = ix ? ix.getX(i) : i; if (rep[v] < 0) { k = ((Math.round(P.getX(v) * q) + 512) * 1024 + Math.round(P.getY(v) * q) + 512) * 1024 + Math.round(P.getZ(v) * q) + 512; if (N) k = k * 27 + (Math.round(N.getX(v)) + 1) * 9 + (Math.round(N.getY(v)) + 1) * 3 + Math.round(N.getZ(v)) + 1; var r = map.get(k); if (r === undefined) { r = used.length; used.push(v); map.set(k, r); } rep[v] = r; }
-    t[i % 3] = rep[v]; if (i % 3 === 2 && t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) out.push(t[0], t[1], t[2]);
+    v = ix ? ix.getX(i) : i; if (rep[v] < 0) {
+      var x = Math.round(P.getX(v) * q) + 512, y = Math.round(P.getY(v) * q) + 512, z0 = Math.round(P.getZ(v) * q) + 512, w = N ? (Math.round(N.getX(v)) + 1) * 9 + (Math.round(N.getY(v)) + 1) * 3 + Math.round(N.getZ(v)) + 1 : 0; k = ((x * 1024 + y) * 1024 + z0) * 27 + w; var h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z0, 83492791) ^ Math.imul(w, 2654435)) & m;
+      while (hv[h] >= 0 && hk[h] !== k) h = (h + 1) & m; if (hv[h] < 0) { hv[h] = used.length; hk[h] = k; used.push(v); } rep[v] = hv[h];
+    }
+    t[i % 3] = rep[v]; if (i % 3 === 2 && t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) { out[no++] = t[0]; out[no++] = t[1]; out[no++] = t[2]; }
   }
-  var o = new THREE.BufferGeometry(); for (var a in g.attributes) { var A = g.attributes[a], z = A.itemSize, F = new A.array.constructor(used.length * z), c = 0; for (i = 0; i < used.length; i++) for (k = 0; k < z; k++) F[c++] = A.array[used[i] * z + k]; o.setAttribute(a, new THREE.BufferAttribute(F, z, A.normalized)); } o.setIndex(out); return K[cell] = o;
+  var o = new THREE.BufferGeometry(); for (var a in g.attributes) { var A = g.attributes[a], z = A.itemSize, F = new A.array.constructor(used.length * z), c = 0; for (i = 0; i < used.length; i++) for (k = 0; k < z; k++) F[c++] = A.array[used[i] * z + k]; o.setAttribute(a, new THREE.BufferAttribute(F, z, A.normalized)); } o.setIndex(new THREE.BufferAttribute(used.length > 65535 ? out.slice(0, no) : new Uint16Array(out.subarray(0, no)), 1)); return K[cell] = o;
 };
 /* 遠車專用：同材質的車殼併成一塊（保留變形用的頂點資料），輪子換成單一低面數版本 */
 C3.fuse = function () {
   var self = this, M = this.M, P = this.parts, ks = ['paint', 'carbon', 'glass', 'headlight', 'brakelight'], C = CarAssets.fused[this.id] || (CarAssets.fused[this.id] = {}), src = {}; this.fusedOff = []; this.fusedOn = []; ks.forEach(function (k) { src[k] = []; });
   ['body', 'hood', 'doorL', 'doorR', 'mirrorL', 'mirrorR', 'wing', 'glassF', 'glassB', 'glassS', 'glassL', 'glassR'].forEach(function (n) { P[n].children.forEach(function (m) { if (!m.isMesh || !m.visible || !m.geometry.attributes.dI0) return; ks.forEach(function (k) { if (M[k] === m.material) { src[k].push(m); self.fusedOff.push(m); } }); }); });
   ks.forEach(function (k) {
-    if (!src[k].length) return; var id = k + src[k].length, g = C[id]; if (!g) { g = C[id] = new THREE.BufferGeometry(); var N = 0, A = {}, ix = []; src[k].forEach(function (m) { var q = m.geometry, n = q.attributes.position.count, i; for (var a in q.attributes) (A[a] = A[a] || []).push(q.attributes[a]); if (q.index) for (i = 0; i < q.index.count; i++) ix.push(q.index.getX(i) + N); else for (i = 0; i < n; i++) ix.push(i + N); N += n; }); for (var a in A) if (A[a].length === src[k].length) { var z = A[a][0].itemSize, C0 = A[a][0].array.constructor, nm = A[a][0].normalized, same = A[a].every(function (t) { return t.array.constructor === C0 && t.normalized === nm; }), F = new (same ? C0 : Float32Array)(N * z), o = 0; A[a].forEach(function (t) { if (same) { F.set(t.array.subarray(0, t.count * z), o); o += t.count * z; } else for (var i = 0; i < t.count; i++) for (var j = 0; j < z; j++) F[o++] = t.getComponent(i, j); }); g.setAttribute(a, new THREE.BufferAttribute(F, z, same && nm)); } g.setIndex(ix); }
+    if (!src[k].length) return; var id = k + src[k].length, g = C[id]; if (!g) { g = C[id] = new THREE.BufferGeometry(); var N = 0, A = {}, ic = 0, ii = 0, ix; src[k].forEach(function (m) { var q = m.geometry; ic += q.index ? q.index.count : q.attributes.position.count; }); ix = new Uint32Array(ic); src[k].forEach(function (m) { var q = m.geometry, n = q.attributes.position.count, i; for (var a in q.attributes) (A[a] = A[a] || []).push(q.attributes[a]); if (q.index) for (var I = q.index.array, c = q.index.count, i = 0; i < c; i++) ix[ii++] = I[i] + N; else for (i = 0; i < n; i++) ix[ii++] = i + N; N += n; }); for (var a in A) if (A[a].length === src[k].length) { var z = A[a][0].itemSize, C0 = A[a][0].array.constructor, nm = A[a][0].normalized, same = A[a].every(function (t) { return t.array.constructor === C0 && t.normalized === nm; }), F = new (same ? C0 : Float32Array)(N * z), o = 0; A[a].forEach(function (t) { if (same) { F.set(t.array.subarray(0, t.count * z), o); o += t.count * z; } else for (var i = 0; i < t.count; i++) for (var j = 0; j < z; j++) F[o++] = t.getComponent(i, j); }); g.setAttribute(a, new THREE.BufferAttribute(F, z, same && nm)); } g.setIndex(new THREE.BufferAttribute(N >= 65535 ? ix : new Uint16Array(ix), 1)); }
     var m = new THREE.Mesh(g, M[k]); if (k === 'glass') m.renderOrder = 3; m.visible = false; self.fusedOn.push(m); P.body.add(m);
   });
 };
@@ -234,10 +254,16 @@ C3.pose = function (c, night, dt) {
   this.root.position.set(c.p[0], c.p[1], c.p[2]); this.root.quaternion.set(c.q[0], c.q[1], c.q[2], c.q[3]); this.poseWheels(c);
   this.steerPiv.rotation.z = -c.rack * 5; var fl = Car3D.flat; /* 紅燈太亮會被色調映射變成米黃：顏色帶一點藍、亮度也收著；低畫質沒有光暈，再調暗一些 */
   this.M.brakelight.emissiveIntensity = c.in.brake > .03 ? fl ? 1.05 : 3.4 : night ? fl ? .42 : 1.7 : fl ? .22 : .6; this.M.headlight.emissiveIntensity = night ? 9 : 2.5;
-  if (this.beams) this.beams.visible = !!night && !this.lampOut; var up = c.R[4]; this.shadow.visible = up > .9 && c.wheels.some(function (w) { return w.Fz > 50; }); if (this.glow) { this.glow.visible = !!this.glowC && this.shadow.visible; this.glowK(night ? 1 : .55); }
+  if (this.beams) this.beams.visible = !!night && !this.lampOut; this.under(c, night, dt || .016);
   if (this.dg && !this.noDash && this.dn++ % 6 === 0) this.drawDash(c);
   if (c.dirty) this.deform(c);
   if ((this.loose || this.parts.hood.rotation.x < -.002) && !this.gone.hood) { var v = Math.max(c.speed(), 0), h = this.parts.hood, t = !this.loose ? 0 : clamp((this.loose - .35) * .75 + v * v * .00016, .05, .95) + Math.sin(c.time * 23) * Math.min(v / 500, .03); if (this.noDash) t = Math.min(t, .07); h.rotation.x += (-t - h.rotation.x) * Math.min(1, (dt || .016) * 10); h.position.set(0, 0, 0); var y = .8, z = 1.12, s = Math.sin(h.rotation.x), q = Math.cos(h.rotation.x); h.position.y = y - (y * q - z * s); h.position.z = z - (y * s + z * q); }
+};
+/* 車底的影子和底盤燈：貼著四個輪子踩到的地面。車身點頭、側傾、開過坡頂時才不會一半埋進路裡；離地時淡出，不會跟著車飛起來 */
+C3.under = function (c, night, dt) {
+  var w = c.wheels, b = this.body.position, on = c.R[4] > .9 && w.some(function (q) { return q.Fz > 50; }), k = this.shK = this.shK === undefined ? +on : clamp(this.shK + (on ? dt : -dt) * 8, 0, 1), sh = this.shadow, gl = this.glow; sh.visible = k > .02; sh.material.opacity = .94 * k; if (gl) { gl.visible = !!this.glowC && sh.visible; this.glowK((night ? 1 : .55) * k); } if (!sh.visible) return;
+  var y = function (i) { return w[i].y + w[i].q - c.s.R0 + Math.max(w[i].pen || 0, 0) - b.y; }, y0 = y(0), y1 = y(1), y2 = y(2), y3 = y(3), zf = w[0].z, zr = w[2].z, kf = (y0 - y1) / (w[0].x - w[1].x), kr = (y2 - y3) / (w[2].x - w[3].x);
+  [[sh, .025], gl && gl.visible && [gl, .037]].forEach(function (m) { if (!m) return; var p = m[0].position, P = m[0].geometry.attributes.position, i, x, u; for (i = 0; i < P.count; i++) { x = P.getX(i); u = (P.getZ(i) + p.z + b.z - zr) / (zf - zr); P.setY(i, lerp((y2 + y3) / 2, (y0 + y1) / 2, u) + x * lerp(kr, kf, u) + m[1] - p.y); } P.needsUpdate = true; });
 };
 /* 會動的空力件：彗星的尾翼煞車時立起來、貓頭鷹的襟翼在直線打開、鯊魚左右兩片輪流加壓 */
 C3.poseAero = function (c) {

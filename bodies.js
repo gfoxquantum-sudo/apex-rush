@@ -134,10 +134,11 @@ var BODY = {};
     Object.keys(V).forEach(function (n) {
       var d = V[n], u0 = d[0] === 1 ? 0 : -.1, v0 = d[1] === 2 ? -2.8 : 0, nu = Math.ceil((d[0] === 1 ? 2.1 : 1.3) / q), nv = Math.ceil((d[1] === 2 ? 5.6 : 2.1) / q), M = null;
       function fill() { M = new Float32Array(nu * nv).fill(-99); // 第一次查這個方向時才算（有的只會用到俯視圖）
-      var d0 = d[0], d1 = d[1], d2 = d[2], sg = d[3], off = d0 === 0 ? u0 - q * .51 : -1e9, nt = ix.length;
+      var g = G instanceof Float64Array ? G : Float64Array.from(G), I = ix instanceof Uint32Array ? ix : Uint32Array.from(ix); // 連續的數字陣列算起來快；要用的時候才轉，蓋到一半還會再加東西進來
+      var d0 = d[0], d1 = d[1], d2 = d[2], sg = d[3], off = d0 === 0 ? u0 - q * .51 : -1e9, nt = I.length;
       for (var t = 0; t < nt; t += 3) {
-        var a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, ax = G[a + d0], bx = G[b + d0], cx = G[c + d0]; if (ax < off && bx < off && cx < off) continue; /* 右半邊不在圖上（左右對稱） */
-        ax = (ax - u0) / q; bx = (bx - u0) / q; cx = (cx - u0) / q; var ay = (G[a + d1] - v0) / q, by = (G[b + d1] - v0) / q, cy = (G[c + d1] - v0) / q, e1 = bx - ax, e2 = cy - ay, e3 = cx - ax, e4 = by - ay, D = e1 * e2 - e3 * e4; if (Math.abs(D) < 1e-6) continue; var az = G[a + d2] * sg, bz = G[b + d2] * sg - az, cz = G[c + d2] * sg - az;
+        var a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ax = g[a + d0], bx = g[b + d0], cx = g[c + d0]; if (ax < off && bx < off && cx < off) continue; /* 右半邊不在圖上（左右對稱） */
+        ax = (ax - u0) / q; bx = (bx - u0) / q; cx = (cx - u0) / q; var ay = (g[a + d1] - v0) / q, by = (g[b + d1] - v0) / q, cy = (g[c + d1] - v0) / q, e1 = bx - ax, e2 = cy - ay, e3 = cx - ax, e4 = by - ay, D = e1 * e2 - e3 * e4; if (Math.abs(D) < 1e-6) continue; var az = g[a + d2] * sg, bz = g[b + d2] * sg - az, cz = g[c + d2] * sg - az;
         var y1 = Math.min(nv - 1, Math.floor(Math.max(ay, by, cy) + .5)), x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .5)), x1 = Math.min(nu - 1, Math.floor(Math.max(ax, bx, cx) + .5)), x, y, w1, w2, z, k;
         for (y = Math.max(0, Math.ceil(Math.min(ay, by, cy) - .5)); y <= y1; y++) for (x = x0; x <= x1; x++) { w1 = ((x - ax) * e2 - e3 * (y - ay)) / D; if (w1 < -.12) continue; w2 = (e1 * (y - ay) - (x - ax) * e4) / D; if (w2 < -.12 || w1 + w2 > 1.12) continue; w1 = w1 < 0 ? 0 : w1 > 1 ? 1 : w1; k = 1 - w1; w2 = w2 < 0 ? 0 : w2 > k ? k : w2; z = az + bz * w1 + cz * w2; k = y * nu + x; if (z > M[k]) M[k] = z; }
       } }

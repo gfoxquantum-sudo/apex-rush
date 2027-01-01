@@ -44,9 +44,12 @@ var TRACKS = {
     [0, -420, 6], [0, -160, 7], [0, 110, 9], [20, 380, 12], [130, 620, 16], [370, 730, 21], [620, 660, 25], [760, 440, 27], [740, 170, 24], [800, -90, 20], [830, -360, 16], [700, -600, 13], [450, -690, 10], [190, -640, 7]] }
 };
 function hash2(i, j) { var n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
+/* 連續取樣幾乎都落在同一個格子：四個角的值記起來重複用（結果和每次重算完全一樣） */
+var NZ = { i: new Float64Array(4096).fill(NaN), j: new Float64Array(4096), h: new Float64Array(16384) };
 function noise2(x, z) {
-  var i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
-  return lerp(lerp(hash2(i, j), hash2(i + 1, j), u), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), u), v) * 2 - 1;
+  var i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, k = (i * 53 + j * 997) & 4095, q = k << 2, H = NZ.h; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  if (NZ.i[k] !== i || NZ.j[k] !== j) { NZ.i[k] = i; NZ.j[k] = j; H[q] = hash2(i, j); H[q + 1] = hash2(i + 1, j); H[q + 2] = hash2(i, j + 1); H[q + 3] = hash2(i + 1, j + 1); }
+  return lerp(lerp(H[q], H[q + 1], u), lerp(H[q + 2], H[q + 3], u), v) * 2 - 1;
 }
 function Track(id) {
   var def = this.def = TRACKS[id]; this.id = id; this.hw = def.hw; this.wallD = def.wall; var C = def.k ? def.pts.map(function (p) { return [p[0] * def.k, p[1] * def.k, p[2]]; }) : def.pts, N = C.length, pts = [], i, j, t, self = this;
@@ -179,9 +182,11 @@ TP.lineAt = function (k, br) { return br && this.LN && this.FZ[k] ? this.LN[br].
 TP.solve = function (br) {
   var n = this.n, off = new Float32Array(n), lim = this.hw - 1.5, top = this.two ? -1.4 : lim, X = this.x, Z = this.z, LX = this.lx, LZ = this.lz, st, it, i, lo = new Float32Array(n).fill(-lim), hi = new Float32Array(n).fill(top);
   if (br) for (i = 0; i < n; i++) { var w = this.split(i); if (w <= .5) continue; if (br > 0) { lo[i] = this.SP[i] + 1.7; hi[i] = this.SP[i] + lim; } else { hi[i] = -this.SN[i] - 1.7; lo[i] = -this.SN[i] - lim; } off[i] = (lo[i] + hi[i]) / 2; }
+  // 反覆拉直幾百萬次：座標先搬進連續的數字陣列才快。算式和先後順序不能改，紀錄榜的圈速都靠這條線
+  var XF = Float64Array.from(X), ZF = Float64Array.from(Z), LXF = Float64Array.from(LX), LZF = Float64Array.from(LZ), a, b;
   for (st = 24; st >= 3; st = st >> 1) for (it = 0; it < 260; it++) for (i = 0; i < n; i++) {
-    var a = (i + st) % n, b = (i - st + n) % n, mx = (X[a] + LX[a] * off[a] + X[b] + LX[b] * off[b]) / 2 - X[i], mz = (Z[a] + LZ[a] * off[a] + Z[b] + LZ[b] * off[b]) / 2 - Z[i];
-    off[i] = clamp(off[i] + (mx * LX[i] + mz * LZ[i] - off[i]) * 0.5, lo[i], hi[i]);
+    a = i + st; b = i - st; if (a >= n) a -= n; if (b < 0) b += n; var oa = off[a], ob = off[b], o = off[i], lx = LXF[i], lz = LZF[i], mx = (XF[a] + LXF[a] * oa + XF[b] + LXF[b] * ob) / 2 - XF[i], mz = (ZF[a] + LZF[a] * oa + ZF[b] + LZF[b] * ob) / 2 - ZF[i], to = o + (mx * lx + mz * lz - o) * 0.5;
+    off[i] = to < lo[i] ? lo[i] : to > hi[i] ? hi[i] : to;
   }
   var px = [], pz = [], k = [], ln = new Float32Array(n); for (i = 0; i < n; i++) { px.push(X[i] + LX[i] * off[i]); pz.push(Z[i] + LZ[i] * off[i]); ln[i] = br && this.split(i) > .02 ? br > 0 ? Math.max(off[i] - this.SP[i], .5) : Math.min(off[i] + this.SN[i], -.5) : off[i]; }
   for (i = 0; i < n; i++) { a = (i + 5) % n; b = (i - 5 + n) % n; var ax = px[i] - px[b], az = pz[i] - pz[b], bx = px[a] - px[i], bz = pz[a] - pz[i], cr = az * bx - ax * bz, m = Math.hypot(ax, az) * Math.hypot(bx, bz) * Math.hypot(px[a] - px[b], pz[a] - pz[b]); k.push(2 * cr / m); }

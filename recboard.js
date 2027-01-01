@@ -22,6 +22,16 @@ var RecUI = {
   },
   /* 每台車的紀錄保持人：[{ c, name 車名, L }] 依紀錄快慢排 */
   cars: function (A, cur, name) { var s = this; return A.map(function (a) { var m = a.L.findIndex(function (r) { return r.me; }), t = a.L[0]; return '<li><button data-c="' + a.c + '" class="' + (m === 0 ? 'own' : '') + '" aria-pressed="' + (a.c === cur) + '"><span class="cn">' + a.name + '</span><span class="ch">' + s.CROWN + '<u translate="no">' + s.esc(t.me ? name : t.n) + '</u></span><time translate="no">' + s.fmt(t.t) + '</time><em>' + (m < 0 ? '–' : m === 0 ? 'Yours' : 'You: P' + (m + 1)) + '</em></button></li>'; }).join(''); },
+  /* 全球榜的列：L 排名、idx 要畫哪幾列。o：{ name 自己的名字, car(c) 車名, ref 跟誰比差距, on 現在打開的那一列, tap 能不能按, go 能不能追, mine 自己那列的小字 } */
+  world: function (L, idx, o) {
+    var s = this, h = '', p = -1; idx.forEach(function (k) {
+      var r = L[k], i = k + 1, d = o.ref && r !== o.ref ? r.t - o.ref.t : null, on = o.on && r.w && o.on === r.w.pk + r.c, c = (r.me ? 'me' : '') + (i === 1 ? ' p1' : '') + (on ? ' on' : ''); if (k > p + 1) h += '<li class="sk" aria-hidden="true"></li>'; p = k;
+      var q = '<b translate="no">' + (i === 1 ? s.CROWN : i) + '</b><span><u translate="no">' + s.esc(r.me ? o.name : r.n) + '</u><em>' + (r.me && o.mine ? o.mine : o.car(r.c)) + '</em></span>' + (o.ref ? '<i translate="no">' + (d == null ? '' : (d < 0 ? '−' : '+') + s.gap(Math.abs(d))) + '</i>' : '') + '<time translate="no">' + s.fmt(r.t) + '</time>';
+      h += r.w && o.tap ? '<li class="wb"><button class="' + c + '" data-w="' + k + '" aria-expanded="' + !!on + '">' + q + '</button>' + (on ? '<div class="wA">' + (o.go ? '<button data-k="go">Race this lap</button>' : '') + '<button data-k="hide">Hide this player</button></div>' : '') + '</li>' : '<li class="' + c + '">' + q + '</li>';
+    }); return h;
+  },
+  /* 第一次打開：說清楚會公開什麼，選了才連線 */
+  join: function (name, err) { return '<div class="wJ"><b>See how fast players everywhere drive this map, and put up your own lap.</b><ul><li>Everyone can see your nickname, your lap time, your car and how you drove that lap, so others can race its ghost. Nothing else about you is sent.</li><li>Laps are kept on free public servers (Nostr relays). You can ask to have yours deleted later, but not every server promises to do it.</li><li>Like any website, those servers can see your internet address.</li></ul><label class="lab" for="wdN">Nickname everyone will see (not your real name)</label><input id="wdN" maxlength="14" autocomplete="off" spellcheck="false" value="' + this.esc(name) + '"><p class="wE" role="status">' + (err ? 'Please pick another name' : '') + '</p><div class="act"><button class="btn" data-k="j1">Only look</button><button class="btn go" data-k="j2">Look, and put up my laps</button></div></div>'; },
   /* 紀錄的過程（ghosts.js，約 0.5 MB）進計時賽才載入 */
   need: function (f) { if (typeof RECG !== 'undefined') return f && f(); (this.wait = this.wait || []).push(f); if (this.ld) return; this.ld = 1; var s = this, e = document.createElement('script'); e.src = 'ghosts.js'; e.async = true; e.onload = function () { s.wait.splice(0).forEach(function (g) { if (g) g(); }); }; e.onerror = function () { s.ld = 0; s.wait = []; e.remove(); }; document.body.appendChild(e); }
 };
@@ -49,7 +59,7 @@ function RecGhost(T, scene, id, wx) {
   P.step = function (t, cam, car) {
     var C = this.C, T = this.T; if (!C) return; var u = t > C.t ? Rec.at(C, (t - C.t) % C.t) : Rec.at(C, t), s = u * T.n * T.ds, a = T.pos(s + 1.3, this.off(s + 1.3)), b = T.pos(s - 1.3, this.off(s - 1.3)), d = this.off(s), l = T.pos(s, d + .8), r = T.pos(s, d - .8), c = T.pos(s, d), A = this.A.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]).normalize(), B = this.B.set(l[0] - r[0], l[1] - r[1], l[2] - r[2]), U = this.U.crossVectors(A, B).normalize(); B.crossVectors(U, A);
     this.X.makeBasis(B, U, A); this.root.quaternion.setFromRotationMatrix(this.X); this.p = [c[0] + U.x * this.h, c[1] + U.y * this.h, c[2] + U.z * this.h]; this.root.position.set(this.p[0], this.p[1], this.p[2]); this.u = u;
-    /* 貼得太近就淡掉，不擋視線 */ var q = Math.hypot(this.p[0] - cam.position.x, this.p[2] - cam.position.z); this.mat.opacity = .16 * smooth(3, 9, q); this.root.visible = this.mat.opacity > .004;
+    /* 貼得太近就淡掉，不擋視線 */ var q = Math.hypot(this.p[0] - cam.position.x, this.p[2] - cam.position.z); if (car) q = Math.min(q, 3 + 6 * smooth(1.4, 7, Math.hypot(this.p[0] - car.p[0], this.p[1] - car.p[1], this.p[2] - car.p[2]))); /* 剛好疊在自己車上時不畫：以前起跑線上兩台車混在一起，看起來像破圖 */ this.mat.opacity = .16 * smooth(3, 9, q); this.root.visible = this.mat.opacity > .004;
   };
   P.dispose = function () { this.scene.remove(this.root); this.mat.dispose(); };
 })(RecGhost.prototype);

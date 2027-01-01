@@ -6,7 +6,7 @@ var Aero = (function () {
   /* 量車殼：車頭做成一張深度圖（正面看過去，每一公分一格，記下最前面的 z）；門檻和車尾取表面上的點，
      每四個數一點：x、y、z、是不是玻璃。大塊的三角形中間也要有點，平的門板才量得到；很小的三角形取一個角就夠了 */
   var CW = 110, CH = 100, CQ = .01, CY = .03;
-  function scan(list) {
+  function* scan(list) {
     var Z = { F: new Float32Array(CW * CH).fill(-9), lo: 9, M: [], W: [], H: 0 }, q = [0, 0, 0, 0, 0, 0, 0, 0, 0], F = Z.F, put = function (x, y, z, g) {
       x = Math.abs(x); if (x < .5 && y > Z.H) Z.H = y; if (z < ZA + .05 && z > ZB - .05 && x > .5) Z.M.push(x, y, z, g); if (z < -.8) Z.W.push(x, y, z, g);
     }, face = function () {
@@ -15,7 +15,7 @@ var Aero = (function () {
         var u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / D, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / D; if (u < -.12 || v < -.12 || u + v > 1.12) continue; u = clamp(u, 0, 1); v = clamp(v, 0, 1 - u); k = y * CW + x; var z = q[2] + (q[5] - q[2]) * u + (q[8] - q[2]) * v; if (z > F[k]) F[k] = z;
       }
     };
-    list.forEach(function (e) {
+    for (const e of list) { one(e); yield; } return Z; function one(e) {
       if (/mirror|wheel|steer|wing/.test(e.part) || !(e.mat === 'glass' || (e.kit ? /^(paint|carbon)$/ : /^(paint|carbon|panel|trim)$/).test(e.mat))) return;
       var A = e.g.attributes.position.array, ix = e.g.index ? e.g.index.array : null, n = ix ? ix.length : A.length / 3, gl = e.mat === 'glass' ? 1 : 0, i, k, a, b;
       for (i = 0; i < n; i += 3) {
@@ -25,9 +25,9 @@ var Aero = (function () {
         if (N === 1) { k = i / 3 % 3 * 3; put(q[k], q[k + 1], q[k + 2], gl); continue; }
         for (a = 0; a <= N; a++) for (b = 0; a + b <= N; b++) { var s = a / N, t = b / N, r = 1 - s - t; put(q[0] * r + q[3] * s + q[6] * t, q[1] * r + q[4] * s + q[7] * t, q[2] * r + q[5] * s + q[8] * t, gl); }
       }
-    });
-    return Z;
+    }
   }
+  function all(g) { var r; while (!(r = g.next()).done); return r.value; } // 一口氣跑完
   /* 從前輪拱前緣的中心往 a 方向走，車頭表面在高度 y 的地方離中心多遠（沒有車殼就是 null） */
   function radius(F, a, y) {
     var j = clamp((y - CY) / CQ, 0, CH - 2), j0 = Math.floor(j), fj = j - j0, sn = Math.sin(a), cs = Math.cos(a), r, last = 0, at = function (x) {
@@ -42,8 +42,8 @@ var Aero = (function () {
   function up(A, i, v) { if (A[i] === null || v > A[i]) A[i] = v; } function dn(A, i, v) { if (A[i] === null || v < A[i]) A[i] = v; }
 
   // list：正在蓋的車殼（bodies.js、carshape.js 把原廠下巴併進車殼時用）；之後改裝直接拿記下來的結果
-  function fit(id, list) {
-    if (cache[id] && !list) return cache[id]; var Z = scan(list || CarAssets.shape(id)), P = Z.F, n, a, i, k, E = cache[id] = { flat: !BODY.has(id) };
+  function fit(id, list, Z0) {
+    if (cache[id] && !list) return cache[id]; var Z = Z0 || all(scan(list || CarAssets.shape(id))), P = Z.F, n, a, i, k, E = cache[id] = { flat: !BODY.has(id) };
     // 車頭：以前輪拱前緣的中心為圓心，每個方向量出保險桿在每個高度的位置、最外緣、下緣
     var lo = E.lo = clamp(Z.lo, .1, .6), A = [], Y = [], T = []; E.R = [];
     for (k = 0; k <= NT; k++) { a = k / NT * Math.PI / 2; var L = [], C = []; for (i = 0; i < 57; i++) L.push(radius(P, a, lo + i * .01)); var r = 0; for (i = 0; i <= 20; i++) if (L[i] > r) r = L[i]; for (i = 0; i < 20 && !(L[i] > r - .07);) i++; Y.push(lo + i * .01); E.R.push(r); L = fill(L); for (i = 0; i < 16; i++) C.push(lerpA(L, 1.75 + i * 3.5)); T.push(C); }
@@ -85,7 +85,7 @@ var Aero = (function () {
   /* 原廠空力件：[前下巴, 側裙, 擴散器] 的材質；併進車殼一起畫，不會多花時間。改裝件比原廠件大一圈，會直接蓋過去 */
   var STOCK = { fr: ['carbon', 'trim', 'carbon'], ff: ['trim', 'trim', 'trim'], muscle: ['trim', 'trim', 0], rally: [0, 'trim', 0], gt: ['carbon', 'carbon', 'carbon'], lite: ['trim', 'trim', 0], t86: ['trim', 'trim', 0], r9: ['carbon', 'carbon', 'carbon'], ev: ['carbon', 'trim', 'carbon'], sky: ['carbon', 'carbon', 'carbon'], vapor: ['carbon', 'carbon', 'carbon'], kei: ['accentp', 'accentp', 0], drift: ['carbon', 'carbon', 'carbon'] };
   ['awd', 'proto', 'f2', 'v12', 'hyper', 'wasp'].forEach(function (k) { STOCK[k] = ['carbon', 'carbon', 'carbon']; });
-  function stock(id, list, push) { var m = STOCK[id]; if (!m) return; var E = fit(id, list); [lip, skirt, diffuser].forEach(function (f, i) { if (m[i]) f(E, 0, function (g) { push(m[i], g); }); }); }
+  function* stock(id, list, push) { var m = STOCK[id]; if (!m) return; const Z = yield* scan(list), E = fit(id, list, Z); yield; for (let i = 0; i < 3; i++) if (m[i]) { [lip, skirt, diffuser][i](E, 0, function (g) { push(m[i], g); }); yield; } }
 
   // 前下巴：0 原廠、1 街道下巴、2 賽道分流板、3 GT 分流板（端板、拉桿、兩片擾流小翼）
   function lip(E, lv, add) {

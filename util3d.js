@@ -16,12 +16,15 @@ function upNormals(g) {
   for (i = 0; i < N.length; i += 3) { var l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] = l === 1 && !N[i + 1] ? 1 : N[i + 1] / l; N[i + 2] /= l; } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
 }
 function merge(list) { // [{g, c(color), m(matrix)}] → 單一幾何
-  var p = [], n = [], c = [];
+  var N = 0, t = 0, V = new THREE.Vector3(), Q = new THREE.Matrix3(), p, n, c; list.forEach(function (e) { N += e.g.index ? e.g.index.count : e.g.attributes.position.count; }); p = new Float32Array(N * 3); n = new Float32Array(N * 3); c = new Float32Array(N * 3); // 先算好總數、一次配好，比一個一個往後接快好幾倍
   list.forEach(function (e) {
-    var g = e.g.index ? e.g.toNonIndexed() : e.g.clone(); if (e.m) g.applyMatrix4(e.m); var a = g.attributes, col = new THREE.Color(e.c || 0xffffff), K = e.k && a.color; // k：保留原本的頂點色，再乘上 c
-    for (var i = 0; i < a.position.count; i++) { p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); var k = e.v ? 1 - e.v * rnd() : 1; if (K) { var kr = K.getX(i), kg = K.getY(i), kb = K.getZ(i), W = Math.min(kr, kg, kb) > .98; c.push(W ? col.r : kr, W ? col.g : kg, W ? col.b : kb); } else c.push(col.r * k, col.g * k, col.b * k); }
+    var a = e.g.attributes, ix = e.g.index, M = ix ? ix.count : a.position.count, col = new THREE.Color(e.c || 0xffffff), K = e.k && a.color, m = e.m; if (m) Q.getNormalMatrix(m); // k：保留原本的頂點色，再乘上 c
+    for (var j = 0; j < M; j++, t += 3) {
+      var i = ix ? ix.getX(j) : j, k = e.v ? 1 - e.v * rnd() : 1; V.fromBufferAttribute(a.position, i); if (m) V.applyMatrix4(m); p[t] = V.x; p[t + 1] = V.y; p[t + 2] = V.z; V.fromBufferAttribute(a.normal, i); if (m) V.applyNormalMatrix(Q); n[t] = V.x; n[t + 1] = V.y; n[t + 2] = V.z;
+      if (K) { var kr = K.getX(i), kg = K.getY(i), kb = K.getZ(i), W = Math.min(kr, kg, kb) > .98; c[t] = W ? col.r : kr; c[t + 1] = W ? col.g : kg; c[t + 2] = W ? col.b : kb; } else { c[t] = col.r * k; c[t + 1] = col.g * k; c[t + 2] = col.b * k; }
+    }
   });
-  var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return o;
+  var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.BufferAttribute(n, 3)); o.setAttribute('color', new THREE.BufferAttribute(c, 3)); return o;
 }
 /* 只併位置和法線，保留共用的頂點（merge 會把每個三角形拆開，頂點變成兩三倍） */
 function join(L) {
@@ -34,6 +37,27 @@ function join(L) {
 }
 function mat4(x, y, z, sx, sy, sz, ry, rx, rz) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(sx || 1, sy || sx || 1, sz || sx || 1)); }
 
+
+/* 車內淨空：玩家的車佔住的那個盒子裡，不畫草、花、噴口底座這些貼地的小東西，底盤調到最低也不會長進車裡。
+   草叢靠近車子會被壓倒；粒子只在車內視角時避開駕駛艙 */
+var Hull = {
+  M: { value: new THREE.Matrix4() }, H: { value: new THREE.Vector3() }, ck: { value: 0 }, B: {},
+  size: function (id) { // 外殼尺寸（車身座標，y=0 是地面），不含後照鏡和尾翼
+    if (this.B[id]) return this.B[id]; var b = new THREE.Box3(); CarAssets.shape(id).forEach(function (e) { if (e.part !== 'body' && e.part !== 'hood' || !/paint|panel/.test(e.mat)) return; if (!e.g.boundingBox) e.g.computeBoundingBox(); b.union(e.g.boundingBox); }); return this.B[id] = b; },
+  off: function () { this.H.value.set(0, 0, 0); this.ck.value = 0; },
+  set: function (m, ck) { // m＝玩家的車模；ck＝車內視角
+    var b = this.size(m.id), B = m.body, y0 = .05, y1 = Math.max(b.max.y, 1); if (b.isEmpty() || !m.root.visible) return this.off(); B.updateWorldMatrix(true, false);
+    this.H.value.set(Math.min(b.max.x, 1.05) - .03, (y1 - y0) / 2, (b.max.z - b.min.z) / 2 - .05); this.ck.value = ck ? 1 : 0;
+    this.M.value.makeTranslation(0, (y1 + y0) / 2, (b.max.z + b.min.z) / 2).premultiply(B.matrixWorld).invert(); },
+  /* 讓材質避開車內。grass＝草叢：靠近車身的整叢往下壓 */
+  out: function (m, grass) {
+    if (m.userData.hull) return m; m.userData.hull = 1; var f = m.onBeforeCompile, k = m.customProgramCacheKey.call(m), s = this; m.customProgramCacheKey = function () { return k + 'hull' + (grass ? 1 : 0); };
+    m.onBeforeCompile = function (sh, r) { f.call(m, sh, r); sh.uniforms.huM = s.M; sh.uniforms.huH = s.H;
+      sh.vertexShader = 'uniform mat4 huM;uniform vec3 huH;varying vec3 vHu;\n' + sh.vertexShader.replace('#include <project_vertex>', (grass ? '#ifdef USE_INSTANCING\n{vec3 hb=(huM*(modelMatrix*instanceMatrix[3])).xyz;float hp=huH.x>0.?(1.-smoothstep(.02,.7,length(max(abs(hb.xz)-huH.xz,0.))))*(1.-smoothstep(.2,.6,-huH.y-hb.y)):0.;transformed.y*=1.-.74*hp;transformed.xz*=1.+.35*hp;}\n#endif\n' : '') +
+        '{vec4 hw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhw=instanceMatrix*hw;\n#endif\nvHu=(huM*(modelMatrix*hw)).xyz;}\n#include <project_vertex>');
+      sh.fragmentShader = 'uniform vec3 huH;varying vec3 vHu;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif(all(lessThan(abs(vHu),huH)))discard;'); };
+    return m; }
+};
 
 /* 打亂順序：之後只要調低 count，就會均勻變稀疏（低畫質用） */
 function shuffled(L) { for (var i = L.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = L[i]; L[i] = L[j]; L[j] = t; } return L; }

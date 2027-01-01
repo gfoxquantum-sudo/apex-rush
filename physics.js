@@ -476,6 +476,9 @@ P.step = function () {
   if (this.assist.esc && spd > 7 && !this.air && !(this.ext && this.ext.slide)) { // 以線性腳踏車模型的橫擺率當參考，並受抓地力上限限制
     var ref = spd * Math.tan(this.rack) / (s.wb + 0.0028 * spd * spd), cap = 0.95 * s.grip * this.w.mu * G / spd;
     ref = clamp(ref, -cap, cap); esc = yaw - ref;
+    if (this.calm) { /* 只有玩家開著「防打轉」時：方向盤一換邊，車身要零點幾秒才跟得上。正在從舊方向轉到新方向的途中不算打滑，超出這個範圍才介入；以前左右修方向會一直被收油門，全油門也卡在時速 46 */
+      this.rf = this.rf === undefined ? ref : this.rf + (ref - this.rf) * Math.min(1, dt / (0.1 + 0.004 * spd)); var hi = Math.max(ref, this.rf), lo = Math.min(ref, this.rf); esc = yaw > hi ? yaw - hi : yaw < lo ? yaw - lo : 0;
+    }
     var beta = Math.atan2(dot(this.v, Lf), spd);
     if (Math.abs(esc) > (this.stab ? Math.min(f0.es[0], 0.2) : f0.es[0]) * sf || Math.abs(beta) > (this.stab ? Math.min(f0.es[1], 0.24) : f0.es[1]) * sf) { if (sf > 1) esc *= .4; this.escOn = true; thr *= clamp(1 - Math.abs(esc) * 2 * (this.stab ? Math.max(f0.ek, 0.9) : f0.ek), 0.15, 1); } else esc = 0;
   }

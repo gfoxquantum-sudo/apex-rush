@@ -8,7 +8,9 @@ var CABIN = { // 內裝風格：ana 圓形指針、dig 賽車數位、ev 大螢�
   kei: { s: 'ana', w: 'round', trim: 'black', a: 0xe8b81c }, drift: { s: 'ana', w: 'round', trim: 'carbon', a: 0xc81838, cage: 1 }, hyper: { s: 'dig', w: 'gt', trim: 'alu', a: 0x3f7fe0 }, wasp: { s: 'dig', w: 'gt', trim: 'carbon', a: 0xf0c400, cage: 1 }, truck: { s: 'dig', w: 'round', trim: 'black', a: 0xe0782a }, retro: { s: 'ana', w: 'round', trim: 'wood', a: 0xb08a4a }
 };
 function edge0(p) { for (var m = 9, i = 0; i < p.count; i++) m = Math.min(m, p.getZ(i)); return m; } // 擋風玻璃最後面到哪裡
-function Cockpit(model) {
+/* slow：只先準備好，由外面一段一段做（c.job.next()），載入時不會卡住畫面 */
+function Cockpit(model, slow) { this.job = this.make(model); if (!slow) { while (!this.job.next().done); this.job = null; } }
+Cockpit.prototype.make = function* (model) {
   var id = model.id, C = this.C = CABIN[id], V3 = THREE.Vector3, self = this, ey = model.eye.y, ez = model.eye.z, dx = this.dx = C.mid ? 0 : .29, S = THREE.MeshStandardMaterial, T = CarAssets.tex, i, k;
   this.model = model; this.on = false; this.n = 0; this.swing = [0, 0, 0, 0]; this.reach = 0; this.wipe = 0;
   var root = this.root = new THREE.Group(); root.position.set(dx, ey, ez); root.rotation.y = Math.PI; root.visible = false; model.parts.body.add(root);
@@ -25,7 +27,7 @@ function Cockpit(model) {
   for (i = 0; i < GN; i++) for (k = 0; k < GN; k++) top[i * GN + k] = glassY((k / (GN - 1) * 2 - 1) * .8, zMax - i / (GN - 1) * 1.1);
   this.gy = function (x, z) { var u = clamp((x / .8 * .5 + .5) * (GN - 1), 0, GN - 1.001), v = clamp((zMax - z) / 1.1 * (GN - 1), 0, GN - 1.001), a = u | 0, c = v | 0; u -= a; v -= c; return lerp(lerp(top[c * GN + a], top[c * GN + a + 1], u), lerp(top[(c + 1) * GN + a], top[(c + 1) * GN + a + 1], u), v); };
   function L(x, y, z) { return new V3(dx - x, y - ey, ez - z); } // 車身座標 → 眼睛座標
-  // ── 材質
+  yield; // ── 材質
   function rp(t, x, y) { var c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; }
   var weave = canvasTex(64, 64, function (g) { for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) { var q = (x + y) % 4 < 2, l = g.createLinearGradient(x * 8, y * 8, x * 8 + (q ? 8 : 0), y * 8 + (q ? 0 : 8)); l.addColorStop(0, q ? '#2a2c30' : '#131416'); l.addColorStop(.5, q ? '#3b3e43' : '#1d1f22'); l.addColorStop(1, q ? '#2a2c30' : '#131416'); g.fillStyle = l; g.fillRect(x * 8, y * 8, 8, 8); } }, true); weave.repeat.set(22, 22);
   var woodT = canvasTex(512, 128, function (g, w, h) { g.fillStyle = '#5a3218'; g.fillRect(0, 0, w, h); for (var j = 0; j < 260; j++) { var y = Math.random() * h; g.strokeStyle = 'rgba(' + (Math.random() < .5 ? '30,12,4' : '150,92,48') + ',' + Math.random() * .3 + ')'; g.lineWidth = .5 + Math.random() * 1.6; g.beginPath(); for (var x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x * .012 + y * .06) * 7); g.stroke(); } }, true); woodT.repeat.set(2, 2);
@@ -39,7 +41,7 @@ function Cockpit(model) {
   };
   var SFn = FIN[id][4]; Surf.apply(M.top, 'pl'); Surf.apply(M.lea, 'le'); Surf.apply(M.alc, 'al'); Surf.apply(M.hdl, 'al'); Surf.apply(M.suit, 'su'); Surf.apply(M.glv, 'su'); Surf.apply(M.blk, 'pl'); Surf.apply(M.rub, 'ru'); Surf.apply(M.dark, 'ca'); Surf.apply(M.met, 'me'); if (C.trim === 'carbon') { M.trim.map = null; M.trim.color.set(0x202225); Surf.apply(M.trim, 'cf', [0, 150]); } if (C.trim === 'alu') Surf.apply(M.trim, 'me'); Surf.apply(M.acc, SFn, SFn === 'cl' ? new THREE.Color(LIV[id].b).multiplyScalar(.7).toArray() : 0); [M.top, M.lea, M.acc].forEach(function (m) { m.bumpMap = null; }); M.alc.normalMap = null;
   this.CU = Winter.cabin(M); M.wiper = new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: .55 }); // 雨刷在車外，不吃車內的光
-  // ── 建模工具：同材質合併成一個網格
+  yield; // ── 建模工具：同材質合併成一個網格
   var bins = {}, cur = root; function put(g, m, x, y, z, rx, ry, rz, par) { var q = g.index ? g.toNonIndexed() : g; if (x !== undefined) q.applyMatrix4(mat4(x, y, z, 1, 1, 1, ry || 0, rx || 0, rz || 0)); var p = par || cur, e = bins[p.uuid] || (bins[p.uuid] = { p: p, m: {} }); (e.m[m] = e.m[m] || []).push(q); }
   function flush() { // 頂點顏色放烘焙好的陰影；沒有的零件補成白色
     for (var u in bins) for (var m in bins[u].m) {
@@ -54,7 +56,7 @@ function Cockpit(model) {
   function ball(x, y, z) { return new THREE.SphereGeometry(1, 16, 12).scale(x, y, z); }
   function stitch(P, r, par) { var c = new THREE.CatmullRomCurve3(P), n = Math.max(4, Math.round(c.getLength() / .013)), a = new V3(), t = new V3(), o = new THREE.Object3D(); for (var j = 0; j < n; j++) { c.getPointAt((j + .5) / n, a); c.getTangentAt((j + .5) / n, t); o.position.copy(a); o.lookAt(a.clone().add(t)); o.updateMatrix(); var g = new THREE.BoxGeometry(r || .0018, r || .0018, .0075).toNonIndexed(); g.applyMatrix4(o.matrix); put(g, 'thr', undefined, 0, 0, 0, 0, 0, par); } }
   function loft(rows, m) { var p = [], uv = [], ix = [], n = rows[0].length, r, j; rows.forEach(function (R, a) { R.forEach(function (v, c) { p.push(v.x, v.y, v.z); uv.push(v.x, a / rows.length + v.z); }); }); for (r = 0; r < rows.length - 1; r++) for (j = 0; j < n - 1; j++) { var a = r * n + j; ix.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); } var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); put(g, m); }
-  // ── 儀表台：從玻璃底緣往後鋪，邊緣翻折再凹進儀表帶
+  yield; // ── 儀表台：從玻璃底緣往後鋪，邊緣翻折再凹進儀表帶
   var yb = front(0)[1] - ey, yd = this.yd = clamp(yb - .02, -.24, -.135), NX = 48, xs = [], lip = [], fl = -ey + .16, xL = dx - .78, xR = dx + .78; for (i = 0; i <= NX; i++) xs.push(lerp(xL, xR, i / NX));
   function wrap(x) { return .1 * smooth(.42, .8, Math.abs(x - dx)); } function row(f) { return xs.map(f); }
   function F(x) { var q = front(dx - x); return new V3(x, q[1] - ey - .012, ez - q[0] + .015); }
@@ -68,30 +70,30 @@ function Cockpit(model) {
   loft([off(-.153, -.02), off(-.16, -.008), off(-.185, .002), off(-.26, -.02), off(-.34, -.075), row(function (x) { return new V3(x, fl, -.86); })], C.s === 'dig' && C.cage ? 'alc' : 'lea');
   stitch(off(-.0, -.022).map(function (v) { v.y += .0015; return v; })); stitch(off(-.0, -.028).map(function (v) { v.y += .0015; return v; })); stitch(off(-.182, .003));
   this.lamp = new THREE.Mesh(tube(off(-.151, -.012), .0022, 60), M.lamp); root.add(this.lamp); // 氣氛燈條
-  // 防火牆、地板、門板
+  yield; // 防火牆、地板、門板
   // 防火牆頂到引擎蓋根部鈑金的正下方：低頭或車身晃動時，才不會從儀表台前緣的縫看到車外
   var skin = []; CarAssets.shape(id).forEach(function (e) { if (!/^(body|hood)$/.test(e.part) || !/^(paint|trim|panel|carbon)$/.test(e.mat)) return; var p = e.g.attributes.position, ix = e.g.index, n = ix ? ix.count : p.count; for (var j = 0; j < n; j += 3) { var q = [0, 1, 2].map(function (k) { var v = ix ? ix.getX(j + k) : j + k; return [p.getX(v), p.getY(v), p.getZ(v)]; }); if (Math.max(q[0][2], q[1][2], q[2][2]) > zMax - .5 && Math.min(q[0][2], q[1][2], q[2][2]) < zMax + .25 && Math.max(q[0][1], q[1][1], q[2][1]) > ey - .4) skin.push(q); } });
   function under(x, z, y) { var m = null; skin.forEach(function (q) { var a = q[0], b = q[1], c = q[2], d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) return; var u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d, w = 1 - u - v; if (u < -1e-4 || v < -1e-4 || w < -1e-4) return; var h = u * a[1] + v * b[1] + w * c[1]; if (Math.abs(h - y) < .09 && (m === null || h < m)) m = h; }); return m; }
   var wall = [[], []]; xs.forEach(function (x) { var a = F(x), zl = -.63 + wrap(x) - .05; if (a.z > zl) a.z = zl; for (var z = ez - a.z, y = null, j = 0; j < 20 && y === null; j++, z += .008) y = under(dx - x, z, a.y + ey); if (y === null) { z = ez - a.z + .02; y = a.y + ey; } else { var y2 = under(dx - x, z + .006, a.y + ey); if (y2 !== null) { z += .006; y = y2; } } wall[0].push(new V3(x, y - ey - .0015, ez - z)); wall[1].push(new V3(x, fl, ez - z)); }); loft(wall, 'rub');
   var bw = 0; CarAssets.shape(id).forEach(function (e) { if (e.part !== 'body' || e.mat !== 'paint') return; if (!e.g.boundingBox) e.g.computeBoundingBox(); bw = Math.max(bw, e.g.boundingBox.max.x); }); put(new THREE.PlaneGeometry(Math.max(1.7, bw * 2 - .04), 3.2), 'rub', dx, fl, .45, -Math.PI / 2); // 地板鋪到車身兩側，側板下緣不留縫
   var dTop = Math.max(yd + .02, CarAssets.shape(id).filter(function (e) { return e.part === 'glassL'; })[0].g.boundingBox ? 0 : 0) , gl = CarAssets.shape(id).filter(function (e) { return e.part === 'glassL'; })[0].g; gl.computeBoundingBox(); dTop = gl.boundingBox.min.y - ey - .005;
-  [-1, 1].forEach(function (s) { // 門板的底襯：外面還有一層真的門板零件（cabin.js），這裡只負責把縫補滿
+  yield; [-1, 1].forEach(function (s) { // 門板的底襯：外面還有一層真的門板零件（cabin.js），這裡只負責把縫補滿
     var R = function (y, o) { return [-.78, -.62, -.52, -.42, -.32, -.1, .3, .7, 1].map(function (z) { return new V3(dx + s * (.775 + .1 * smooth(-.56, -.36, z) - o), y, z); }); }; loft([R(dTop, -.09), R(dTop + .002, 0), R(dTop - .014, .012), R(dTop - .1, .016), R(dTop - .3, .02), R(fl, 0)], 'lea');
     // 三角窗喇叭與出風口
     vent(dx + s * .64, yd - .088, -.6, s * -.35, C.s === 'ana');
   });
-  // ── 儀表（即時畫布）
+  yield; // ── 儀表（即時畫布）
   var cw = C.s === 'ana' ? .3 : .27, ch = C.s === 'ana' ? .119 : C.w === 'gt' ? .1 : .108, cy = C.w === 'gt' ? -.206 : -.226, cz = -.6 /* 要在儀表台前緣（-.63）的前面，否則那道翻邊會橫在螢幕中間 */, cl = this.cl = screen(cw, ch, 1024, Math.round(1024 * ch / cw)); cl.mesh.position.set(0, cy, cz + .012); cl.mesh.rotation.x = -.3; root.add(cl.mesh); put(box(cw + .02, ch + .018, .022, .012), 'blk', 0, cy, cz, -.3);
   var hood = [], hy = cy + ch * .5 + .024, ww = cw * .98, wl = this.wl = screen(ww, .0255, 1080, 94); wl.mesh.position.set(0, hy + .0195, cz + .0075); wl.mesh.rotation.x = -.2; root.add(wl.mesh); put(box(ww + .012, .033, .02, .008), 'blk', 0, hy + .0185, cz - .004, -.2); // 警示燈列立在儀表罩上緣，方向盤擋不到
   [cz - .085, cz - .03, cz + .033].forEach(function (z, j) { var r = []; for (var a = 0; a <= 20; a++) { var t = a / 20 * 2 - 1, w = (cw * .5 + .03) * (1 - j * .0); r.push(new V3(t * w, hy + (j === 2 ? .004 : 0) - Math.pow(Math.abs(t), 12) * .13, z + (1 - Math.abs(t)) * .012)); } hood.push(r); }); loft(hood, 'top'); put(tube(hood[2], .0045, 40), 'lea'); stitch(hood[1].map(function (v) { return v.clone().add(new V3(0, .002, .03)); }));
   put(new THREE.PlaneGeometry(cw, ch), 'glsx', 0, cy, cz + .0145, -.3);
   M.glsx = new THREE.MeshPhysicalMaterial({ color: 0, transparent: true, opacity: .05, roughness: .05, envMapIntensity: .6, depthWrite: false });
-  // ── 中央螢幕、旋鈕、開關
+  yield; // ── 中央螢幕、旋鈕、開關
   var sx = C.mid ? .37 : .335, big = C.s === 'ev', sw = big ? .3 : .215, sh = big ? .185 : .125, sy = yd - (big ? .135 : .108), sc = this.sc = screen(sw, sh, 768, Math.round(768 * sh / sw)), SG = new THREE.Group(); SG.position.set(sx, sy, big ? -.6 : -.612); SG.rotation.set(-.12, -.34, 0); root.add(SG); SG.add(sc.mesh); sc.mesh.position.z = .009; put(box(sw + .018, sh + .018, .014, .008), 'blk', 0, 0, 0, 0, 0, 0, SG); put(new THREE.PlaneGeometry(sw, sh), 'glsx', 0, 0, .0105, 0, 0, 0, SG);
   var PG = new THREE.Group(); PG.position.set(sx, yd - (big ? .29 : .225), big ? -.6 : -.596); PG.rotation.set(-.3, -.2, 0); root.add(PG); put(box(.23, .07, .02, .01), 'trim', 0, 0, 0, 0, 0, 0, PG);
   [-.085, 0, .085].forEach(function (x, j) { put(cyl(.0145, .0165, .02, 28), 'met', x, .012, .018, Math.PI / 2, 0, 0, PG); put(cyl(.0125, .0125, .003, 28), 'blk', x, .012, .0295, Math.PI / 2, 0, 0, PG); put(box(.0018, .009, .002, .0005), 'wht', x, .0165, .0315, 0, 0, j * .6 - .6, PG); });
   [-.064, -.043, -.022, .022, .043, .064].forEach(function (x, j) { put(box(.017, .013, .008, .003), j === 2 ? 'red' : 'blk', x, -.02, .013, 0, 0, 0, PG); put(box(.008, .0015, .001, .0004), 'wht', x, -.0195, .0178, 0, 0, 0, PG); });
-  // ── 中控台：排檔、手煞車、啟動鈕、撥桿
+  yield; // ── 中控台：排檔、手煞車、啟動鈕、撥桿
   var kx = C.mid ? .4 : .32, ct = Math.min(yd - .33, -.45), con = [-.86, -.62, -.4, -.15, .25].map(function (z, j) { var h = [ct - .1, ct, ct - .03, ct - .035, ct - .03][j]; return [[-.115, fl], [-.11, h - .025], [-.095, h], [0, h + .004], [.095, h], [.11, h - .025], [.115, fl]].map(function (q) { return new V3(kx + q[0], q[1], z); }); }); loft(con, 'lea'); put(box(.15, .4, .006, .02), 'trim', kx, ct - .012, -.42, -Math.PI / 2 - .04); [-.092, .092].forEach(function (x) { stitch([new V3(kx + x, ct + .004, -.62), new V3(kx + x, ct - .024, -.4), new V3(kx + x, ct - .03, -.15)]); });
   put(new THREE.TorusGeometry(.021, .004, 10, 28), 'met', kx - .045, ct + .012, -.55, -1.5); put(cyl(.018, .018, .012, 26), 'red', kx - .045, ct + .012, -.55); [0, 1, 2, 3].forEach(function (j) { put(cyl(.003, .004, .022, 10), 'met', kx + .005 + j * .021, ct + .018, -.555, .35); put(cyl(.0065, .0065, .005, 12), 'dark', kx + .005 + j * .021, ct + .007, -.555); });
   var SH = this.shift = new THREE.Group(); SH.position.set(kx, ct - .01, -.36); root.add(SH); put(new THREE.ConeGeometry(.042, .07, 20, 1, true), 'alc', 0, .03, 0, 0, 0, 0, SH); if (C.s === 'ana') { put(cyl(.005, .006, .11), 'met', 0, .085, 0, 0, 0, 0, SH); put(ball(.0235, .025, .0235), C.trim === 'alu' ? 'met' : 'blk', 0, .15, 0, 0, 0, 0, SH); put(new THREE.TorusGeometry(.0225, .0016, 6, 24), 'thr', 0, .145, 0, Math.PI / 2, 0, 0, SH); } else { put(box(.03, .09, .04, .01), 'lea', 0, .08, 0, 0, 0, 0, SH); put(box(.034, .02, .046, .008), 'met', 0, .13, 0, 0, 0, 0, SH); }
@@ -100,9 +102,9 @@ function Cockpit(model) {
   // ── 手套箱
   if (!C.mid) { var px = .64; put(box(.34, .12, .008, .02), 'lea', px - .02, yd - .24, -.628, -.22); put(box(.05, .012, .012, .004), 'met', px - .02, yd - .195, -.622, -.2); stitch([new V3(px - .18, yd - .185, -.622), new V3(px + .14, yd - .185, -.622)]); }
   }
-  // ── 車室的其他部分：門板、座椅、車頂內襯、後艙、防滾籠、駕駛的腿、A 柱與車頂橫梁
-  KIT.dx = dx; KIT.ey = ey; KIT.ez = ez; KIT.C = C; KIT.jet = jet; KIT.stitch = stitch; if (!jet) KIT.dTop = dTop; KIT.zf = front(.76)[0]; KIT.edge = edge; KIT.wide = function (z) { return rim2(z, 0); }; KIT.pil = function (z) { return rim2(z, 1); }; Cabin.build(this, KIT);
-  // ── 後視鏡：真的把後方畫出來
+  yield; // ── 車室的其他部分：門板、座椅、車頂內襯、後艙、防滾籠、駕駛的腿、A 柱與車頂橫梁
+  KIT.dx = dx; KIT.ey = ey; KIT.ez = ez; KIT.C = C; KIT.jet = jet; KIT.stitch = stitch; if (!jet) KIT.dTop = dTop; KIT.zf = front(.76)[0]; KIT.edge = edge; KIT.wide = function (z) { return rim2(z, 0); }; KIT.pil = function (z) { return rim2(z, 1); }; yield* Cabin.build(this, KIT);
+  yield; // ── 後視鏡：真的把後方畫出來
   var RT = this.rt = new THREE.WebGLRenderTarget(640, 128, { type: THREE.HalfFloatType }); this.rc = new THREE.PerspectiveCamera(17, 5, 1, 420); this.rn = 0;
   function mirM(u0, u1, v0, v1, w, h) { var g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (var j = 0; j < 4; j++) a.setXY(j, lerp(u1, u0, a.getX(j)), lerp(v0, v1, a.getY(j))); return new THREE.Mesh(g, self.mm); }
   if (!this.mm) this.mm = new THREE.MeshBasicMaterial({ color: 0xdfe6ea }); this.mm.map = RT.texture;
@@ -112,7 +114,7 @@ function Cockpit(model) {
   if (!jet) [-1, 1].forEach(function (s) { var g = new THREE.Group(), sm; g.position.set(dx + s * (C.cage ? .56 : .66), yd + .052, -.62); g.rotation.set(.0, -s * .3 - (dx ? .12 * s : 0), 0); if (s < 0) g.position.x = Math.max(g.position.x, -.5 - (C.mid ? .2 : 0)); root.add(g); put(box(.142, .088, .014, .014), 'blk', 0, 0, 0, 0, 0, 0, g); put(cyl(.007, .01, .05, 10), 'blk', 0, -.055, -.005, 0, 0, 0, g); sm = s > 0 ? mirM(.0, .42, 0, 1, .128, .074) : mirM(.58, 1, 0, 1, .128, .074); sm.position.z = .0085; g.add(sm); });
   // 後視鏡吊飾：受加速度擺動的單擺
   if (!C.cage && C.s !== 'ev' && !jet) { var CH = this.charm = new THREE.Group(); CH.position.set(mx + .02, my - .032 * ms, mz + .01); CH.scale.setScalar(ms * .8); root.add(CH); put(cyl(.0013, .0013, .06, 5), 'wht', 0, -.03, 0, 0, 0, 0, CH); put(ball(.0125, .0125, .0125), 'red', 0, -.07, 0, 0, 0, 0, CH); put(new THREE.TorusGeometry(.0128, .0016, 6, 20), 'met', 0, -.07, 0, Math.PI / 2, 0, 0, CH); put(cyl(.004, .0015, .03, 8), 'thr', 0, -.095, 0, 0, 0, 0, CH); }
-  // ── 方向盤
+  yield; // ── 方向盤
   var WG = this.wg = new THREE.Group(), SP = this.spin = new THREE.Group(), r = .16, gt = C.w === 'gt', rim = []; WG.position.set(0, -.27, -.46); WG.rotation.x = -.38; root.add(WG); WG.add(SP); cur = SP;
   if (jet) JetCabin.yoke(KIT, SP, id === 'sky'); else {
   if (gt) [[-.108, .098], [-.138, .088], [-.155, .035], [-.158, -.03], [-.142, -.085], [-.1, -.11], [0, -.113], [.1, -.11], [.142, -.085], [.158, -.03], [.155, .035], [.138, .088], [.108, .098]].forEach(function (q) { rim.push(new V3(q[0], q[1], 0)); }); else for (i = 0; i < 40; i++) { var an = i / 40 * 6.2832, yy = Math.sin(an) * r; rim.push(new V3(Math.cos(an) * r, id === 'lite' || id === 't86' ? yy : Math.max(yy, -.137), 0)); }
@@ -132,8 +134,8 @@ function Cockpit(model) {
   // 換檔撥片、方向燈撥桿、轉向柱
   this.pad = [-1, 1].map(function (s) { var g = new THREE.Group(); g.position.set(s * .085, .03, -.024); SP.add(g); if (jet) return g; put(box(.062, .078, .004, .012), 'dark', s * .022, .006, 0, 0, 0, -s * .1, g); put(box(s > 0 ? .012 : .012, .0024, .001, .0005), 'red', s * .03, .025, .0026, 0, 0, 0, g); if (s > 0) put(box(.0024, .012, .001, .0005), 'red', s * .03, .025, .0026, 0, 0, 0, g); return g; });
   cur = root; if (!jet) put(cyl(.042, .055, .2, 24), 'rub', 0, -.325, -.585, 1.2); if (!jet) [-1, 1].forEach(function (s) { put(cyl(.005, .0075, .12, 10), 'blk', s * .09, -.292, -.515, 0, 0, -s * 1.35); put(box(.03, .012, .012, .004), 'dark', s * .145, -.28, -.515, 0, 0, s * .2); });
-  Cabin.arms(this, KIT, SP, gt);
-  // ── 雨刷與玻璃上的雨水
+  yield; Cabin.arms(this, KIT, SP, gt);
+  yield; // ── 雨刷與玻璃上的雨水
   var WP2 = this.wip = [dx + .28, dx - .42].map(function (x) { var g = new THREE.Group(); model.parts.body.add(g); put(new THREE.BoxGeometry(.007, .009, 1), 'wiper', 0, 0, 0, 0, 0, 0, g); put(new THREE.BoxGeometry(.012, .005, .55), 'wiper', 0, .01, -.2, 0, 0, 0, g); g.userData.x = clamp(x, -.55, .7); g.visible = false; return g; });
   flush(); root.traverse(function (m) { if (m.isMesh) { m.userData.keep = true; m.frustumCulled = false; } }); WP2.forEach(function (g) { g.traverse(function (m) { m.userData.keep = true; m.frustumCulled = false; }); });
   this.RU = { t: { value: 0 }, ph: { value: 0 }, P: { value: new THREE.Vector4(WP2[0].userData.x, WP2[1].userData.x, zMax, (function (g) { g.computeBoundingBox(); return (zMax - g.boundingBox.min.z) * 1.1; })(CarAssets.shape(id).filter(function (e) { return e.part === 'glassF'; })[0].g)) }, v: { value: 0 }, k: { value: 0 }, sn: { value: 0 }, pt: { value: 0 }, bu: { value: .4 }, c: { value: new THREE.Color(1, 1, 1) } };
@@ -141,7 +143,7 @@ function Cockpit(model) {
     fragmentShader: 'varying vec3 p;uniform float t,ph,v,k,sn,pt,bu;uniform vec4 P;uniform vec3 c;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}float since(vec2 q,float x){vec2 d=q-vec2(x,.03);float r=length(d),a=clamp(atan(d.y,d.x),0.,3.14);if(r>.66||r<.1||a>2.5||a<.1)return 1.;float s=acos(clamp(1.-2.*(a-.1)/2.4,-1.,1.))/6.2832;return min(mod(ph-s,1.),mod(ph+s,1.));}' +
       Winter.glass + 'void main(){vec2 q=vec2(p.x,(P.z-p.z)*1.1);float w=min(since(q,P.x),since(q,P.y));if(sn>.5){gl_FragColor=snowG(q,w);gl_FragColor.a*=k;return;}float den=mix(.1,1.,smoothstep(0.,.8,w)),al=0.,li=0.;for(int L=0;L<3;L++){float s=26.+float(L)*21.;vec2 g=q*s;g.y-=(L==0?t*(.6+v*.09):t*v*.012*float(L));vec2 id=floor(g),f=fract(g)-.5;float r0=h(id+float(L)*17.);f-=(vec2(h(id+3.1),h(id+7.7))-.5)*.5;f.y*=1./(1.+v*.035);float r=.1+.26*h(id+5.3),d=length(f)/r,m=smoothstep(1.,.75,d)*step(1.-.62*den,r0);al=max(al,m*(.22+.5*smoothstep(.35,1.,d)));li=max(li,m*(smoothstep(.55,.0,length(f/r-vec2(.25,.35)))+.25*smoothstep(.2,1.,f.y/r+.4)));}' +
       'vec3 o=mix(c*.22,c*1.25,clamp(li,0.,1.));gl_FragColor=vec4(o,al*.5*k);}' })); this.rain.visible = false; this.rain.renderOrder = 4; this.rain.userData.keep = true; model.parts.glassF.add(this.rain);
-}
+};
 var CK = Cockpit.prototype;
 /* 進出座艙視角：把原車模的簡易內裝換成精細版 */
 CK.show = function (on) {

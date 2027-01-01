@@ -167,7 +167,9 @@ var Cabin = (function () {
       var A = D.filter(function (e) { return e.part === 'door' + sd && e.mat === 'int1'; }), B = S.filter(function (e) { return e.gen && e.part === 'glass' + sd; }), z0 = 9, z1 = -9, R = [], n = 16, P = [], I = [], i; if (!A.length || !B.length) return;
       [A, B].forEach(function (L) { var a = 9, b = -9; L.forEach(function (e) { e.g.computeBoundingBox(); a = Math.min(a, e.g.boundingBox.min.z); b = Math.max(b, e.g.boundingBox.max.z); }); z0 = L === A ? a : Math.max(z0, a); z1 = L === A ? b : Math.min(z1, b); });
       // 在 z 這個位置切一刀，找最高（up = 1）或最低（−1）的那一點
-      function at(L, z, up) { var m = null; L.forEach(function (e) { var p = e.g.attributes.position, ix = e.g.index; for (var i = 0; i < ix.count; i += 3) for (var k = 0; k < 3; k++) { var a = ix.getX(i + k), b = ix.getX(i + (k + 1) % 3), za = p.getZ(a) - z, zb = p.getZ(b) - z; if (za < 0 === zb < 0) continue; var t = za / (za - zb), y = lerp(p.getY(a), p.getY(b), t); if (!m || (y - m[1]) * up > 0) m = [lerp(p.getX(a), p.getX(b), t), y]; } }); return m; }
+      function flat(L) { return L.map(function (e) { var p = e.g.attributes.position, n = p.count, P = new Float64Array(n * 3), i; for (i = 0; i < n; i++) { P[i * 3] = p.getX(i); P[i * 3 + 1] = p.getY(i); P[i * 3 + 2] = p.getZ(i); } return { P: P, I: e.g.index.array, n: e.g.index.count }; }); }
+      function at(L, z, up) { var m = null; L.forEach(function (e) { var P = e.P, I = e.I; for (var i = 0; i < e.n; i += 3) for (var k = 0; k < 3; k++) { var a = I[i + k] * 3, b = I[k < 2 ? i + k + 1 : i] * 3, za = P[a + 2] - z, zb = P[b + 2] - z; if (za < 0 === zb < 0) continue; var t = za / (za - zb), y = lerp(P[a + 1], P[b + 1], t); if (!m || (y - m[1]) * up > 0) m = [lerp(P[a], P[b], t), y]; } }); return m; }
+      A = flat(A); B = flat(B);
       for (i = 0; i <= n; i++) { var z = lerp(z0 + .012, z1 - .012, i / n), a = at(A, z, 1), b = at(B, z, -1); if (a && b && Math.abs(b[0]) > Math.abs(a[0]) + .01 && a[1] > b[1] - .09) R.push([a[0], a[1] - .003, b[0], b[1] - .003, z]); }
       if (R.length < 2) return; R.forEach(function (r, i) { P.push(r[0], r[1], r[4], r[2], r[3], r[4]); if (i) { var q = i * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); } });
       var g = new THREE.BufferGeometry(), m = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map(function (_, i) { return i % 3 === 1 ? 1 : 0; }), 3)); ['uv', 'uv1'].forEach(function (k) { g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(m * 2), 2)); }); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += .8; add('door' + sd, g);
@@ -175,7 +177,7 @@ var Cabin = (function () {
   }
 
   /* K = { put, loft, tube, box, ball, cyl, stitch, M, dx, ey, ez, dTop, fl, C, gen, jet }；座標換算和 cockpit.js 的 L() 相同 */
-  function build(ck, K) {
+  function* build(ck, K) {
     var id = ck.model.id, dx = K.dx, ey = K.ey, ez = K.ez, S = CarAssets.shape(id), kind = REAR[id] || 0, by = {}, put = K.put, fl = K.fl, gen = S.some(function (e) { return e.gen; }), sill = belt(S), roof = roofer(S, ey), W = .84;
     function car(x, y, z, o) { o[0] = dx - x; o[1] = y - ey; o[2] = ez - z; }
     function door(x, y, z, o) { o[0] = dx - x; o[1] = (gen ? Math.min(y, sill(z) + .012) : y) - ey; o[2] = ez - z; }
@@ -195,22 +197,22 @@ var Cabin = (function () {
       else if (c.k === 'rear') { if (!gen) put(bake(g, c.t, door), 'lea'); }
       else if (c.k === 'frame') belted(g, c.t);
     });
-    // 後座和後窗底下的平台：和從車外看到的同一組
+    yield; // 後座和後窗底下的平台：和從車外看到的同一組
     if (kind === 4) { (SEAT[id] || []).slice(C2).forEach(function (t) { base().forEach(function (c) { if (c.k === 'C') put(bake(c.g, c.t, function (x, y, z, o) { o[0] = dx - t[0] - x; o[1] = t[1] + (y - .1) * t[3] - ey; o[2] = ez - t[2] - z; }), MAT[c.mat]); }); }); S.forEach(function (e) { if (e.room && e.mat === 'mat') put(bake(e.g, Array.from(e.g.index.array), car), 'top'); }); }
-    // 自己生成的車身：內襯在 panel 裡，窗台以上是車頂內襯和窗框，以下是側板
-    var HI = []; S.forEach(function (e) {
-      if (!e.gen || e.mat !== 'panel' || !/^(body|doorL|doorR)$/.test(e.part)) return; var ix = e.g.index, P = e.g.attributes.position, T = [];
+    yield; // 自己生成的車身：內襯在 panel 裡，窗台以上是車頂內襯和窗框，以下是側板
+    var HI = []; for (var e of S) {
+      if (!e.gen || e.mat !== 'panel' || !/^(body|doorL|doorR)$/.test(e.part)) continue; var ix = e.g.index, P = e.g.attributes.position, T = [];
       for (var i = 0; i < ix.count; i += 3) { var a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if ((P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 <= ez + 1.1) T.push(a, b, c); }
-      belted(e.g, T, HI);
-    });
+      belted(e.g, T, HI); yield;
+    }
     if (gen) header(ck, K, roof, HI, S.some(function (e) { return e.part === 'glassB' && (e.g.boundingBox || e.g.computeBoundingBox(), e.g.boundingBox.max.z > 0); }) ? ez - Math.max.apply(0, S.map(function (e) { return e.part === 'glassB' ? e.g.boundingBox.max.z : -9; })) : 9); pillars(ck, K);
-    // 前座：用原廠座椅，依眼睛的位置擺放；底盤低的車把椅子壓低
+    yield; // 前座：用原廠座椅，依眼睛的位置擺放；底盤低的車把椅子壓低
     var sy = Math.min(1, -(fl + .02) / .77), seat = function (x0) { return function (x, y, z, o) { o[0] = x0 - x; o[1] = (y - .87) * sy; o[2] = .4 - z; }; };
     (K.C.mid ? [0] : [0, .62]).forEach(function (x0) {
       base().forEach(function (c) { if (c.k === 'C') put(bake(c.g, c.t, seat(x0)), MAT[c.mat]); });
       if (fl < -.82) put(K.box(.4, -.74 - fl, .56, .03), 'rub', x0, (fl - .74) / 2, -.14);
     });
-    // 椅背後面：兩人座是包皮的隔板和置物平台，中置引擎的賽車是金屬防火牆
+    yield; // 椅背後面：兩人座是包皮的隔板和置物平台，中置引擎的賽車是金屬防火牆
     if (kind && kind < 4) {
       var sm = kind === 3 ? 'soft' : kind === 2 ? 'lea' : 'dark', zb = kind === 3 ? .6 : .44, yt = Math.min(K.dTop - .02, .0), n = kind === 2 ? 96 : 12; S.forEach(function (e) { if (!e.gen || e.mat !== 'panel' || e.part !== 'body') return; var p = e.g.attributes.position; for (var i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - ey - yt) < .12 && p.getZ(i) < ez - zb && p.getZ(i) > ez - zb - 1.1) W = Math.max(W, Math.min(.96, Math.abs(p.getX(i)) - .004)); }); // 平台鋪到兩側的內襯
       var rows = [[fl, -.05], [-.42, 0], [yt - .03, .035], [yt - .004, .05], [yt, .08], [yt + .004, .55], [yt - .02, 1.1]].map(function (r, j) { var R = []; for (var i = 0; i <= n; i++) { var x = lerp(-W, W, i / n); R.push(new V(dx - x, r[0], zb + r[1] - (kind === 2 && j > 0 && j < 3 ? .012 * Math.abs(Math.sin(x * 26)) : 0))); } return R; });
@@ -347,9 +349,10 @@ var Cabin = (function () {
   }
   var ZZ = new V(0, 0, 1);
   /* 自己的四個輪子：坐在車裡本來就看不到，打到底時也不該伸進車室。只留影子 */
+  function hid() { return own.m || (own.m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); }
   function own(model, on) {
-    var G = own.m || (own.m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); if (!on) { (model.hidW || []).forEach(function (q) { q[0].material = q[1]; q[0].visible = q[2]; }); model.hidW = null; return; } if (model.hidW) return;
+    var G = hid(); if (!on) { (model.hidW || []).forEach(function (q) { q[0].material = q[1]; q[0].visible = q[2]; }); model.hidW = null; return; } if (model.hidW) return;
     var L = model.hidW = []; model.wheels.forEach(function (w) { w.g.traverse(function (m) { if (!m.isMesh) return; L.push([m, m.material, m.visible]); if (m.castShadow && m.visible) m.material = G; else m.visible = false; }); });
   }
-  return { build: build, mount: mount, arms: arms, hands: hands, own: own, outer: outer, fine: fine, trim: trim, clear: clear, side: side, EYE: EYE, line: function (id) { return LINE[id] || 0x43464c; } };
+  return { build: build, mount: mount, arms: arms, hands: hands, own: own, hid: hid, outer: outer, fine: fine, trim: trim, clear: clear, side: side, EYE: EYE, line: function (id) { return LINE[id] || 0x43464c; } };
 })();
