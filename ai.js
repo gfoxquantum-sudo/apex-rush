@@ -20,9 +20,9 @@ var DRIVERS = [
 var AI = {
   init: function (r, i, pace) { var p = r.per; r.ai = { off: 0, tgt: 0, pace: pace * (p.pace || 1), base: pace * (p.pace || 1), cap: 0, brk: 1, st: 'line', t: Math.random() * .1, corner: -1, wide: 0, used: 0, feint: 0, rev: 0, revD: 0, dodge: 0, passT: 0, foe: null, react: p.react * (.8 + Math.random() * .5), go: 0, flash: 0, mad: 0, rel: new Map(), mem: {}, cv: 0, wa: 0, hs: 0, th: 0, bk: 0, lift: 0, hz: 0, wt: 0, sw: 0, ab: 0, ph: Math.random() * 9, form: 0, lap: -9, clock: Math.random() * 9 }; },
   len: 0, // 整場比賽的長度（索引數），用來判斷現在是前段還是後段
-  PRO: { push: .04, late: 1.035 }, /* 職業級對決時：節奏多拉幾成、煞車點晚多少 */
+  PRO: { push: .04, late: 1.035, err: .22, lift: .4, try: 5, rest: 5 }, /* 職業級對決時：節奏多拉幾成、煞車點晚多少；err、lift、try、rest 只給王牌職業車手（a.ace 而且 a.pro 滿格）：失誤機率打幾折、被碰到時鬆油的時間剩幾成、出手幾秒還沒並排就收手、收手後至少等幾秒 */
   /* 被撞、被超：依個性生氣或緊張，並記住對象 */
-  upset: function (r, foe, k) { var a = r.ai; if (!a) return; a.mad = clamp(a.mad + k, 0, 1); if (k > .1 && (r.per.tmp || 0) < .9) a.lift = .25 + Math.random() * .3; if (k > .1) { a.foe = foe; a.foeT = 25; } },
+  upset: function (r, foe, k) { var a = r.ai; if (!a) return; a.mad = clamp(a.mad + k, 0, 1); if (k > .1 && (r.per.tmp || 0) < .9) a.lift = (.25 + Math.random() * .3) * (a.ace && a.pro >= 1 ? this.PRO.lift : 1); if (k > .1) { a.foe = foe; a.foeT = 25; } },
   /* 拉回賽道的位置：從原地開始往後找，挑一個 7 公尺內沒有別台車的地方，才不會放下去就卡在一起 */
   clear: function (R, T, r, i) {
     for (var b = 0; b < 12; b++) { var k = (i - Math.round(b * 5 / T.ds) + T.n * 2) % T.n, L = [T.line[k], -T.hw * .5, T.hw * .5, 0].map(function (d) { return T.safe(k, d); }); for (var j = 0; j < 4; j++) { var x = T.x[k] + T.lx[k] * T.W(k, L[j]), z = T.z[k] + T.lz[k] * T.W(k, L[j]); if (!R.some(function (q) { return q !== r && !q.gone && Math.hypot(q.car.p[0] - x, q.car.p[2] - z) < (Math.abs(q.car.speed()) > 6 ? 7 : 5.5); })) return { i: k, d: L[j] }; } }
@@ -51,7 +51,7 @@ var AI = {
     var k0 = Math.round(v * .5 / T.ds), nc = 0, nd = 0; for (var k = k0; k < k0 + 130; k += 3) { var cc = T.c[(i0 + k) % n]; if (Math.abs(cc) > .011) { nc = cc > 0 ? 1 : -1; nd = k * T.ds; break; } } // nc>0 左彎，內側 d>0
     var inTurn = Math.abs(T.c[(i0 + 4) % n]) > .009, cid = nc ? Math.round((i0 + nd / T.ds) / 12) : -1;
     // 失誤：接近彎道時擲一次骰子，失誤就煞太晚、往外飄
-    if (nc && nd < 70 && cid !== a.corner && v > 22) { a.corner = cid; a.used = 0; var pressed = R.some(function (q) { var g = self.gap(q, r, T); return q !== r && g > 0 && g < 14; }); a.miss = Math.random() < p.err * (pressed ? 1.8 : 1) * (self.lvl > 2 ? .45 : PRO ? .7 : 1) * (a.hunt > 0 || duel > .5 ? .35 : 1) * (1 + a.mad * ((p.tmp || 0) * .8 + (p.nerve || 0) * 2.5)) ? 1.7 : 0;
+    if (nc && nd < 70 && cid !== a.corner && v > 22) { a.corner = cid; a.used = 0; var pressed = R.some(function (q) { var g = self.gap(q, r, T); return q !== r && g > 0 && g < 14; }); a.miss = Math.random() < p.err * (pressed ? 1.8 : 1) * (a.ace && PRO >= 1 ? AI.PRO.err : self.lvl > 2 ? .45 : PRO ? .7 : 1) * (a.hunt > 0 || duel > .5 ? .35 : 1) * (1 + a.mad * ((p.tmp || 0) * .8 + (p.nerve || 0) * 2.5)) ? 1.7 : 0;
       // 人不會每次都開得一模一樣：煞車點、切彎的位置每次都差一點；上一圈在這裡失誤過，這圈就會小心
       var tn = T.turns ? T.where((i0 + Math.round(nd / T.ds)) % n) : 0, ga0 = function () { return Math.random() + Math.random() + Math.random() - 1.5; }, me0 = a.mem[tn] || 0; a.tn = tn; a.cv = ga0() * (.006 + p.err * .32) * (1 + a.mad) - me0; a.wa = ga0() * (.18 + p.err * 7); a.mem[tn] = a.miss ? .035 : me0 * .55; if (a.miss) self.tell(r, 'miss'); a.swOk = Math.random() < .25 + p.agg * .5; }
     if (a.miss > 0) a.miss -= dt; a.mad = Math.max(0, a.mad - dt / 28); if (a.foeT > 0 && (a.foeT -= dt) <= 0) a.foe = null;
@@ -79,6 +79,10 @@ var AI = {
       if (p.dive) urge += brakeZone ? .4 : -.25; if (p.study) urge += a.passT > 6 ? .5 : -.12; if (p.hunt && ahead.ai && ahead.ai.miss > 0) urge += 1; // 晚煞型只在煞車區出手；老手先觀察再出手；冷靜型等你失誤
       var want = urge > .72 || faster > 5 || ahead.car.damage > .4, room = ahead.d > 0 ? -1 : 1;
       if (p.tow && straight && ga > 7 && faster < 4) want = false;
+      /* 王牌職業車手：看到機會才出手。機會 = 直線上追得上（有速度差，或貼得夠近又吃到尾流）、煞車區已經夠近、前車受傷或正在失誤、速度差很大。
+         沒機會就留在行車線上跟著（跑在旁邊的線上彎裡比較慢，超不過去只是白白掉時間）；出手太久還沒並排就收手，等下一個機會 */
+      var smart = a.ace && PRO >= 1, opp = smart && (faster > 4.5 || ahead.car.damage > .4 || ahead.ai && ahead.ai.miss > 0 || straight && (faster > .8 || ga < 7 && c.draft > .25) || brakeZone && nd > 12 && ga < 7.5 + v * .1 && faster > -.6);
+      if (smart) { if (a.cool > 0) { a.cool -= dt; if (faster < 4.5 && ga > 5.5) want = false; } if (want && !opp && a.st !== 'attack') want = false; if (a.st === 'attack' && want) { a.atk = (a.atk || 0) + dt; if (a.atk > AI.PRO.try && ga > 5.5 && !opp) { a.cool = AI.PRO.rest + Math.random() * 4; a.atk = 0; want = false; } } else a.atk = 0; }
       // 想到不等於做到：先猶豫一下才出手；來不及並排就收手
       if (want && a.st !== 'attack' && (a.wt += dt) < p.react * (hunt ? .8 : 2.2)) want = false; else if (!want) a.wt = 0;
       if (!T.def.hwy && want && a.ab <= 0 && a.st === 'attack' && nc && nd < 32 && nd > 8 && ga > 5.5 && Math.abs(ahead.d - r.d) < 1.5 && p.agg < .97) { a.ab = 1.4 + Math.random(); self.tell(r, 'back', ahead); } if (a.ab > 0) { a.ab -= dt; want = false; } // 尾流型：先躲在車尾省力

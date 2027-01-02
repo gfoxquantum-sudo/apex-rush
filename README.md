@@ -32,7 +32,8 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 岩漿會讓引擎過熱：溫度計升高、馬力下降，離開岩漿就會慢慢降溫 / Lava overheats the engine: the gauge climbs and power drops until you get off and let it cool
 - 防打轉輔助：後輪滑太多時幫你把車扶正，新玩家預設開啟，設定裡可以關 / Spin guard straightens the car when the tail slides too far. On for new players, and you can switch it off
 - 畫質分極高、高、中、低四級。「自動」會在載入時量這台裝置跑得多快，挑它撐得住的那一級，比賽中真的太慢才降 / Four graphics levels: ultra, high, balanced and low. Automatic times your device while loading and picks the level it can hold, and only steps down if a race really runs too slowly
-- 重播、拍照模式、倒轉、即時圈速差與幽靈車 / Replay, photo mode, rewind, live lap delta and saved ghosts
+- 重播、拍照模式、倒轉、即時圈速差與幽靈車；重播裡的「電影鏡頭」會把按鈕全部收起來，鏡頭自己在各台車之間切換，適合螢幕錄影 / Replay, photo mode, rewind, live lap delta and saved ghosts. Film in the replay hides every control and cuts from car to car by itself, for clean screen recordings
+- 職業級對手開跟你同級距、照你的改裝等級改好的車，每台都貼著那台車在那條賽道量出來的極限跑，看到機會才出手超車；沒有額外的馬力或抓地力 / Pro rivals drive cars of your class, tuned to your part levels, each at the limit measured for that car on that track, and only pull out to pass when there is an opening. No extra power or grip
 - 每台車各有一項真的會影響物理的招牌配備，例如單踏板動能回收、空氣煞車尾翼、後輪轉向 / Every car has one signature feature that really changes the physics, such as one-pedal regeneration, an air-brake wing or rear-wheel steering
 - 車漆、碳纖維、皮革、麂皮、格紋布、煞車碟和排氣管各有自己的表面質感 / Paint, carbon fibre, leather, suede, tartan, brake discs and exhausts each have their own surface
 - 撞擊會凹陷、掉零件，車速和操控跟著變 / Crashes bend panels and break parts, and the car drives accordingly
