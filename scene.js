@@ -149,7 +149,7 @@ World3D.prototype.make = function* (T, renderer) {
   var moundM = new THREE.MeshStandardMaterial({ map: self.ground.map, vertexColors: true, roughness: 1 }); Winter.bank(moundM, self.snR); Hull.out(moundM);
   var ropeM = Hull.out(new THREE.MeshStandardMaterial({ color: T.id === 'drm' ? 0xc4213c : 0xf3ead2, roughness: .7, side: 2 }));
   if (AL && AL.edge === 'post') { var bp = [], bg = T.id === 'drm' ? merge([{ g: rbox(.26, 1.5, .26, .04), c: '#a81c34', m: mat4(0, .6, 0) }, { g: rbox(.36, .12, .36, .04), c: '#ffd27a', m: mat4(0, 1.36, 0) }]) : T.def.school ? merge([{ g: new THREE.CylinderGeometry(.075, .085, 1.45, 10), c: '#e9e8e2', m: mat4(0, .52, 0) }, { g: new THREE.CylinderGeometry(.079, .079, .17, 10), c: '#c8241b', m: mat4(0, 1.0, 0) }, { g: new THREE.CylinderGeometry(.055, .078, .05, 10), c: '#24282c', m: mat4(0, 1.265, 0) }]) : merge([{ g: new THREE.CylinderGeometry(.2, .24, 1.5, 10), c: '#ff6fae', m: mat4(0, .55, 0) }, { g: new THREE.SphereGeometry(.24, 10, 8), c: '#ffffff', m: mat4(0, 1.32, 0) }]); for (var bi = 0; bi < T.n; bi += 3) if (!T.inGap(bi * T.ds, 1)) [1, -1].forEach(function (s) { bp.push([bi, s * (WALL + .12)]); }); var bM = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), bp.length); bp.forEach(function (q, i) { var p = at(q[0], q[1]); bM.setMatrixAt(i, mat4(p[0], p[1], p[2], 1, 1, 1, p[3])); }); bM.castShadow = true; chunkInst(S, bM, 160, self.far); }
-  var cableM = new THREE.MeshStandardMaterial({ color: 0x7d8286, metalness: .7, roughness: .4, side: 2 });
+  var cableM = new THREE.MeshStandardMaterial({ color: 0x7d8286, metalness: .7, roughness: .4, side: 2 }); self.cab = [];
   yield; sides.forEach(function (s) {
     var d = s * (WALL + .12), dir = s > 0 ? 1 : -1;
     var keep = s === PS ? function (k) { return !pitOn(k); } : null;
@@ -160,11 +160,11 @@ World3D.prototype.make = function* (T, renderer) {
       var cu = [0], cr = Math.max(1, Math.round(T.length / 4)) / T.length; for (var ci = 1; ci < em.length; ci++) cu.push(cu[ci - 1] + Math.hypot(em[ci][0] - em[ci - 1][0], em[ci][1] - em[ci - 1][1]) / 4); if (s > 0) { dd.reverse(); hh.reverse(); cu.reverse(); } add(ribbon(dd, function (j, k) { return AL.edge === 'bank' && hh[j] < .1 && hh[j] > 0 ? .02 + .11 * noise2(k * .31, s * 9) : hh[j] > 0 ? hh[j] * (.62 + .75 * (noise2(k * .17 + j, s * 5) * .5 + .5) + (AL.edge === 'rock' ? .35 * hash2(k >> 1, j) : 0)) : hh[j]; }, function (j, m) { return [m * cr, cu[j]]; }, function (q, k, x, z) { var tw = AL.edge === 'bank' ? smooth(WALL - .7, WALL + .5, Math.abs(q)) : 1; return grassCol(x, z, T.height(x, z, o)).multiplyScalar(1.05 + (.45 + .5 * hash2(k, 4)) * tw); }, keep), moundM, true); return; }
     if (high) { // 有厚度的矮牆：正面、倒角、頂面、背面；鐵網立在牆頂中間，上中下各拉一條鋼索
       var bw = [[0, -.2], [0, .91], [.04, .95], [.2, .95], [.24, .91], [.24, -.4]]; add(ribbon(bw.map(function (q) { return d + s * q[0]; }), function (j) { return bw[j][1]; }, function (j, m) { return [dir * m / 40, j > 1 ? .992 : clamp((bw[j][1] + .2) / 1.15, 0, .96)]; /* 頂面和背面是素面混凝土，從後面看廣告字才不會反過來 */ }, null, keep), railM, true);
-      if (!AL) { add(ribbon([d + s * .12, d + s * .12], function (j) { return j ? 3.2 : .95; }, function (j, m) { return [m / .8, j * 2.8]; }, null, keep), fenceM); [1.0, 2.1, 3.2].forEach(function (y) { add(ribbon([d + s * .09, d + s * .12, d + s * .15], function (j) { return y + (j === 1 ? .025 : -.02); }, function () { return [0, 0]; }, null, keep), cableM); }); } }
+      if (!AL) { add(ribbon([d + s * .12, d + s * .12], function (j) { return j ? 3.2 : .95; }, function (j, m) { return [m / .8, j * 2.8]; }, null, keep), fenceM); [1.0, 2.1, 3.2].forEach(function (y) { self.cab.push(add(World3D.lite ? ribbon([d + s * .09, d + s * .09], function (j) { return y + (j ? .025 : -.02); }, function () { return [0, 0]; }, null, keep) /* 手機、平板：鋼索用一片直的，從賽道看過去一樣，三角形少一半 */ : ribbon([d + s * .09, d + s * .12, d + s * .15], function (j) { return y + (j === 1 ? .025 : -.02); }, function () { return [0, 0]; }, null, keep), cableM)); }); } }
     else { var hs = [.42, .5, .58, .66, .74, .82]; add(ribbon(hs.map(function (h, i) { return d + s * (i % 2 ? (i === 3 ? .07 : .0) : i ? 0 : .05); }), function (j) { return hs[j]; }, function (j, m) { return [m, j]; }, null, keep), railM, true); }
   });
   var posts = [];  for (var pi = 0; pi < T.n; pi += 3) if (!AL && (!HY || pi % 9 === 0)) sides.forEach(function (s) { if (HY || s !== PS || !pitOn(pi, 2, 2)) posts.push([pi, s * (WALL + (high ? .24 : .25))]); }); if (!AL && !HY) [T.pit.i1 - 1, T.pit.i2 + 1].forEach(function (k) { posts.push([(k + T.n) % T.n, PS * (WALL + (high ? .24 : .25))]); }); /* 圍欄在維修道兩頭收尾的立柱 */
-  var pm = new THREE.InstancedMesh(HY ? new THREE.BoxGeometry(.1, .12, .1) : merge(high ? [{ g: lathe([[0, -1.7], [.05, -1.7], [.05, 1.62], [.075, 1.63], [.075, 1.68], [.03, 1.74], [0, 1.75]], 8) }, { g: rbox(.2, .03, .26, .01), m: mat4(0, -.64, 0) }] : [{ g: rbox(.1, 1.1, .14, .03) }]), HY ? new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff9a10, emissiveIntensity: .5 }) : new THREE.MeshStandardMaterial({ color: 0x8d9296, metalness: .7, roughness: .45 }), posts.length); posts.forEach(function (q, i) { var p = at(q[0], q[1]); pm.setMatrixAt(i, mat4(p[0], p[1] + (HY ? .93 : high ? 1.6 : .35), p[2], 1, 1, 1, p[3])); }); chunkInst(S, pm, 160, self.far);
+  var pm = new THREE.InstancedMesh(HY ? new THREE.BoxGeometry(.1, .12, .1) : merge(high ? [{ g: lathe([[0, -1.7], [.05, -1.7], [.05, 1.62], [.075, 1.63], [.075, 1.68], [.03, 1.74], [0, 1.75]], World3D.lite ? 4 : 8) }, { g: World3D.lite ? new THREE.BoxGeometry(.2, .03, .26) : rbox(.2, .03, .26, .01), m: mat4(0, -.64, 0) }] : [{ g: World3D.lite ? new THREE.BoxGeometry(.1, 1.1, .14) : rbox(.1, 1.1, .14, .03) }] /* 手機、平板：幾公分寬的柱子用方的就好，整條賽道少十幾萬個三角形 */), HY ? new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff9a10, emissiveIntensity: .5 }) : new THREE.MeshStandardMaterial({ color: 0x8d9296, metalness: .7, roughness: .45 }), posts.length); posts.forEach(function (q, i) { var p = at(q[0], q[1]); pm.setMatrixAt(i, mat4(p[0], p[1] + (HY ? .93 : high ? 1.6 : .35), p[2], 1, 1, 1, p[3])); }); chunkInst(S, pm, 160, self.far);
 
   // 樹、灌木、草叢的形狀和照片都在 trees.js；同一種葉子整個場景共用一張貼圖
   var LT = this.leafT = {}; function leafTex(kind) { return LT[kind] || (LT[kind] = Trees.tex(kind)); }
@@ -299,7 +299,7 @@ World3D.prototype.make = function* (T, renderer) {
   // ── 胎痕
   var SK = this.skN = 5000, sp = new Float32Array(SK * 12), sa = new Float32Array(SK * 16), si = []; for (var i = 0; i < SK; i++) si.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
   var sg = this.skG = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sa, 4)); sg.setIndex(si);
-  var sm = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); sm.frustumCulled = false; S.add(sm); this.skI = 0; this.skL = [null, null, null, null];
+  var sm = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true /* 貼地的一片，不用正反面分兩次畫 */, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); sm.frustumCulled = false; S.add(sm); sg.setDrawRange(0, 0); /* 五千格的胎痕只畫用到的：還沒留下胎痕時一格都不用送 */ this.skI = 0; this.skL = [null, null, null, null];
   // ── 粒子與環境細節
   yield; this.fx = new FX(S, this); this.pU = this.fx.U; this.life = new Ambient(this);
   // ── 雨雪
@@ -319,7 +319,7 @@ WP.skid = function (i, w, a, col) {
   var c = w.cp, l = w.ld, h = .11, n = w.n, u = .012, A = [c[0] + l[0] * h + n[0] * u, c[1] + l[1] * h + n[1] * u, c[2] + l[2] * h + n[2] * u], B = [c[0] - l[0] * h + n[0] * u, c[1] - l[1] * h + n[1] * u, c[2] - l[2] * h + n[2] * u];
   if (L) {
     var d = Math.hypot(A[0] - L.A[0], A[2] - L.A[2]); if (d < .25) return; if (d < 4) {
-      var k = this.skI = (this.skI + 1) % this.skN, p = this.skG.attributes.position, q = this.skG.attributes.color; p.array.set(L.A.concat(L.B, A, B), k * 12);
+      var k = this.skI = (this.skI + 1) % this.skN, p = this.skG.attributes.position, q = this.skG.attributes.color; p.array.set(L.A.concat(L.B, A, B), k * 12); if (!this.skF) { if (k === this.skN - 1) this.skF = 1; this.skG.setDrawRange(0, this.skF ? Infinity : (k + 1) * 6); }
       q.array.set([col[0], col[1], col[2], L.a, col[0], col[1], col[2], L.a, col[0], col[1], col[2], a, col[0], col[1], col[2], a], k * 16); p.needsUpdate = q.needsUpdate = true;
     }
   } this.skL[i] = { A: A, B: B, a: a };
@@ -329,8 +329,8 @@ WP.setRoad = function (two, run) { if (!this.mid2) return; this.mid2.forEach(fun
    平板和手機的「中」再輕一點；「低」和平板的「中」連維修站大樓也不投影子 */
 WP.setQ = function (q, touch) {
   var k = q + (touch ? 't' : ''), on = q === 'low' || !!touch && q === 'mid', P = this.pits; if (this.qK === k) return; this.qK = k; this.lite = on; this.cullN = 0;
-  var V = { low: [90, 16, 120, .5, .45], mid: touch ? [130, 22, 170, .55, .6] : [170, 28, 220, .8, .8], high: [240, 34, 260, 1, 1], ultra: [420, 70, 400, 1.5, 1.7] }[q];
-  this.treeD = V[0]; this.pplD = V[1]; Marshals.FAR = V[2]; P.farK = V[3]; P.nearK = V[4]; this.grR = { low: [70, 105], ultra: [190, 290] }[q] || (on ? [80, 125] : [120, 190]); if (P.body) P.body.traverse(function (m) { m.castShadow = !on; });
+  var V = { low: touch ? [70, 14, 100, .14, .4] : [90, 16, 120, .5, .45], mid: touch ? [130, 22, 170, .3, .6] : [170, 28, 220, .8, .8], /* 手機、平板：維修人員遠一點就不畫（低 90 公尺、中 195 公尺），人在小螢幕上只剩幾個點 */ high: [240, 34, 260, 1, 1], ultra: [420, 70, 400, 1.5, 1.7] }[q];
+  this.treeD = V[0]; this.pplD = V[1]; Marshals.FAR = V[2]; P.farK = V[3]; P.nearK = V[4]; (this.cab || []).forEach(function (m) { m.visible = !(touch && q === 'low'); }); /* 手機、平板最低畫質：鐵網上的鋼索不畫 */ this.grR = { low: [70, 105], ultra: [190, 290] }[q] || (on ? [80, 125] : [120, 190]); if (P.body) P.body.traverse(function (m) { m.castShadow = !on; });
 };
 WP.update = function (dt, cam, focus, vel) {
   if (this.feats.pitU) this.feats.pitU.t.value += dt;
