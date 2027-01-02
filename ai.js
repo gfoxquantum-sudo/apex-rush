@@ -45,13 +45,13 @@ var AI = {
     if (hold) { a.go = 0; c.in.throttle = 0; c.in.brake = 1; return; } a.go += dt; if (a.go < a.react) { a.hold = true; return; } a.hold = false;
     /* 職業級（a.pro，由比賽設定；紀錄榜的單飛圈沒有）：玩家就在前後時進入對決——不讓路、提早卡住內線、直線上擋一次、晚一點煞車、節奏再拉高，而且很少失誤。
        yg 玩家在前面幾公尺（負的是在後面）；press 玩家從後面逼近的程度；duel 0～1 */
-    var PRO = a.pro && !T.def.hwy ? a.pro : 0, you = PRO && R[0] !== r && self.isMe(R[0], R) && !(R[0].pit && R[0].pit.inLane) && R[0].fin == null ? R[0] : null, yg = you ? self.gap(r, you, T) : 999, press = you && yg < 0 ? clamp((34 + yg) / 20, 0, 1) : 0, duel = you ? Math.max(press, yg > 0 ? clamp((60 - yg) / 20, 0, 1) : 0) : 0;
+    var PRO = a.pro && !T.def.hwy ? a.pro : 0, you = PRO && R[0] !== r && self.isMe(R[0], R) && !(R[0].pit && R[0].pit.inLane) && R[0].fin == null ? R[0] : null, yg = you ? self.gap(r, you, T) : 999, press = you && yg < 0 ? clamp((34 + yg) / 20, 0, 1) : 0, duel = you ? Math.max(press, yg > 0 ? clamp((60 - yg) / 20, 0, 1) : 0) * Math.min(1, PRO) : 0; /* a.pro 是力道：職業 1，高手 .6（一樣會守、會反擊，節奏拉得沒那麼高） */
 
     // ── 前方彎道
     var k0 = Math.round(v * .5 / T.ds), nc = 0, nd = 0; for (var k = k0; k < k0 + 130; k += 3) { var cc = T.c[(i0 + k) % n]; if (Math.abs(cc) > .011) { nc = cc > 0 ? 1 : -1; nd = k * T.ds; break; } } // nc>0 左彎，內側 d>0
     var inTurn = Math.abs(T.c[(i0 + 4) % n]) > .009, cid = nc ? Math.round((i0 + nd / T.ds) / 12) : -1;
     // 失誤：接近彎道時擲一次骰子，失誤就煞太晚、往外飄
-    if (nc && nd < 70 && cid !== a.corner && v > 22) { a.corner = cid; a.used = 0; var pressed = R.some(function (q) { var g = self.gap(q, r, T); return q !== r && g > 0 && g < 14; }); a.miss = Math.random() < p.err * (pressed ? 1.8 : 1) * (self.lvl > 2 ? .45 : 1) * (a.hunt > 0 || duel > .5 ? .35 : 1) * (1 + a.mad * ((p.tmp || 0) * .8 + (p.nerve || 0) * 2.5)) ? 1.7 : 0;
+    if (nc && nd < 70 && cid !== a.corner && v > 22) { a.corner = cid; a.used = 0; var pressed = R.some(function (q) { var g = self.gap(q, r, T); return q !== r && g > 0 && g < 14; }); a.miss = Math.random() < p.err * (pressed ? 1.8 : 1) * (self.lvl > 2 ? .45 : PRO ? .7 : 1) * (a.hunt > 0 || duel > .5 ? .35 : 1) * (1 + a.mad * ((p.tmp || 0) * .8 + (p.nerve || 0) * 2.5)) ? 1.7 : 0;
       // 人不會每次都開得一模一樣：煞車點、切彎的位置每次都差一點；上一圈在這裡失誤過，這圈就會小心
       var tn = T.turns ? T.where((i0 + Math.round(nd / T.ds)) % n) : 0, ga0 = function () { return Math.random() + Math.random() + Math.random() - 1.5; }, me0 = a.mem[tn] || 0; a.tn = tn; a.cv = ga0() * (.006 + p.err * .32) * (1 + a.mad) - me0; a.wa = ga0() * (.18 + p.err * 7); a.mem[tn] = a.miss ? .035 : me0 * .55; if (a.miss) self.tell(r, 'miss'); a.swOk = Math.random() < .25 + p.agg * .5; }
     if (a.miss > 0) a.miss -= dt; a.mad = Math.max(0, a.mad - dt / 28); if (a.foeT > 0 && (a.foeT -= dt) <= 0) a.foe = null;

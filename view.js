@@ -17,7 +17,9 @@ function View(cam) { this.cam = cam; this.t = 0; this.look = { x: 0, y: 0, tx: 0
     model.root.traverse(function (o) { if (!o.isMesh || !o.geometry.attributes.position || !o.visible) return; var g = o.geometry.attributes.position, m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = 1; for (var i = 0; i < g.count; i += n) { v.fromBufferAttribute(g, i).applyMatrix4(m); if (Math.abs(v.x) < .4 && v.z > z0 && v.z < z0 + .3 && v.y > top) top = v.y; } });
     return model.hoodY = top;
   };
-  /* S = { car, model, T, mode, dt, cockX, shake, amt, fov, road } → 回傳目標視角角度 */
+  /* S = { car, model, T, mode, dt, cockX, shake, amt, fov, road, roll } → 回傳目標視角角度。
+     roll：車身只在畫面上繞車頭方向翻滾的角度（道具賽的空中特技）。引擎蓋和座艙鏡頭是固定在車上的，要跟著翻，
+     不然會變成車子繞著駕駛的頭轉、人卻浮在中間不動 */
   P.run = function (S) {
     var cam = this.cam, car = S.car, T = S.T, dt = S.dt, m = S.mode, p = car.p, v = car.speed(), F = car.toWorld([0, 0, 1]), L = this.look, tall = cam.aspect < 1, fast = clamp(v / 75, 0, 1), fr = this.fresh, me = this; this.t += dt; if (this.m !== m) { fr = true; this.tv = null; this.m = m; }
     if (!L.hold && (L.wait -= dt) < 0 && m !== 3) { L.tx = damp(L.tx, 0, 5, dt); L.ty = damp(L.ty, 0, 5, dt); } L.x = damp(L.x, L.tx, 16, dt); L.y = damp(L.y, L.ty, 16, dt);
@@ -33,14 +35,14 @@ function View(cam) { this.cam = cam; this.t = 0; this.look = { x: 0, y: 0, tx: 0
       var side = back ? 0 : clamp(this.turn * v * .03, -1.1, 1.1); // 往彎內多看一點
       this.b.set(p[0] + dx * 4 + dz * side, this.y + (far ? .35 : .5) + sl * 4 - Math.sin(e) * 1.5, p[2] + dz * 4 - dx * side); cam.up.set(0, 1, 0); cam.position.copy(this.a); cam.lookAt(this.b); cam.rotateZ(clamp(g.x * .011, -.02, .02)); fov = (far ? 48 : 52) + fast * (S.road ? 22 : 16); amp = .8;
     } else if (m === 1 || m === 2) {
-      var ck = m === 2, md = S.model, dz0 = car.a - MODEL_FZ, hx = car.s.hcg, pos, U = car.toWorld([0, 1, 0]);
+      var ck = m === 2, md = S.model, dz0 = car.a - MODEL_FZ, hx = car.s.hcg, pos, rl = back ? 0 : S.roll || 0, cr = Math.cos(rl), sr = Math.sin(rl), rz = function (a) { return rl ? [a[0] * cr - a[1] * sr, a[0] * sr + a[1] * cr, a[2]] : a; }, U = car.toWorld(rz([0, 1, 0])), uk = .65 + .35 * Math.min(1, Math.abs(Math.sin(rl / 2)) * 3); /* 翻滾時鏡頭的「上」完全跟車頂走；平常混一點世界的上，畫面比較穩 */
       if (back) { pos = [0, md.eye.y + .12 - hx, -car.b - .95]; ck = false; } else if (ck) pos = [S.cockX + clamp(-g.x * .035, -.07, .07), md.eye.y - hx - clamp(g.y * .02, -.035, .035), md.eye.z + dz0 - clamp(g.z * .045, -.08, .07)]; else pos = [0, this.hood(md) + .12, Math.max(.85, md.eye.z + .5)];
-      if (ck && Math.abs(L.x) > .5) pos[0] -= Math.sign(L.x) * -.05; var q = car.toWorld(pos);
+      if (ck && Math.abs(L.x) > .5) pos[0] -= Math.sign(L.x) * -.05; var q = car.toWorld(rz(pos));
       // 視線：看向前方彎道，加上一點方向盤角度
       var ax = 0; if (v > 6 && !back) { var o = {}; T.locate(p[0], p[2], o); var k = (o.i + Math.round((10 + v * .85) / T.ds)) % T.n, ln = T.line ? T.W(k, T.lineAt(k, T.split(o.i) > .6 ? o.d > 0 ? 1 : -1 : 0)) : 0, wx = T.x[k] + T.lx[k] * ln - p[0], wz = T.z[k] + T.lz[k] * ln - p[2]; ax = ang(Math.atan2(wx, wz) - Math.atan2(F[0], F[2])); if (Math.abs(ax) > .9) ax = 0; } this.apex = damp(fr ? 0 : this.apex, clamp(ax * .38, -.2, .2) + car.rack * .1, 3.5, dt);
-      var yw = this.apex + clamp(L.x, ck ? -2.1 : -1.7, ck ? 2.1 : 1.7) + (back ? Math.PI : 0), pt = clamp((ck ? -.13 : -.06) - L.y * .8 - g.z * (ck ? .012 : .008), -.75, .5), l = car.toWorld([Math.sin(yw) * Math.cos(pt), Math.sin(pt), Math.cos(yw) * Math.cos(pt)]);
+      var yw = this.apex + clamp(L.x, ck ? -2.1 : -1.7, ck ? 2.1 : 1.7) + (back ? Math.PI : 0), pt = clamp((ck ? -.13 : -.06) - L.y * .8 - g.z * (ck ? .012 : .008), -.75, .5), l = car.toWorld(rz([Math.sin(yw) * Math.cos(pt), Math.sin(pt), Math.cos(yw) * Math.cos(pt)]));
       cam.position.set(p[0] + q[0], p[1] + q[1], p[2] + q[2]); this.b.set(l[0], l[1], l[2]); if (fr) this.u.copy(this.b); this.u.lerp(this.b, 1 - Math.exp(-(ck ? 26 : 18) * dt)); // 高頻顛簸濾掉，慢動作的俯仰保留
-      this.b.copy(cam.position).add(this.u); cam.up.set(U[0] * .65, U[1] * .65 + .35, U[2] * .65).normalize(); cam.lookAt(this.b); fov = ck ? (tall ? 76 : 66) + fast * 5 : 60 + fast * (S.road ? 16 : 12); amp = ck ? .45 : .7;
+      this.b.copy(cam.position).add(this.u); cam.up.set(U[0] * uk, U[1] * uk + 1 - uk, U[2] * uk).normalize(); cam.lookAt(this.b); fov = ck ? (tall ? 76 : 66) + fast * 5 : 60 + fast * (S.road ? 16 : 12); amp = ck ? .45 : .7;
     } else if (m === 5) {
       // 轉播：攝影機設在前方賽道的彎外側，車子經過後換下一台，用長鏡頭跟拍
       var c = this.tv, d = c ? Math.hypot(p[0] - c.p.x, p[2] - c.p.z) : 0; o = {}; T.locate(p[0], p[2], o); if (c) { c.t += dt; var ps = o.i - c.i; if (ps < -T.n / 2) ps += T.n; if (ps > T.n / 2) ps -= T.n; if (c.was !== undefined && d > c.was) c.out = (c.out || 0) + dt; else c.out = 0; c.was = d; }

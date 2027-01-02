@@ -192,12 +192,18 @@ TP.solve = function (br) {
   for (i = 0; i < n; i++) { a = (i + 5) % n; b = (i - 5 + n) % n; var ax = px[i] - px[b], az = pz[i] - pz[b], bx = px[a] - px[i], bz = pz[a] - pz[i], cr = az * bx - ax * bz, m = Math.hypot(ax, az) * Math.hypot(bx, bz) * Math.hypot(px[a] - px[b], pz[a] - pz[b]); k.push(2 * cr / m); }
   return { line: ln, lc: k };
 };
-TP.profile = function (mu, br) {
-  mu = Math.round(mu * 50) / 50; br = br && this.LN ? br : 0; var key = mu + (br ? br > 0 ? 'L' : 'R' : ''); if (this.speeds[key]) return this.speeds[key];
+TP.profile = function (mu, br, kb) {
+  mu = Math.round(mu * 50) / 50; br = br && this.LN ? br : 0; kb = kb || .6; var key = mu + (br ? br > 0 ? 'L' : 'R' : '') + (kb === .6 ? '' : 'k' + kb); if (this.speeds[key]) return this.speeds[key];
   var n = this.n, B = this.bank, v = (br ? this.LN[br].lc : this.lc).map(function (c, i) { return Math.min(95, Math.sqrt((mu * 0.84 + Math.max(0, Math.abs(B[i]) - 0.09) * Math.min(1, mu * mu)) * G / Math.max(Math.abs(c), 1e-4))); });
-  for (var r = 0; r < 2; r++) for (var i = n - 1; i >= 0; i--) { var e = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[e] * v[e] + 2 * mu * G * 0.6 * this.ds)); }
+  var cc = br ? this.LN[br].lc : this.lc, A = mu * 0.84 * G, ds = this.ds;
+  for (var r = 0; r < 2; r++) for (var i = n - 1; i >= 0; i--) { var e = (i + 1) % n;
+    if (kb === .6) v[i] = Math.min(v[i], Math.sqrt(v[e] * v[e] + 2 * mu * G * 0.6 * ds));
+    else { var la = v[e] * v[e] * Math.abs(cc[e]) / A; v[i] = Math.min(v[i], Math.sqrt(v[e] * v[e] + 2 * A * kb * Math.sqrt(Math.max(.04, 1 - la * la)) * ds)); } /* 王牌車手：直線上煞到接近極限；越靠近彎心、輪胎越忙著轉彎，能分給煞車的越少（摩擦圓） */
+  }
   return this.speeds[key] = v;
 };
+/* 王牌車手的參數：kb 煞車用掉多少抓地力（一般車手 .6）；s0 車尾滑幾弧度開始救、cs 反打多少、st 收油多快、tmin 最少留多少油門；ug/uk/ub 車頭推出去時的門檻、收多快、煞多重 */
+var ACE = { kb: .9, s0: .06, cs: .55, st: 7, tmin: .06, ug: 1.8, uk: 2.2, ub: .45 };
 /* 電腦車手：ai = {off:橫向偏移, pace:速度倍率} */
 TP.drive = function (car, ai) {
   car.stab = 1; // 自動駕駛與電腦車手用比較緊的穩定系統
@@ -207,8 +213,17 @@ TP.drive = function (car, ai) {
   var icy = car.w.mu < 0.5, vb = icy && v > 3 ? car.toBody(car.v) : null, beta = vb && vb[2] > 1 ? Math.atan2(vb[0], vb[2]) : 0; de += beta * 0.8; // 雪地：車尾滑開就反打
   car.in.steer = clamp(de / car.s.maxSteer, -1, 1);
   var mu = car.s.grip * car.tyreK() * car.w.mu * (car.w.water ? 0.76 : car.w.mu < 0.5 ? 0.68 : 0.91) * (1 - 0.35 * car.dmg.total) * (ai ? ai.pace : 1);
-  var tv = this.profile(mu, br)[(o.i + Math.round(v * 0.12 / this.ds)) % this.n]; if (Math.abs(o.d) > this.hw && !(ai && ai.path)) tv = Math.min(tv, 22); if (ai) { if (Math.abs(this.c[k]) > 0.005) tv *= 1 - 0.014 * Math.abs(ai.off); tv *= ai.brk || 1; } if (ai && ai.cap) tv = Math.min(tv, ai.cap); if (this.def.hwy && car.w.water) tv = Math.min(tv, 40); var er = tv - v;
+  var ace = ai && ai.ace && !icy ? ai.ace : 0, tv = this.profile(mu, br, ace ? ACE.kb : 0)[(o.i + Math.round(v * 0.12 / this.ds)) % this.n]; if (Math.abs(o.d) > this.hw && !(ai && ai.path)) tv = Math.min(tv, 22); if (ai) { if (Math.abs(this.c[k]) > 0.005) tv *= 1 - 0.014 * Math.abs(ai.off); tv *= ai.brk || 1; } if (ai && ai.cap) tv = Math.min(tv, ai.cap); if (this.def.hwy && car.w.water) tv = Math.min(tv, 40); var er = tv - v;
   car.in.throttle = clamp(er * 0.35 + (tv < 3 ? 0 : 0.12), 0, 1); car.in.brake = clamp(-er * 0.3 - 0.05, 0, 1); car.in.hand = 0;
+  if (ace && v > 8) {
+    /* 王牌車手（高手、職業級）：不只照著算好的速度開，還會「感覺」車子——
+       車尾滑開：反打、收油到輪胎咬回來；車頭推出去（要回到線上需要的轉彎比輪胎給得出來的還多）：收油、帶一點煞車。
+       有了這兩個回饋，才敢把基本速度開到接近極限而不會一滑就衝出去。紀錄榜的幽靈車和其他難度不走這段 */
+    var w = car.toBody(car.v), sl = w[2] > 2 ? Math.atan2(w[0], w[2]) : 0, as = Math.abs(sl);
+    if (as > ACE.s0) { car.in.steer = clamp((de + sl * ACE.cs) / car.s.maxSteer, -1, 1); car.in.throttle *= clamp(1 - (as - ACE.s0) * ACE.st, ACE.tmin, 1); }
+    var need = v * v * Math.abs(2 * b[0] / d2), have = car.s.grip * car.tyreK() * car.w.mu * (car.w.water ? .76 : 1) * G * ACE.ug;
+    if (need > have) { var x = clamp((need / have - 1) * ACE.uk, 0, 1); car.in.throttle *= 1 - x; car.in.brake = Math.max(car.in.brake, x * ACE.ub); }
+  }
   if (icy) { var use = Math.min(1, v * v * Math.abs(lc[o.i]) / (mu * G)); car.in.throttle *= Math.max(0.15, Math.sqrt(1 - use * use)) * clamp(1.25 - Math.abs(beta) * 7, 0.05, 1); } return o; // 抓地力分給過彎後，剩下的才拿來加速
 };
 

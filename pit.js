@@ -41,7 +41,12 @@ var Pit = {
   init: function (r, box, team) { r.pit = { st: '', want: false, box: box, team: team, t: 0, n: 0, log: [], jack: 0, seen: -1 }; r.d0 = 0; r.dist = 0; r.burn = 0; r.fuelL = r.car.fuel; r.tdist = 0; },
   life: function (r) { var c = r.car, u = c.use, m = 0; c.wheels.forEach(function (w) { m = Math.max(m, w.wear); }); // 每公尺油耗與胎耗：先用公式估，跑一段後改用實測
     return { f: r.dist > 500 ? r.burn / r.dist : u.fuel * RIG.need(c.s), w: r.tdist > 500 ? m / r.tdist : 0.000006 * u.wear * c.s.rub * TYRES[c.tyre].wear, m: m }; },
-  startTyre: function (c, T, laps, mode) { if (c.w.mu < 1) return 'wet'; var st = Math.max(T.length * 1.2, T.length * laps / (mode === 'two' ? 3 : mode === 'one' ? 2 : 1.3)), ok = ['soft', 'med', 'hard'].filter(function (k) { return 0.000006 * c.use.wear * c.s.rub * TYRES[k].wear * st < 0.92; }); return ok.length ? ok[Math.random() * ok.length | 0] : 'hard'; },
+  /* hard（選填）：這位車手開得多兇，胎耗是公式的幾倍。高手、職業級貼著極限跑，實際胎耗量起來是公式的 1.25～2 倍（上限是 use.cap），
+     以前照公式挑胎，常挑到撐不完的軟胎，三圈的比賽第一圈跑完就進站，等於白白送掉二十幾秒。給了 hard 就改成：挑「照自己的開法跑完還剩兩成」的胎裡最軟的那一種（磨超過七成抓地力掉得很快，見 physics.js 的 wornGrip）；
+     耐久模式（不打算停）要撐完整場，一停、兩停模式撐完自己那一段。 */
+  startTyre: function (c, T, laps, mode, hard) { if (c.w.mu < 1) return 'wet'; var st = Math.max(T.length * 1.2, T.length * laps / (mode === 'two' ? 3 : mode === 'one' ? 2 : 1.3)), ok;
+    if (hard) { var far = mode === 'two' || mode === 'one' ? st : Math.max(st, T.length * laps), cap = c.use.cap || 1; ok = ['soft', 'med', 'hard'].filter(function (k) { return Math.min(0.000006 * c.use.wear * c.s.rub * TYRES[k].wear * hard, cap * Math.sqrt(TYRES[k].wear)) * far < 0.8; }); return ok.length ? ok[0] : 'hard'; }
+    ok = ['soft', 'med', 'hard'].filter(function (k) { return 0.000006 * c.use.wear * c.s.rub * TYRES[k].wear * st < 0.92; }); return ok.length ? ok[Math.random() * ok.length | 0] : 'hard'; },
   /* 沒油：拖吊車把車拖進自己的維修格，已跑的距離要重跑，另外多花 6 秒。
      已經開到維修區口或車道裡才沒油的，工作人員直接往前推進格子，只多花 6 秒，不用重跑 */
   tow: function (r, T) { var P = T.pit, c = r.car, n = T.n, i = P.boxes[r.pit.box], k = (i + n) % n, d = P.side * P.box, b = Math.floor((r.prog - i) / n), q = r.pit.st && r.loc ? T.rel(r.loc.i) : 1e9; if (!(q > P.i0 - 60 / T.ds && q < i)) { r.prog = b * n + i; r.lastI = k; } c.place(T.x[k] + T.lx[k] * d, T.z[k] + T.lz[k] * d, T.hd[k]); r.dist = r.burn = 0; r.fuelL = c.fuel; r.stuck = 0; r.pit.tow = true; r.pit.q0 = null; r.pit.st = 'in'; r.pit.want = true; r.pit.skip = false; T.locate(c.p[0], c.p[2], r.loc || (r.loc = {})); },

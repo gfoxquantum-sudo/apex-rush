@@ -1,4 +1,4 @@
-/* 載入畫面：依地圖畫出分層的風景，近的走得快、遠的走得慢，前面有一台車在開；下面輪流放開車小知識。
+/* 載入畫面：有實機照片的地圖放照片（index.html 的 LoadPic）；照片還沒載到或載不到時，依地圖畫出分層的風景，近的走得快、遠的走得慢，前面有一台車在開；下面輪流放開車小知識。
    動畫全用 CSS transform，就算電腦正在忙著蓋賽道，畫面也不會停。 */
 var TIPS = [
   // 真的開車也用得到：前四條出自英國 Highway Code 第 119、126、227、231 條；其餘是基本物理
@@ -81,7 +81,7 @@ var LoadScene = (function () {
     tip: function (kind) { var t = this.pick(kind), e = document.getElementById('ldP'); if (!e) return; e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = t[0]; e.lastChild.textContent = t[1]; e.className = ''; void e.offsetWidth; e.className = 'on'; },
     /* id 地圖、paint 車色 */
     show: function (id, th, paint, kind) {
-      var box = document.getElementById('ldV'), k = LOOK[id] ? id : LOOK[th] ? th : 'forest'; if (!box) return; if (box.dataset.k !== k) {
+      var box = document.getElementById('ldV'), k = LOOK[id] ? id : LOOK[th] ? th : 'forest'; if (!box) return; var pic = false; if (window.LoadPic) { LoadPic.clear(); pic = LoadPic.show(id); } /* 有這張地圖的實機照片、而且已經下載好：直接用照片，不用再畫底下的風景 */ if (!pic && box.dataset.k !== k) {
         box.dataset.k = k; var L = LOOK[k], H = Math.max(320, Math.min(innerHeight, 1100)), i; S = 7 + k.charCodeAt(0) * 31 + k.length; box.innerHTML = ''; box.style.background = 'linear-gradient(' + L.s[0] + ',' + L.s[1] + ' 52%,' + L.s[2] + ' 78%)';
         var W = 1280, far = cv(W, H * .5 | 0), g = far.getContext('2d'); ridge(g, W, far.height, far.height * .5, far.height * .3, L.h[0], L.peak, 1); g.globalAlpha = .9; ridge(g, W, far.height, far.height * .72, far.height * .2, L.h[1], 0, 3); g.globalAlpha = 1; if (L.sea) { g.fillStyle = L.h[1]; g.fillRect(0, far.height * .7, W, far.height); g.fillStyle = 'rgba(255,255,255,.35)'; for (i = 0; i < 60; i++) g.fillRect(R() * W, far.height * (.72 + R() * .28), 20 + R() * 60, 2); }
         var mid = cv(W, H * .5 | 0), m = mid.getContext('2d'); ridge(m, W, mid.height, mid.height * .9, mid.height * .06, L.h[2], 0, 5); for (i = 0; i < 15; i++) (function (x, s) { wrap(m, W, x, s, function () { var z = S; P[L.k](m, mid.height * .93, s, L.h[2]); S = z; }); R(); })((i + R() * .6) / 15 * W, mid.height * (.34 + R() * .4));

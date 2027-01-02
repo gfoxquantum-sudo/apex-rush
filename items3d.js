@@ -49,7 +49,7 @@ Items3D.prototype = {
     for (i = 0; i < this.wv.length; i++) { o = B.waves[i]; m = this.wv[i]; m.visible = !!o; if (o) { p = o.by.car.p; var u = o.t / .9; m.position.set(p[0], p[1] + .15, p[2]); m.scale.setScalar(2 + u * 27); m.material.opacity = (1 - u) * .9; } }
     this.f += dt; var emit = this.f > .024; if (emit) this.f = 0; B.R.forEach(function (r, i) {
       var K = r.K, c = r.car, q = s.sh[i], on = K.shield > 0 || K.over > 0, u; if (!K) return; q.visible = (on || q.material.uniforms.k.value > .02) && !r.gone && !(r.me && s.inside); if (q.visible) { u = q.material.uniforms; var bl = K.shield > 0 && K.shield < 2 ? .5 + .5 * Math.sin(t * 16) : 1; u.k.value += ((on ? 1.15 * bl : 0) - u.k.value) * Math.min(1, dt * 14); if (K.over > 0) u.c.value.setRGB(1.6, .75, .15); else u.c.value.setRGB(.25, 1.3, .7); q.position.set(c.p[0], c.p[1] + .15, c.p[2]); q.quaternion.set(c.q[0], c.q[1], c.q[2], c.q[3]); q.scale.set(1.5, 1.15, 2.75); }
-      if (K.hit > 0 || K.trick) { var w = K.trick ? Math.min(1, K.tw += dt / .62) : 0; if (w && r.model) { s.Q.setFromAxisAngle(s.Z.set(0, 0, 1), w * w * (3 - 2 * w) * 6.283 * (i % 2 ? -1 : 1)); r.model.root.quaternion.multiply(s.Q); } } if (!K.trick) K.tw = 0;
+      K.ta = 0; /* 這一格車身翻了多少（弧度）：車內視角的鏡頭照這個角度跟著翻（view.js） */ if (K.hit > 0 || K.trick) { var w = K.trick ? Math.min(1, K.tw += dt / .62) : 0; if (w && r.model) { if (w < 1) K.ta = w * w * (3 - 2 * w) * 6.283 * (i % 2 ? -1 : 1); s.Q.setFromAxisAngle(s.Z.set(0, 0, 1), K.ta); r.model.root.quaternion.multiply(s.Q); } } if (!K.trick) K.tw = 0;
       if (!emit || r.gone) return; var dx = c.p[0] - cam.position.x, dz = c.p[2] - cam.position.z; if (dx * dx + dz * dz > 12000) return; s.trail(r, F, t);
     });
   },
