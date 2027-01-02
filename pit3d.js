@@ -1,21 +1,22 @@
 /* 維修站的 3D 部分：車庫、隔離牆、標線、維修人員與換胎動作。位置全部取自 track.js 的維修道資料。 */
 function PitStage(W, h) {
   var T = W.T, P = T.pit, s = P.side, n = T.n, ds = T.ds, self = this, i, at = h.at; this.W = W; this.T = T; this.N = P.boxes.length; this.mv = [];
+  var PO = function (q) { return Pit.outAt(T, q); }; /* 出口車道的中心線：直接用車子實際走的那條線（pit.js 的 outAt）來畫，車子才會走在兩條白線正中間 */
   function rng(a, b) { return function (k) { var q = T.rel(k); return q >= a && q <= b; }; }
   function strip(ds0, y, m, a, b, uv, cast) { var L = ds0.map(function (d) { return d * s; }), Y = y.slice(); if (s > 0) { L.reverse(); Y.reverse(); } return h.add(h.ribbon(L, function (j) { return Y[j]; }, uv ? function (j, q) { return uv(s > 0 ? L.length - 1 - j : j, q * s); } : function (j, q) { return [j, q / 4]; }, null, rng(a, b), true), m, cast); }
   // 鋪面：從路緣到外牆，外側是淺色混凝土
   var conc = canvasTex(512, 512, function (g, w) { g.fillStyle = '#7f7f7c'; g.fillRect(0, 0, w, w); speckle(g, w, w, 26000, function () { var v = 95 + rnd() * 75 | 0; return 'rgba(' + v + ',' + v + ',' + v + ',.4)'; }); g.strokeStyle = 'rgba(45,45,46,.5)'; g.lineWidth = 3; g.strokeRect(0, 0, w, w); for (var q = 0; q < 14; q++) { var x = rnd() * w, y = rnd() * w, r = 20 + rnd() * 60, a = g.createRadialGradient(x, y, 0, x, y, r); a.addColorStop(0, 'rgba(30,28,26,.3)'); a.addColorStop(1, 'rgba(30,28,26,0)'); g.fillStyle = a; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }, true);
   var pm = new THREE.MeshStandardMaterial({ map: conc, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), dark = new THREE.MeshStandardMaterial({ color: 0x4a4b4d, roughness: .92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); this.pave = [pm, dark]; Surf.apply(pm, 'co'); Surf.apply(dark, 'co');
   (function () { // 內緣貼著路、外緣跟著外牆走；兩頭斜斜收窄，跟真的維修道出入口一樣（不是一刀切齊）
-    function edge(k, e, w) { var u = (k - P.i0) / (P.i1 - P.i0); if (u < .45) return lerp(e + .05, w, smooth(0, .45, u)); u = (k - P.i2) / (P.i3 - P.i2); return u > .4 ? lerp(w, Math.max(e + .05, Math.min(w, T.pitOut(k) + 2)), smooth(.4, .85, u)) : w; }
+    function edge(k, e, w) { var u = (k - P.i0) / (P.i1 - P.i0); if (u < .45) return lerp(e + .05, w, smooth(0, .45, u)); u = (k - P.i2) / (P.i3 - P.i2); return u > .4 ? lerp(w, Math.max(e + .05, Math.min(w, PO(k) + 2.2)), smooth(.4, .85, u)) : w; }
     var p = [], uv = [], ix = [], a = P.i0, b = P.i3, c = 0, D = [0, .12, .25, .4, .55, .7, .85, 1], M = D.length, o = {}; for (var k = a; k <= b; k++) { var q = (k + n) % n, e = T.hw + .02, w = edge(k, e, T.wallAt(q, s)); for (var j = 0; j < M; j++) { var d = s * lerp(e, w, D[j]), x = T.x[q] + T.lx[q] * d, z = T.z[q] + T.lz[q] * d; p.push(x, T.height(x, z, o) + .016, z); uv.push((w - e) * D[j] / 4, k * ds / 4); } if (k < b) for (j = 0; j < M - 1; j++) { var m = c + j; if (s > 0) ix.push(m, m + M, m + 1, m + 1, m + M, m + M + 1); else ix.push(m, m + 1, m + M, m + 1, m + M + 1, m + M); } c += M; } h.add(geo(p, ix, uv), pm);
   })();
-  strip([P.m + .5, P.m + 1.2, P.lane + 1.15], [.02, .02, .02], dark, P.i1, P.i2);
+  strip([P.m + .5, P.m + 1.2, P.lane + 1.7], [.02, .02, .02], dark, P.i1, P.i2); /* 快車道：隔離牆邊到 lane + 1.7，左右各 1.7 公尺，中心就是車子走的線 */
   var paint = new THREE.MeshStandardMaterial({ color: 0xe9e8e2, roughness: .7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), yel = new THREE.MeshStandardMaterial({ color: 0xe8b71a, roughness: .7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  strip([P.lane + 1.12, P.lane + 1.26], [.026, .026], paint, P.i1, P.i2); strip([P.m + .5, P.m + .62], [.026, .026], paint, P.i1, P.i2); strip([T.hw + .1, T.hw + .28], [.026, .026], paint, P.i0 + 8, P.i1);
+  strip([P.lane + 1.56, P.lane + 1.7], [.026, .026], paint, P.i1, P.i2); strip([P.m + .5, P.m + .62], [.026, .026], paint, P.i1, P.i2); strip([T.hw + .1, T.hw + .28], [.026, .026], paint, P.i0 + 8, P.i1);
   // 出口車道：深色路面、左右白線，跟車子實際走的中心線同一條；後半段靠賽道側改成虛線，表示可以併入
   (function () {
-    var N = P.i3 - P.i2, U = function (q) { return (q - P.i2) / N; }, inn = function (q) { return Math.max(T.pitOut(q) - 1.7, T.hw + .1); }, out = function (q) { return T.pitOut(q) + lerp(1.12, 1.55, smooth(0, .3, U(q))); };
+    var N = P.i3 - P.i2, U = function (q) { return (q - P.i2) / N; }, inn = function (q) { return Math.max(PO(q) - 1.7, T.hw + .1); }, out = function (q) { return PO(q) + 1.56; };
     function band(lo, hi, y, mt, a, b, on) { var p = [], uv = [], ix = [], o = {}, c = 0; for (var q = a; q < b; q++) { if (on && !on(q)) continue; var v = [[q, lo(q)], [q, Math.max(lo(q), hi(q))], [q + 1, lo(q + 1)], [q + 1, Math.max(lo(q + 1), hi(q + 1))]]; if (v[1][1] - v[0][1] < .02) continue; v.forEach(function (e) { var w = at(e[0], s * e[1], true); p.push(w[0], T.height(w[0], w[2], o) + y, w[2]); uv.push(e[1] / 4, e[0] * ds / 4); }); if (s > 0) ix.push(c, c + 2, c + 1, c + 1, c + 2, c + 3); else ix.push(c, c + 1, c + 2, c + 1, c + 3, c + 2); c += 4; } if (c) h.add(geo(p, ix, uv), mt); }
     band(inn, out, .021, dark, P.i2, P.i3);
     band(function (q) { return Math.max(out(q), T.hw + .1); }, function (q) { return out(q) + .14; }, .027, paint, P.i2, P.i3);
@@ -158,8 +159,9 @@ PSP.jump = function () { for (var i = 0; i < this.N; i++) { var r = this.R[i], p
   /* 車子經過時人一定讓開：把位置推出車身輪廓；鏡頭正前方的人也退開 */
   PSP.dodge = function (F, o) {
     var w = this.toW(F, [o.x, 0, o.z]), x = w[0], z = w[2], hit = false; (this.cars || []).forEach(function (c) {
-      var dx = x - c.p[0], dz = z - c.p[2]; if (dx * dx + dz * dz > 16) return; var b = c.toBody([dx, 0, dz]), bd = c.s.body || { nose: 0, tail: 0 }, HW = 1.36; if (b[2] > c.a + bd.nose + 1.1 || b[2] < -c.b - bd.tail - .85 || Math.abs(b[0]) > HW) return;
-      var t = c.toWorld([(b[0] < 0 ? -1 : 1) * HW - b[0], 0, 0]); x += t[0]; z += t[2]; hit = true; });
+      var dx = x - c.p[0], dz = z - c.p[2], vf = c.speed(), la = Math.min(Math.abs(vf) * .55, 16), R0 = 4.6 + la; if (dx * dx + dz * dz > R0 * R0) return; /* la = 提早量：車子半秒後會到的地方就先讓 */
+      var b = c.toBody([dx, 0, dz]), bd = c.s.body || { nose: 0, tail: 0 }, HW = 1.36, f0 = c.a + bd.nose + 1.1, r0 = -c.b - bd.tail - .85, fa = vf > 0 ? la : 1.2, ra = vf < 0 ? la : 1.2; if (b[2] > f0 + fa || b[2] < r0 - ra || Math.abs(b[0]) > HW) return;
+      var k = b[2] > f0 ? 1 - smooth(0, 1, (b[2] - f0) / fa) : b[2] < r0 ? 1 - smooth(0, 1, (r0 - b[2]) / ra) : 1, t = c.toWorld([((b[0] < 0 ? -1 : 1) * HW - b[0]) * k, 0, 0]); x += t[0]; z += t[2]; hit = true; });
     if (this.cam) { var ex = x - this.cam.x, ez = z - this.cam.z, d = Math.hypot(ex, ez); if (d < 1.5 && d > .01) { x += ex / d * (1.5 - d); z += ez / d * (1.5 - d); hit = true; } }
     if (hit) { x -= F.X; z -= F.Z; o.x = x * F.l[0] + z * F.l[1]; o.z = x * F.f[0] + z * F.f[1]; }
   };
@@ -226,10 +228,12 @@ PSP.jump = function () { for (var i = 0; i < this.N; i++) { var r = this.R[i], p
     if (r && r.me) { this.gunOn = any; this.fuelOn = !!(fl && p.fuelLeft > 0 && p.t > TEAMS[p.team].plug); this.U = U; }
   };
   PSP.update = function (dt, time, cam) {
-    this.gunOn = this.fuelOn = false; this.cam = cam; this.cars = this.R.filter(function (r) { return r && r.pit && r.pit.inLane; }).map(function (r) { return r.car; }); for (var q = 0; q < this.N; q++) {
-      var r = this.R[q], Z = this.st[q], go = 0; if (!r || !r.pit) continue; var p = r.pit; if (p.st === 'stop') { go = 1; Z.hold = 5; Z.near = true; } else { if (Z.hold > 0) { Z.hold -= dt; go = 1; Z.near = false; var FF = this.frame(q), cp = r.car.p, zz = (cp[0] - FF.X) * FF.f[0] + (cp[2] - FF.Z) * FF.f[1]; if (zz > 11 || zz < -11) Z.hold = 0; } if (p.st === 'in' && !p.skip && p.inLane) { go = 1; if (Z.k < .02 && Z.done) { Z.done = Z.oldOut = false; Z.oldC = null; } } }
+    this.gunOn = this.fuelOn = false; this.cam = cam; var T = this.T, PP = T.pit, all = this.all || this.R; /* 只要開進維修區（不管有沒有按進站）的車，人員都要讓開 */ this.cars = all.filter(function (r) { if (!r || !r.car) return false; if (r.pit && r.pit.inLane) return true; var o = r.loc; if (!o) return false; var k = T.rel(o.i); return o.d * PP.side > T.hw + .4 && k > PP.i0 && k < PP.i3; }).map(function (r) { return r.car; }).sort(function (a, b) { return Math.abs(a.speed()) - Math.abs(b.speed()); }); /* 最後才算正在動的車：人夾在停著的車和開過來的車中間時，先躲開過來的那台 */
+    if (!this.FR) { this.FR = []; for (var f = 0; f < this.N; f++) this.FR.push(this.frame(f)); } var cs = this.cars, FR = this.FR, by = function (q) { var F = FR[q]; for (var j = 0; j < cs.length; j++) { var c = cs[j], ax = c.p[0] - F.X, az = c.p[2] - F.Z, rr = 15 + Math.min(Math.abs(c.speed()) * .55, 16); if (ax * ax + az * az < rr * rr) return true; } return false; };
+    for (var q = 0; q < this.N; q++) {
+      var r = this.R[q], Z = this.st[q], go = 0, nr = by(q); if (!r || !r.pit) { if (nr || Z.dg) { this.pose(q, null, time); Z.dg = nr; } /* 沒有車隊進駐的格子，待命的人也要閃 */ continue; } var p = r.pit; if (p.st === 'stop') { go = 1; Z.hold = 5; Z.near = true; } else { if (Z.hold > 0) { Z.hold -= dt; go = 1; Z.near = false; var FF = this.frame(q), cp = r.car.p, zz = (cp[0] - FF.X) * FF.f[0] + (cp[2] - FF.Z) * FF.f[1]; if (zz > 11 || zz < -11) Z.hold = 0; } if (p.st === 'in' && !p.skip && p.inLane) { go = 1; if (Z.k < .02 && Z.done) { Z.done = Z.oldOut = false; Z.oldC = null; } } }
       var o = Z.k; Z.k = clamp(o + clamp(go - o, -dt * .55, dt * .75), 0, 1); Z.dir = Z.k >= o ? 1 : -1; Z.mv = lerp(Z.mv || 0, Math.abs(Z.k - o) > 1e-5 ? 1 : 0, Math.min(1, dt * 9)); Z.w = clamp(Z.w + (p.st === 'stop' ? dt * 3 : -dt * 3), 0, 1); Z.j = clamp((Z.j || 0) + (p.st === 'stop' && p.t > p.tF - .1 ? dt * 2.5 : -dt * 3), 0, 1); var ox = Z.X || 0; Z.X = p.st === 'stop' ? p.clr || 0 : Z.hold > 0 || Z.dir < 0 && Z.k > 0 ? 1 : 0; Z.xm = Z.X > ox && Z.X < 1; if (p.st === 'stop' && p.t < dt * 2) { Z.done = Z.oldOut = false; Z.oldC = null; Z.ft = 0; }
-      if (Z.k === 0 && o > 0) { Z.done = Z.oldOut = false; Z.oldC = null; Z.mv = 0; this.pose(q, null, time); if (r) r.wheelOff = null; } else if (Z.k > 0) this.pose(q, r, time);
+      if (Z.k === 0 && o > 0) { Z.done = Z.oldOut = false; Z.oldC = null; Z.mv = 0; this.pose(q, null, time); if (r) r.wheelOff = null; } else if (Z.k > 0) this.pose(q, r, time); else if (nr || Z.dg) { this.pose(q, null, time); Z.dg = nr; } /* 待命中：有車靠近才重算姿勢，車走了再算一次站回原位 */
     } this.lods();
   };
   /* 每一格的人依距離分流：16 公尺內精細、45 公尺內中等（到這裡為止有影子）、以外簡化，超過 650 公尺不畫 */

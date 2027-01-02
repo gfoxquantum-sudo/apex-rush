@@ -1,5 +1,10 @@
 # 極限彎道 Apex Rush
 
+**▶ 立即玩 Play now：https://gfoxquantum-sudo.github.io/apex-rush/**
+
+2027 年 1 月正式上線：不用安裝、不用註冊、免費，電腦、平板、手機的瀏覽器打開就能玩。測試期間的進度已經歸零，所有人都從新手教學開始。
+Officially launched in January 2027: nothing to install, no sign-up, free, in the browser on a computer, tablet or phone. Progress from the test period was reset, so everyone starts from the tutorial.
+
 在瀏覽器裡玩的 3D 擬真賽車遊戲。輪胎、懸吊、空氣阻力、煞車溫度和碰撞都用物理算出來。
 
 A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake heat and crash damage are all calculated with real physics.
@@ -37,7 +42,7 @@ A 3D racing simulator that runs in the browser. Tyres, suspension, drag, brake h
 - 26 種改裝零件、外觀改裝與調校，全部用比賽獎金購買 / 26 kinds of upgrade parts, looks and tuning, all bought with prize money
 - 獎金照花的時間、名次和難度給，越後面解鎖的地圖和生涯章節給得越多，沒有可以刷錢的短賽道 / Prize money follows time, result and difficulty, and later maps and chapters pay more
 - 你自己解鎖飛天車之後，電腦開的飛天車也會在直路起飛 / Once you own a flying car, rivals in that car take off too
-- 優惠代碼：在「設定」輸入代碼就送一台車，每台裝置一次 / Gift code: enter it in Settings to get one free car, once per device
+- 兌換序號：在主選單按「兌換序號」（設定裡也有），輸入序號就送一台車，每台裝置一次 / Redeem code: press Redeem code on the main menu (also in Settings) and enter a code to get one free car, once per device
 - 天氣、日夜 / Weather, day and night
 - 中英文介面，英文無線電與播報 / Chinese and English interface, English radio and commentary
 

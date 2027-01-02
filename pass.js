@@ -5,7 +5,8 @@
    第 45 版以前的代碼是全部打開（存檔裡的 vip），已經輸入過的人照樣保留，所以 fill 還在。 */
 var Pass = {
   CAR: 'rally',
-  KEYS: ['3bba633b33913a653fe17a669dc43c3a84a4597b6ee67d9ff8bcbc466e692b33'], N: 4000, on: false,
+  /* 第一組是私下給朋友的；第二組是正式上架時公開的上線序號（2027-01）。兩組送的東西一樣，同一份存檔只能領其中一次 */
+  KEYS: ['3bba633b33913a653fe17a669dc43c3a84a4597b6ee67d9ff8bcbc466e692b33', '52f51a3bf994b77bcfb91c75179b06c7e781a6d76162b9e710d85cd6391447b3'], N: 4000, on: false,
   clean: function (s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); },
   sha: function (s) {
     var K = this.K, H, i, j; if (!K) { K = this.K = []; this.H0 = []; for (i = 2; K.length < 64; i++) { for (j = 2; j * j <= i && i % j; j++); if (j * j <= i) continue; if (this.H0.length < 8) this.H0.push((Math.sqrt(i) % 1) * 4294967296 | 0); K.push((Math.cbrt(i) % 1) * 4294967296 | 0); } }
