@@ -64,7 +64,7 @@ var AI = {
     var ahead = null, ga = 1e9, behind = null, gb = 1e9, near = [], hazard = null;
     R.forEach(function (q) {
       if (q === r || (q.pit && q.pit.inLane)) return; var g = self.gap(r, q, T), dv = r.al - q.al; if (g > (q.traf ? Math.max(90, v * 2.6) : 90) || g < -40) return;
-      var bad = g > 2 && g < 20 + (q.al < -2 ? v - q.al : v) * 1.7 && (q.al < v * .45 && v > 9 || q.face < .55); // 前車打轉、停住或逆向
+      var bad = g > 2 && g < 20 + (q.al < -2 ? v - q.al : v) * 1.7 && (q.al < v * .45 && v > 9 || q.face < .55 || q.park > 2); // 前車打轉、停住或逆向；park 是安全車規則記的「停在場上超過兩秒」，沒有安全車的玩法不會有
       if (bad && !q.traf) { q.seen = q.seen || new Map(); var se = (q.seen.get(r) || 0) + dt; q.seen.set(r, se); if (se < p.react * 1.2) bad = false; } else if (q.seen) q.seen.delete(r); near.push({ q: q, g: g, dv: dv, bad: bad }); if (!q.traf && Math.abs(g) < 16) { var was = a.rel.get(q), now = g > 1.5 ? 1 : g < -1.5 ? -1 : was; if (was === -1 && now === 1 && !a.rev) { self.upset(r, q, .35); a.lostT = 3; if (q === R[0] && self.lvl > 1 && !q.ai) { a.hunt = self.lvl > 2 ? 45 : 26; a.keep = 0; if (self.say && self.lvl > 2 && !(a.hT > a.clock)) { a.hT = a.clock + 20; self.say(r, 'intent', 'wants that place back'); } } } else if (was === 1 && now === -1 && a.hunt > 0 && q === R[0]) { a.hunt = 0; a.keep = 14; } a.rel.set(q, now); } else if (!q.traf) a.rel.delete(q); if (bad && (!hazard || g < hazard.g)) hazard = { g: g, d: q.d, q: q };
       if (g > 0 && g < ga) { ga = g; ahead = q; } if (g < 0 && -g < gb) { gb = -g; behind = q; }
     });
@@ -109,7 +109,7 @@ var AI = {
     var best = prefer, bc = 1e9, cur = r.d; for (var L = -4; L <= 4.01; L += .5) {
       var d = L / 4 * lim, cost = Math.abs(d - prefer) * 1 + Math.abs(d - line) * (inTurn ? .5 : .12) + Math.abs(d - cur) * .16 + (T.def.hwy ? Math.abs(d - (a.pick === undefined ? cur : a.pick)) * .7 : 0) + (T.two && d > -1.2 ? 26 + d * 2 : 0) + (fk && d * fk < fm ? 30 + 9 * (fm - d * fk) : 0); // 對開公路：對向車道能不走就不走
       near.forEach(function (m) {
-        var q = m.q, qd = q.d + q.la * clamp(m.g / Math.max(v, 8), 0, .9), w = m.bad ? 3.3 : q.wide ? q.wide + 1.3 : 2.25 * roomK, lat = Math.abs(d - qd);
+        var q = m.q, qd = q.d + q.la * clamp(m.g / Math.max(v, 8), 0, .9), fq = Math.min(1, Math.abs(q.face == null ? 1 : q.face)), w = m.bad ? Math.max(3.3, 1.55 + .95 * fq + 2.3 * Math.sqrt(1 - fq * fq)) : q.wide ? q.wide + 1.3 : 2.25 * roomK, lat = Math.abs(d - qd); // 橫在路上的車比較寬，要多留一點
         if (q.traf) { // 車流：看得更遠，打了方向燈的車兩個車道都當作有人
           var tw = q.wide + 1.55, lt = Math.min(lat, q.sig && q.next !== undefined && q.sigT > 0 ? Math.abs(d - LANE[q.next]) : 99, q.tl !== q.lane && !q.loose ? Math.abs(d - LANE[q.tl]) : 99), room = 2.4 + q.len;
           if (Math.abs(m.g) < room + 1.5) { if (lt < tw) cost += (tw - lt) * 14; if ((d - qd) * (cur - q.d) < 0) cost += 40; return; } if (m.g < 0) return;
@@ -133,7 +133,7 @@ var AI = {
     // ── 車速：跟車距離、閃避減速、晚煞
     near.forEach(function (m) {
       if (m.g < 1 || m.g > (m.q.traf ? Math.max(70, v * 2.4) : 70)) return; var qd = m.q.d + m.q.la * .35, lat = Math.min(Math.abs(cur - qd), Math.abs(a.tgt - m.q.d)), w = m.q.traf ? m.q.wide + 1.25 : m.bad ? 2.5 : 2.02; if (lat > w && Math.abs(cur - qd) > w) return; if (Math.abs(cur - qd) > w && m.g > (m.q.traf ? 9 + m.dv * .8 : 9)) return;
-      var safe = (m.q.len ? 2.4 + m.q.len : 4.75) + gapK * (st === 'attack' ? .35 : 1), dist = m.g - safe, qv = Math.max(m.q.al, 0), cap = dist > 0 ? Math.sqrt(qv * qv + 2 * 6.5 * c.w.mu * dist) : qv + dist * 1.4; if (m.bad) cap = Math.max(cap, 5); a.cap = a.cap ? Math.min(a.cap, Math.max(cap, 3)) : Math.max(cap, 3);
+      var safe = (m.q.len ? 2.4 + m.q.len : 4.75) + gapK * (st === 'attack' ? .35 : 1), dist = m.g - safe, qv = Math.max(m.q.al, 0), cap = dist > 0 ? Math.sqrt(qv * qv + 2 * 6.5 * c.w.mu * dist) : qv + dist * 1.4; if (m.q.park > 2) { cap = dist > 2 ? Math.max(cap, 2.5) : .05; a.cap = a.cap ? Math.min(a.cap, cap) : cap; return; } /* 停死在場上的車：正後方就真的停下來，不再用最低車速一直頂它；停久了會自己倒車繞開 */ if (m.bad) cap = Math.max(cap, 5); a.cap = a.cap ? Math.min(a.cap, Math.max(cap, 3)) : Math.max(cap, 3);
     });
     a.brk = (1 + (T.def.hwy ? 0 : a.cv)) * (a.sw > 1.3 ? .95 : 1) * (a.miss > 0 ? 1.16 : st === 'attack' && nc ? p.late : press > .4 && nc ? Math.max(1 + (p.late - 1) * .5, AI.PRO.late) : 1 + (p.late - 1) * .5); var pf = p.phase; a.pace = a.base * (st === 'attack' ? 1.012 : st === 'defend' ? (PRO ? 1 : .985) : 1) * (1 + a.form + (PRO ? Math.max(hunt, duel) * AI.PRO.push : hunt * .03) + (pf ? ph < .33 ? pf[0] : ph < .67 ? pf[1] : pf[2] : 0) + hot * .012 - a.mad * (p.nerve || 0) * .02) * (inTurn || nc && nd < 40 ? p.cor || 1 : 1); if (a.pmax && a.pace > a.pmax) a.pace = a.pmax; /* 職業級（game.js 的 proPace）：這台車在這條賽道的極限，追得再兇也不超過 */
 

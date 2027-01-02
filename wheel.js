@@ -4,7 +4,9 @@
    只有打開「手機方向盤」畫面才會連線；手機送來的每個值都會檢查範圍。 */
 var PadLink = (function () {
   var PEER = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', lib = {};
-  function load(u, g) { return window[g] ? Promise.resolve() : lib[u] || (lib[u] = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = function () { delete lib[u]; no(new Error('load')); }; document.head.appendChild(s); })); }
+  /* 別人主機上的程式庫（固定版本）：核對指紋，內容被換過就不執行 */
+  var SRI = { 'peerjs@1.5.4/dist/peerjs.min.js': 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR', 'qrcode-generator@1.4.4/qrcode.js': 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k' };
+  function load(u, g) { return window[g] ? Promise.resolve() : lib[u] || (lib[u] = new Promise(function (ok, no) { var s = document.createElement('script'), h = SRI[u.split('/npm/')[1]]; if (h) { s.integrity = h; s.crossOrigin = 'anonymous'; } s.src = u; s.onload = ok; s.onerror = function () { delete lib[u]; no(new Error('load')); }; document.head.appendChild(s); })); }
   var inClaude = function () { return !!(window.claude && window.claude.use); }, ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
   function code() { var a = new Uint8Array(8), s = ''; crypto.getRandomValues(a); a.forEach(function (x) { s += ABC[x % ABC.length]; }); return s; }
   /* 平台房間：雙方各自維護一份狀態，房間會送給對方 */

@@ -60,8 +60,17 @@ var Trees = (function () {
     return [merge([rib([[0, -.3, 0], [.02, 1.4, 0], [-.02, 2.8, .02], [0, 4.25, 0]], .27, 9, 20), rib([[.1, 1.8, 0], [.55, 1.82, 0], [.82, 2.05, 0], [.88, 2.6, 0], [.86, 3.4, 0]], .165, 7, 18), rib([[-.1, 1.4, 0], [-.48, 1.4, .03], [-.72, 1.6, .05], [-.76, 2.1, .05], [-.74, 2.8, .05]], .15, 7, 18)]), wood([{ g: new THREE.CylinderGeometry(.27, .3, .3, 9) }]), new THREE.MeshStandardMaterial({ color: 0x5c7a42, vertexColors: true, roughness: .85 })]; }
   function dead() { var br = [], i; for (i = 0; i < 11; i++) { var a = i * 2.4, bl = 1.7 - i * .1, by = 1.6 + i * .36; br.push({ g: new THREE.CylinderGeometry(.015, .06, bl, 5).translate(0, bl / 2, 0), m: mat4(0, by, 0, 1, 1, 1, a, .85 - i * .03) }); } return [merge(br), wood([{ g: new THREE.CylinderGeometry(.04, .2, 5.6, 7).translate(0, 2.6, 0) }]), new THREE.MeshStandardMaterial({ color: 0x1d1917, vertexColors: true, roughness: 1 })]; }
 
-  /* 草叢：三片交叉的真實草照片，左右半張是兩種草 */
-  function tuft() { var p = [], u = [], ix = [], n = [], i; for (i = 0; i < 3; i++) { var a = i * 1.0472 + .2, c = Math.cos(a) * .4, s = Math.sin(a) * .4, b = i * 4, h = i % 2 ? .5 : 0, f = i === 2, x = (i - 1) * .06; [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (q) { p.push(q[0] * c + x, q[1] * .37 - .02, q[0] * s - x); u.push(h + ((f ? -q[0] : q[0]) + 1) * .245 + .005, q[1] * .985); n.push(0, 1, 0); }); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; }
+  /* 草叢：五片往外倒的真實草照片（左右半張是兩種草），高矮寬窄都不同，底部暗、葉尖亮。
+     以前是三片等高的直立片交叉，從車後的鏡頭往下看就是一個個「米」字，像蓋章蓋出來的圖案 */
+  function tuft() {
+    var p = [], u = [], ix = [], n = [], c = [], S = [[.2, .33, .4, 0, 0, .17], [1.38, .27, .31, .07, -.05, .22], [2.55, .31, .45, -.06, .05, .14], [3.6, .24, .28, .04, .08, .24], [5.02, .29, .36, -.08, -.04, .19]], i; /* 角度、半寬、高、中心偏移 x、z、上緣往外倒多少 */
+    for (i = 0; i < S.length; i++) (function (s, b, half, f) {
+      var cx = Math.cos(s[0]), sz = Math.sin(s[0]), nx = -sz, nz = cx;
+      [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (q) { var w = s[1] * (1 + q[1] * .18), L = q[1] ? s[5] : -.06, k = q[1] ? 1.05 : .6; p.push(s[3] + q[0] * cx * w + nx * L, q[1] * s[2] - .02, s[4] + q[0] * sz * w + nz * L); u.push(half + ((f ? -q[0] : q[0]) + 1) * .245 + .005, q[1] * .985); n.push(0, 1, 0); c.push(k, k, k); });
+      ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    })(S[i], i * 4, i % 2 ? .5 : 0, i > 2);
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g;
+  }
 
   /* 岩面：法線只在夾角小的面之間平滑，稜線保持銳利；貼圖座標依每個面的朝向投影，照片不會拉長。k＝每公尺重複幾次 */
   function wrap(g, k) {
