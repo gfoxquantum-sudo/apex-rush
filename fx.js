@@ -3,7 +3,7 @@
 function FX(S, world) {
   var self = this, i; this.S = S; this.W = world; this.wind = [1.1, 0, .6]; this.k = 1; this.time = 0;
   this.U = { h: { value: 800 }, map: { value: this.atlas() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sc: { value: new THREE.Color(1, 1, 1) }, amb: { value: new THREE.Color(1, 1, 1) }, dz: { value: null }, rs: { value: new THREE.Vector2(1, 1) }, sf: { value: 0 }, huM: Hull.M, huH: Hull.H, huC: Hull.ck };
-  this.soft = this.points(2400, false); this.glowL = this.points(420, true);
+  this.soft = this.points(2400, false); this.glowL = this.points(640, true);
   // 火花：沿速度方向拉長的細條
   var N = this.sn = 900, q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
   this.sA = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.sB = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); this.sC = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); q.setAttribute('a', this.sA); q.setAttribute('b', this.sB); q.setAttribute('col', this.sC); q.instanceCount = N;
