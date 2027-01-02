@@ -41,6 +41,18 @@ var Pit = {
   init: function (r, box, team) { r.pit = { st: '', want: false, box: box, team: team, t: 0, n: 0, log: [], jack: 0, seen: -1 }; r.d0 = 0; r.dist = 0; r.burn = 0; r.fuelL = r.car.fuel; r.tdist = 0; },
   life: function (r) { var c = r.car, u = c.use, m = 0; c.wheels.forEach(function (w) { m = Math.max(m, w.wear); }); // 每公尺油耗與胎耗：先用公式估，跑一段後改用實測
     return { f: r.dist > 500 ? r.burn / r.dist : u.fuel * RIG.need(c.s), w: r.tdist > 500 ? m / r.tdist : 0.000006 * u.wear * c.s.rub * TYRES[c.tyre].wear, m: m }; },
+  /* 玩家畫面上的「還能跑幾圈」（無線電也用同一個數字）。
+     以前直接拿 life() 的「到目前為止平均每公尺油耗」去除：起步那幾百公尺全油門、車速又低，每公尺燒得特別多，平均被拉高；
+     之後越開平均越低，換算出來的圈數反而越開越多（實測 150 秒往上跳 38 次，實際油量一路在減少），看起來像油越開越多。
+     現在 (1) 起步 400 公尺之後才開始量，量到的和公式估的照距離加權（公式占半圈的份量），不會在某一刻突然跳；
+          (2) 顯示的圈數只會往下：真的有油進來（進站加油、電動車回充）才照加進來的量往上。
+              開得比估的省（估算值比畫面上的高）時不往上補，改成掉得比較慢（用掉的油只算一半），慢慢跟估算值會合；
+              只鎖住不動的話實測會連續一百秒停在同一個數字，看起來像壞掉。開得比估的兇就直接跟著估算值往下。
+     電腦車手決定進站用的還是 life()，這裡不影響比賽。 */
+  laps: function (r, T) { var c = r.car, p = r.pit, L = Math.max(T.length, 1), z = p.fz && p.fz.c === c ? p.fz : (p.fz = { c: c, d0: -1, b0: 0, f: c.fuel, cap: null });
+    if (z.d0 < 0 ? r.dist >= 400 : r.dist < z.d0) { z.d0 = r.dist; z.b0 = r.burn; } /* 後面那個條件：沒油被拖回維修站，里程歸零重量 */
+    var f = c.use.fuel * RIG.need(c.s), D = Math.max(500, L * 0.5); if (z.d0 >= 0) f = (f * D + Math.max(0, r.burn - z.b0)) / (D + Math.max(0, r.dist - z.d0));
+    var k = Math.max(f * L, 1e-9), est = c.fuel / k, d = c.fuel - z.f; if (z.cap == null) z.cap = est; else { if (d > 1e-7) z.cap += d / k; else if (z.cap < est) z.cap += 0.5 * d / k; z.cap = Math.max(0, Math.min(z.cap, est)); } z.f = c.fuel; return z.cap; },
   /* hard（選填）：這位車手開得多兇，胎耗是公式的幾倍。高手、職業級貼著極限跑，實際胎耗量起來是公式的 1.25～2 倍（上限是 use.cap），
      以前照公式挑胎，常挑到撐不完的軟胎，三圈的比賽第一圈跑完就進站，等於白白送掉二十幾秒。給了 hard 就改成：挑「照自己的開法跑完還剩兩成」的胎裡最軟的那一種（磨超過七成抓地力掉得很快，見 physics.js 的 wornGrip）；
      耐久模式（不打算停）要撐完整場，一停、兩停模式撐完自己那一段。 */

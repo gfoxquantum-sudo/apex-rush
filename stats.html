@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
+<title>極限彎道 後台</title>
+<!-- 作者自己看的後台：有多少人在玩。資料是遊戲送到公開中繼站的匿名紀錄（stats.js），這一頁只負責讀回來、整理、畫出來。
+     密碼只是一道門，擋住隨手點進來的人：頁面裡只放密碼算出來的指紋。紀錄本身放在公開伺服器上，是匿名的，這道門鎖不住它。
+     讀到的每一筆都當成陌生人寫的：格式和範圍檢查過才收（Stats.unpack），畫到頁面上一律用 textContent。 -->
+<style>
+:root { color-scheme: dark; --bg: #0f1011; --surface-1: #191919; --surface-2: #222; --line: #2c2c2c; --text-primary: #efefef; --text-secondary: #9c9c9c; --series-1: #338ced; --series-2: #e76624; --brand: #ff4632; --good: #0aac23; --warn: #fbb315; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text-primary); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+body { padding: calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 48px calc(16px + env(safe-area-inset-left)); }
+main, #gate { max-width: 1040px; margin: 0 auto; }
+h1 { font-size: 26px; line-height: 1.1; margin: 0; letter-spacing: .02em; font-weight: 800; font-style: italic; }
+h1 small { font: 600 13px/1 inherit; font-style: normal; color: var(--text-secondary); margin-left: 10px; letter-spacing: .2em; }
+h1::after { content: ""; display: block; width: 44px; height: 4px; border-radius: 2px; background: var(--brand); margin-top: 10px; }
+h2 { font-size: 16px; margin: 0 0 2px; font-weight: 700; }
+p { margin: 0; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+button, select, input { font: inherit; color: inherit; }
+.btn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; min-height: 40px; }
+.btn:hover, .btn:focus-visible { border-color: #555; outline: none; }
+.btn.go { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+select.btn { appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, #9c9c9c 50%), linear-gradient(135deg, #9c9c9c 50%, transparent 50%); background-position: calc(100% - 16px) 17px, calc(100% - 11px) 17px; background-size: 5px 5px; background-repeat: no-repeat; }
+header { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#state { width: 100%; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dots { display: inline-flex; gap: 4px; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: #444; } .dots i.ok { background: var(--good); } .dots i.no { background: #6a3030; } .dots i.wait { background: #777; animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { opacity: .35; } }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.tile, .card { background: var(--surface-1); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.tile .lab { color: var(--text-secondary); font-size: 13px; } .tile .val { font-size: 30px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; } .tile .val small { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 4px; } .tile .sub { min-height: 19px; }
+.tile.hero { background: linear-gradient(135deg, #1f1a19, #191919 60%); box-shadow: inset 0 0 0 1px #3a2622; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.card { padding: 16px; } .card.full { grid-column: 1 / -1; }
+.card > .sub { margin-bottom: 12px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin: 2px 0 6px; } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+#daily { width: 100%; height: 230px; display: block; touch-action: pan-y; } #daily text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; } #daily text.v { fill: var(--text-primary); font-weight: 600; } #daily .col { outline: none; } #daily .col.on rect.m, #daily .col:focus-visible rect.m { filter: brightness(1.25); } #daily .col:focus-visible rect.h { fill: rgba(255, 255, 255, .05); }
+.rows { display: grid; gap: 9px; } .r { display: grid; grid-template-columns: minmax(84px, 34%) 1fr; gap: 10px; align-items: center; outline: none; border-radius: 6px; } .r .n { font-size: 14px; overflow-wrap: anywhere; } .r .n small { display: block; color: var(--text-secondary); font-size: 12px; } .r .t { display: flex; align-items: center; gap: 8px; min-width: 0; } .r .b { height: 16px; border-radius: 0 4px 4px 0; background: var(--series-1); min-width: 2px; flex: 0 0 auto; } .r .x { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .r:hover .b, .r:focus-visible .b { filter: brightness(1.25); }
+.none { color: var(--text-secondary); font-size: 13px; padding: 6px 0; }
+details { margin-top: 12px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; padding: 4px 0; width: fit-content; }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 6px; } th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; } th:first-child, td:first-child { text-align: left; } th { color: var(--text-secondary); font-weight: 500; }
+#tip { position: fixed; z-index: 9; pointer-events: none; background: #262626; border: 1px solid #3a3a3a; border-radius: 10px; padding: 8px 11px; font-size: 13px; max-width: 250px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); } #tip b { font-size: 15px; } #tip .k { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: 4px; } #tip .s { color: var(--text-secondary); }
+.note { color: var(--text-secondary); font-size: 13px; margin-top: 16px; display: grid; gap: 6px; } .note b { color: var(--text-primary); font-weight: 600; } .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--text-primary); overflow-wrap: anywhere; }
+#gate { max-width: 380px; padding-top: 12vh; } #gate form { display: grid; gap: 12px; margin-top: 26px; } #gate input { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 17px; letter-spacing: .06em; width: 100%; } #gate input:focus { outline: none; border-color: #666; } #gErr { color: var(--warn); min-height: 21px; font-size: 13px; }
+@media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: minmax(0, 1fr); } .tile .val { font-size: 26px; } h1 { font-size: 23px; } }
+@media (prefers-reduced-motion: reduce) { .dots i.wait { animation: none; } }
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <h1>極限彎道<small>後台</small></h1>
+  <form id="gForm" autocomplete="off">
+    <label class="sub" for="gIn">輸入後台密碼（只要輸入一次，這台裝置會記住）</label>
+    <input id="gIn" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="gErr">
+    <div id="gErr" role="alert"></div>
+    <button class="btn go" type="submit">進入</button>
+  </form>
+</div>
+<main id="app" hidden>
+  <header>
+    <h1>極限彎道<small>後台</small></h1>
+    <div class="tools">
+      <select class="btn" id="range" aria-label="看幾天"><option value="7">最近 7 天</option><option value="14" selected>最近 14 天</option><option value="30">最近 30 天</option></select>
+      <button class="btn" id="again" type="button">重新整理</button>
+    </div>
+    <div id="state" class="sub" role="status"><span class="dots" id="dots" aria-hidden="true"></span><span id="stT">正在讀取…</span></div>
+  </header>
+  <section class="tiles" id="tiles" aria-label="重點數字"></section>
+  <section class="grid">
+    <div class="card full"><h2>每天有多少人玩</h2><p class="sub" id="dSub">一根是一天的玩家數（一台裝置算一個人）</p><div class="legend"><span><i style="background:var(--series-1)"></i>第一次來</span><span><i style="background:var(--series-2)"></i>以前來過</span></div><svg id="daily" role="img" aria-label="每天玩家數的長條圖，數字在下面的表格"></svg><details><summary>看表格</summary><div class="tw"><table id="dTab"></table></div></details></div>
+    <div class="card full"><h2>玩家做到哪些事</h2><p class="sub" id="fSub"></p><div class="rows" id="funnel"></div></div>
+    <div class="card"><h2>用什麼裝置</h2><p class="sub">這段期間的玩家，各有幾個人</p><div class="rows" id="rDev"></div></div>
+    <div class="card"><h2>從哪裡點進來</h2><p class="sub">每個人第一次來的時候是從哪裡連過來的</p><div class="rows" id="rSrc"></div></div>
+    <div class="card"><h2>玩什麼模式</h2><p class="sub">這段期間各開始了幾場</p><div class="rows" id="rMode"></div></div>
+    <div class="card"><h2>跑哪些地圖</h2><p class="sub">這段期間各開始了幾場（每人每天只回報最常跑的六張）</p><div class="rows" id="rMap"></div></div>
+    <div class="card"><h2>會不會再回來</h2><p class="sub">第一次來之後，有多少人後來又打開</p><div class="rows" id="rRet"></div></div>
+    <div class="card"><h2>載入和順暢度</h2><p class="sub">中位數：一半的人比這個數字好</p><div class="tw"><table id="pTab"></table></div></div>
+  </section>
+  <div class="note">
+    <p><b>這些數字怎麼來的：</b>遊戲在選單、或被收起來的時候，會送一筆匿名紀錄到公開伺服器（每人每天一筆，新的蓋掉舊的）。這一頁把它們讀回來整理。</p>
+    <p><b>看不到的人：</b>在設定裡關掉匿名統計的人、瀏覽器開了「不要追蹤」的人、載入到一半就離開的人、在 Claude 頁面裡玩的人都不會出現，所以實際人數只會比這裡多。</p>
+    <p><b>限制：</b>一台裝置算一個人（同一個人用手機和電腦會算成兩個，清掉瀏覽器資料會變成新的人）。伺服器是免費的公開服務，不保證永久保存，也沒有人擋假資料，請當成趨勢看。這一頁每次打開都會把讀到的資料存在這台裝置，伺服器清掉之後舊的天數還看得到。</p>
+    <p><b>想把來源分得更準：</b>貼連結時在網址最後加上記號，例如 Threads 貼 <span class="mono">…/apex-rush/?from=th</span>，Instagram 用 <span class="mono">?from=ig</span>（另有 fb、ln、x、yt、dc）。沒加記號時只能靠瀏覽器透露的資訊猜，社群 App 裡打開的常常會被歸到「直接打開或不明」。</p>
+    <p id="tNote"></p>
+    <p><button class="btn" id="exp" type="button">下載原始資料（JSON）</button> <button class="btn" id="out" type="button">鎖上這台裝置</button></p>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script src="world.js"></script>
+<script src="stats.js"></script>
+<script>
+(function () {
+  'use strict';
+  var GATE = '445d1efe59290cfcad47b47c3626bf4a0b8b094cb6bfef30a85832315011b829', LS = 'apexadmin.', $ = function (id) { return document.getElementById(id); }, NS = 'http://www.w3.org/2000/svg';
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  var sv = function (tag, at, text) { var e = document.createElementNS(NS, tag), k; for (k in at) e.setAttribute(k, at[k]); if (text !== undefined) e.textContent = text; return e; };
+  var num = function (n) { return Math.round(n).toLocaleString('en-US'); }, pct = function (a, b) { return b ? Math.round(a / b * 100) + '%' : '–'; };
+  var lsGet = function (k) { try { return localStorage.getItem(LS + k); } catch (e) { return null; } }, lsSet = function (k, v) { try { localStorage.setItem(LS + k, v); return true; } catch (e) { return false; } };
+
+  // ── 門
+  function hashOf(p) { var k = 'apexrush-admin:' + String(p).toLowerCase().replace(/[^a-z0-9]/g, ''), i; for (i = 0; i < 20000; i++) k = Schnorr.sha(k); return k; }
+  function gate() {
+    if (lsGet('k') === GATE) return open(); $('gate').hidden = false; $('gIn').focus();
+    $('gForm').onsubmit = function (e) { e.preventDefault(); var v = $('gIn').value; $('gErr').textContent = '檢查中…'; setTimeout(function () { if (hashOf(v) === GATE) { lsSet('k', GATE); $('gate').hidden = true; open(); } else { $('gErr').textContent = '密碼不對，再試一次。'; $('gIn').select(); } }, 30); };
+  }
+
+  // ── 日期
+  var WD = '日一二三四五六';
+  function dAdd(d, n) { return Stats.day(new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + n, 12).getTime()); }
+  function noon(d) { return new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), 12).getTime() / 1000; }
+  function dShort(d) { return +d.slice(4, 6) + '/' + +d.slice(6, 8); }
+  function dLong(d) { return d.slice(0, 4) + '/' + dShort(d) + '（' + WD[new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), 12).getDay()] + '）'; }
+
+  // ── 資料
+  var ROWS = Object.create(null) /* 'pk16|day' → { p, d, at, o, c } */, DAYS = {} /* day → [玩家, 新玩家, 開啟, 開始幾場, 跑完幾場, 分鐘]，伺服器清掉之後還留著 */, TEST = 0, seq = 0, busy = false, lastAt = 0, ST = [];
+  function put(p, d, at, c) {
+    if (typeof p !== 'string' || !/^[0-9a-f]{16}$/.test(p) || !Stats.isDay(d) || typeof at !== 'number' || !isFinite(at)) return 0; var o = Stats.unpack(c), k = p + '|' + d, a = ROWS[k]; if (!o) return 0; if (o.f > d) o.f = d;
+    if (a && a.at >= at) return 0; ROWS[k] = { p: p, d: d, at: at, o: o, c: c }; return 1;
+  }
+  function take(e) {
+    if (!e || typeof e !== 'object' || e.kind !== Stats.KIND || typeof e.content !== 'string' || typeof e.pubkey !== 'string' || !/^[0-9a-f]{64}$/.test(e.pubkey) || !Number.isInteger(e.created_at) || !Array.isArray(e.tags) || e.tags.length > 12) return 0;
+    var d = e.tags.filter(function (t) { return Array.isArray(t) && t[0] === 'd' && typeof t[1] === 'string'; })[0], day = d && /^st-\d{8}$/.test(d[1]) ? d[1].slice(3) : '';
+    if (!Stats.isDay(day) || Math.abs(e.created_at - noon(day)) > 2 * 86400 || e.created_at > Date.now() / 1000 + 86400) return 0; /* 日期和送出的時間對不上的不收 */
+    return put(e.pubkey.slice(0, 16), day, e.created_at, e.content);
+  }
+  function loadCache() { try { var c = JSON.parse(lsGet('data')) || {}; (Array.isArray(c.rows) ? c.rows : []).forEach(function (r) { if (Array.isArray(r)) put(r[0], r[1], r[2], r[3]); }); if (c.days && typeof c.days === 'object') for (var k in c.days) if (Stats.isDay(k) && Array.isArray(c.days[k]) && c.days[k].length === 6 && c.days[k].every(function (v) { return typeof v === 'number' && v >= 0; })) DAYS[k] = c.days[k]; lastAt = +c.at || 0; } catch (e) { } }
+  function saveCache() { var L = Object.keys(ROWS).map(function (k) { return ROWS[k]; }).sort(function (a, b) { return b.at - a.at; }).map(function (r) { return [r.p, r.d, r.at, r.c]; }), n; for (n = 6000; n >= 500; n = Math.floor(n / 2)) if (lsSet('data', JSON.stringify({ at: lastAt, rows: L.slice(0, n), days: DAYS }))) return; }
+  function relays() { var m = /[?&]relay=(ws:\/\/127\.0\.0\.1:\d{2,5})(&|$)/.exec(location.search); return m && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? [m[1]] : World.URLS; /* ?relay= 只給本機測試用 */ }
+  /* 去每一台伺服器把這段期間的紀錄一頁一頁讀回來。有的伺服器一頁給不到 500 筆，所以讀到空的那一頁才停。
+     下一頁從上一頁最舊的那一秒開始（含），同一秒的紀錄才不會被切掉；重複的會被 put 擋下來 */
+  function fetchAll(days, done) {
+    var U = relays(), since = Math.floor(noon(dAdd(Stats.day(), -(days + 1)))), left = U.length, fin = 0, got = 0, t; ST = U.map(function () { return 'wait'; }); paintState();
+    function end() { if (fin) return; fin = 1; clearTimeout(t); (L || []).forEach(function (l) { l.drop(); }); ST = ST.map(function (s) { return s === 'wait' ? 'no' : s; }); done(got); }
+    var L = U.map(function (u, ui) {
+      var l = new WLink(u);
+      (function page(i, until) {
+        var n = 0, old = until || 4e9, f = { kinds: [Stats.KIND], '#t': [Stats.TAG], since: since, limit: 500 }; if (until) f.until = until;
+        l.ask('s' + (++seq), f, function (e) { n++; if (e && typeof e.created_at === 'number' && e.created_at < old) old = e.created_at; if (n <= 600) got += take(e); },
+          function (ok) { if (fin) return; if (ok && n > 0 && i < 29) return page(i + 1, old < (until || 4e9) ? old : old - 1); ST[ui] = ok ? 'ok' : 'no'; paintState(); if (!--left) end(); });
+      })(0, 0); return l;
+    });
+    t = setTimeout(end, 20000);
+  }
+
+  // ── 整理
+  var MODE = { race: '快速比賽', career: '生涯', item: '道具大亂鬥', void: '黑洞大逃亡', road: '公路飆車', time: '計時賽', cup: '錦標賽', net: '朋友對戰', free: '自由駕駛', tut: '新手教學' };
+  var MAP = { forest: '青嵐森林賽道', coast: '碧灣海岸賽道', alpine: '雪峰山道', city: '港灣街道賽', sakura: '櫻之丘', desert: '赤岩沙漠', volcano: '熔心火山', oval: '疾風環道', sch: '駕訓場', gey: '間歇泉峽谷', bay: '彈跳海灣', rok: '落石峽谷', sno: '雪球坡道', lav: '熔岩飛躍', neo: '巨鎚工廠', drm: '燈籠祭', sto: '風暴競技場', hwcity: '環城快速道路', hwcoast: '東岸公路' };
+  var DEV = { p: '手機', t: '平板', d: '電腦' }, SRC = { th: 'Threads', ig: 'Instagram', fb: 'Facebook', ln: 'LINE', x: 'X', yt: 'YouTube', dc: 'Discord', se: '搜尋引擎', gh: 'GitHub', ot: '其他網站', di: '直接打開或不明' };
+  function races(o) { var n = 0, k; for (k in o.n) if (k !== 'tut') n += o.n[k]; return n; }
+  function median(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+  function compute(N) {
+    var today = Stats.day(), days = [], i, k, r, by = {}, all = [], byP = Object.create(null), seen = Object.create(null), first = Object.create(null), P = Object.create(null), now = Date.now() / 1000, X = { today: today, days: days, live: 0, test: Object.create(null) };
+    for (i = N - 1; i >= 0; i--) days.push(dAdd(today, -i));
+    for (k in ROWS) { r = ROWS[k]; if (r.o.x) { X.test[r.p] = 1; continue; } all.push(r); }
+    TEST = Object.keys(X.test).length;
+    all.forEach(function (r) {
+      var D = by[r.d] || (by[r.d] = [0, 0, 0, 0, 0, 0]), g, s = seen[r.p] || (seen[r.p] = Object.create(null)); D[0]++; if (r.o.f === r.d) D[1]++; D[2] += r.o.s; D[3] += races(r.o); D[4] += r.o.e; D[5] += r.o.t;
+      (byP[r.p] || (byP[r.p] = [])).push(r); s[r.d] = 1; for (g = 1; g < Stats.KEEP; g++) if (r.o.b >> g & 1) s[dAdd(r.d, -g)] = 1; if (!first[r.p] || r.o.f < first[r.p]) first[r.p] = r.o.f; if (now - r.at < 600) X.live++;
+    });
+    for (k in by) if (!DAYS[k] || by[k][0] >= DAYS[k][0]) DAYS[k] = by[k]; /* 讀到的比記下來的多才更新：伺服器清掉舊資料之後，以前記的數字還在 */
+    X.series = days.map(function (d) { return DAYS[d] || [0, 0, 0, 0, 0, 0]; });
+    var in7 = Object.create(null), d7 = dAdd(today, -6), d0 = days[0]; all.forEach(function (r) { if (r.d >= d7 && r.d <= today) in7[r.p] = 1; if (r.d >= d0 && r.d <= today) (P[r.p] || (P[r.p] = [])).push(r); });
+    X.week = Object.keys(in7).length; X.total = Math.max(Object.keys(seen).length, Object.keys(DAYS).reduce(function (a, d) { return a + DAYS[d][1]; }, 0));
+    X.codes = Object.keys(byP).filter(function (p) { return byP[p].some(function (r) { return r.o.cd; }); }).length;
+    // 這段期間的每一個人
+    var F = [0, 0, 0, 0, 0], dev = {}, src = {}, mode = {}, map = {}, perf = { p: [[], []], t: [[], []], d: [[], []] }, ids = Object.keys(P); X.players = ids.length;
+    ids.forEach(function (p) {
+      var R = P[p].sort(function (a, b) { return a.d < b.d ? -1 : 1; }), a = R[0], z = R[R.length - 1], tut = 0, st = 0, en = 0, ws = [], fs = [];
+      R.forEach(function (r) { var k; tut = tut || r.o.u; st += races(r.o); en += r.o.e; for (k in r.o.n) mode[k] = (mode[k] || 0) + r.o.n[k]; for (k in r.o.m) map[k] = (map[k] || 0) + r.o.m[k]; if (r.o.w > 0) ws.push(r.o.w); if (r.o.fp > 0) fs.push(r.o.fp); });
+      F[0]++; if (tut) F[1]++; if (st) F[2]++; if (en) F[3]++; if (Object.keys(seen[p]).length > 1) F[4]++;
+      dev[z.o.d] = (dev[z.o.d] || 0) + 1; var all1 = byP[p].reduce(function (x, y) { return y.d < x.d ? y : x; }); src[all1.o.o] = (src[all1.o.o] || 0) + 1;
+      if (ws.length) perf[z.o.d][0].push(median(ws)); if (fs.length) perf[z.o.d][1].push(median(fs));
+    });
+    X.funnel = F; X.dev = dev; X.src = src; X.mode = mode; X.map = map; X.perf = perf;
+    // 回訪：第一次來的那天之後，有沒有再出現
+    X.ret = [[1, 1, '隔天就回來'], [3, 3, '三天內回來'], [7, 7, '七天內回來']].map(function (q) {
+      var n = 0, back = 0; Object.keys(first).forEach(function (p) { var f = first[p], g; if (!seen[p][f] || Stats.gap(f, today) < q[0]) return; n++; for (g = 1; g <= q[1]; g++) if (seen[p][dAdd(f, g)]) { back++; return; } }); return { t: q[2], n: n, back: back, need: q[0] };
+    });
+    return X;
+  }
+
+  // ── 畫
+  var tipE = $('tip');
+  function tipShow(at, build) { tipE.textContent = ''; build(tipE); tipE.hidden = false; var r = tipE.getBoundingClientRect(), x = Math.min(innerWidth - r.width - 8, Math.max(8, at.x + 14)), y = at.y - r.height - 12; if (y < 8) y = at.y + 18; tipE.style.left = x + 'px'; tipE.style.top = y + 'px'; }
+  function tipHide() { tipE.hidden = true; }
+  function hover(node, build) {
+    node.addEventListener('pointermove', function (e) { tipShow({ x: e.clientX, y: e.clientY }, build); }); node.addEventListener('pointerleave', tipHide);
+    node.addEventListener('focus', function () { var r = node.getBoundingClientRect(); tipShow({ x: r.left + r.width / 2, y: r.top }, build); }); node.addEventListener('blur', tipHide);
+  }
+  function tipLine(box, big, text, key) { var p = el('div'); if (key) { var i = el('i', 'k'); i.style.background = key; p.appendChild(i); } if (big !== null) p.appendChild(el('b', '', big)); p.appendChild(el('span', big === null ? 's' : '', (big === null ? '' : ' ') + text)); box.appendChild(p); }
+  function paintState() { var d = $('dots'); d.textContent = ''; ST.forEach(function (s) { d.appendChild(el('i', s)); }); }
+
+  function tiles(X) {
+    var t = X.series[X.series.length - 1], y = X.series[X.series.length - 2] || [0, 0, 0, 0, 0, 0], box = $('tiles'); box.textContent = '';
+    [['今天玩家', num(t[0]), '人', '昨天 ' + num(y[0]) + ' 人', 1], ['最近 10 分鐘', num(X.live), '人', '這段時間有回報的裝置'], ['最近 7 天玩家', num(X.week), '人', '不重複計算'], ['累計玩家', num(X.total), '人', '從開始統計到現在'],
+      ['今天第一次來', num(t[1]), '人', '昨天 ' + num(y[1]) + ' 人'], ['今天比賽', num(t[3]), '場', '跑完 ' + num(t[4]) + ' 場'], ['今天平均玩多久', t[0] ? num(t[5] / t[0]) : '–', t[0] ? '分鐘' : '', '只算在比賽裡的時間'], ['兌換過序號', num(X.codes), '人', '目前讀得到的紀錄裡']]
+      .forEach(function (a) { var c = el('div', 'tile' + (a[4] ? ' hero' : '')), v = el('div', 'val', a[1]); c.appendChild(el('div', 'lab', a[0])); if (a[2]) v.appendChild(el('small', '', a[2])); c.appendChild(v); c.appendChild(el('div', 'sub', a[3])); box.appendChild(c); });
+  }
+  function nice(max) { var step = Math.max(1, Math.pow(10, Math.floor(Math.log10(Math.max(max, 1) / 3)))), m = Math.max(max, 1) / step; step *= m > 15 ? 5 : m > 6 ? 2 : 1; return { step: step, top: Math.max(step * 2, Math.ceil(max / step) * step) }; }
+  function daily(X) {
+    var S = $('daily'), W = Math.max(280, S.clientWidth || S.parentNode.clientWidth - 32), H = 230, l = 34, r = 10, t = 20, b = 26, N = X.days.length, pw = W - l - r, ph = H - t - b, band = pw / N, bw = Math.max(3, Math.min(24, band - 3)), max = Math.max.apply(0, X.series.map(function (s) { return s[0]; })), sc = nice(max), y = function (v) { return t + ph - v / sc.top * ph; }, every = Math.max(1, Math.ceil(N / Math.max(1, Math.floor(pw / 46)))), imax = -1, v, i;
+    S.textContent = ''; S.setAttribute('viewBox', '0 0 ' + W + ' ' + H); S.setAttribute('width', W); S.setAttribute('height', H);
+    for (v = 0; v <= sc.top; v += sc.step) { S.appendChild(sv('line', { x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: v ? '#2a2a2a' : '#3a3a3a', 'stroke-width': 1 })); S.appendChild(sv('text', { x: l - 7, y: y(v) + 4, 'text-anchor': 'end' }, num(v))); }
+    X.series.forEach(function (s, i) { if (s[0] > 0 && (imax < 0 || s[0] >= X.series[imax][0])) imax = i; });
+    X.days.forEach(function (d, i) {
+      var s = X.series[i], cx = l + band * (i + .5), g = sv('g', { 'class': 'col', tabindex: 0, role: 'img', 'aria-label': dLong(d) + '：玩家 ' + s[0] + ' 人，第一次來 ' + s[1] + ' 人，以前來過 ' + (s[0] - s[1]) + ' 人' }), nw = Math.min(s[1], s[0]), old = s[0] - nw, y0 = y(0), hN = nw / sc.top * ph, hO = old / sc.top * ph, gap = nw && old ? 2 : 0, rd = Math.min(4, bw / 2);
+      g.appendChild(sv('rect', { 'class': 'h', x: l + band * i, y: t - 8, width: band, height: ph + 8 + b, fill: 'transparent' }));
+      if (nw) g.appendChild(sv('path', { 'class': 'm', fill: 'var(--series-1)', d: bar(cx - bw / 2, y0 - hN, bw, hN, old ? 0 : rd) }));
+      if (old) g.appendChild(sv('path', { 'class': 'm', fill: 'var(--series-2)', d: bar(cx - bw / 2, y0 - hN - gap - Math.max(hO - gap, 1), bw, Math.max(hO - gap, 1), rd) }));
+      if (s[0] > 0 && (i === N - 1 || i === imax)) g.appendChild(sv('text', { 'class': 'v', x: cx, y: y(s[0]) - 6, 'text-anchor': 'middle' }, num(s[0])));
+      if (i === N - 1 || (N - 1 - i) % every === 0 && N - 1 - i >= every) g.appendChild(sv('text', { x: cx, y: H - 8, 'text-anchor': i === N - 1 ? 'end' : 'middle', dx: i === N - 1 ? bw / 2 + 2 : 0 }, i === N - 1 ? '今天' : dShort(d)));
+      hover(g, function (box) { box.appendChild(el('div', 's', dLong(d))); tipLine(box, num(s[0]), '位玩家'); tipLine(box, num(nw), '第一次來', 'var(--series-1)'); tipLine(box, num(old), '以前來過', 'var(--series-2)'); tipLine(box, null, '打開 ' + num(s[2]) + ' 次 · 比賽 ' + num(s[3]) + ' 場 · 共 ' + num(s[5]) + ' 分鐘'); });
+      g.addEventListener('pointerenter', function () { g.classList.add('on'); }); g.addEventListener('pointerleave', function () { g.classList.remove('on'); }); S.appendChild(g);
+    });
+    var T = $('dTab'), tr = el('tr'); T.textContent = ''; ['日期', '玩家', '第一次來', '以前來過', '打開次數', '比賽場數', '跑完', '分鐘'].forEach(function (h) { tr.appendChild(el('th', '', h)); }); T.appendChild(tr);
+    for (i = N - 1; i >= 0; i--) { var s = X.series[i]; tr = el('tr'); [dLong(X.days[i]), s[0], s[1], s[0] - Math.min(s[1], s[0]), s[2], s[3], s[4], s[5]].forEach(function (c, j) { tr.appendChild(el('td', '', j ? num(c) : c)); }); T.appendChild(tr); }
+  }
+  /* 底部是平的、頂端圓角的長條 */
+  function bar(x, y, w, h, rd) { rd = Math.min(rd, h); return 'M' + x + ' ' + (y + h) + 'V' + (y + rd) + (rd ? 'Q' + x + ' ' + y + ' ' + (x + rd) + ' ' + y : '') + 'H' + (x + w - rd) + (rd ? 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + rd) : '') + 'V' + (y + h) + 'Z'; }
+  /* 橫條清單：L = [{ n 名稱, s 小字, v 數值, x 條尾的字, tip }]，條的長度照 v / max */
+  function rows(box, L, max, empty) {
+    box.textContent = ''; if (!L.length) { box.appendChild(el('div', 'none', empty || '這段期間還沒有資料')); return; } max = max || Math.max.apply(0, L.map(function (a) { return a.v; })) || 1;
+    L.forEach(function (a) { var r = el('div', 'r'), n = el('div', 'n', a.n), t = el('div', 't'), b = el('div', 'b'); r.tabIndex = 0; if (a.s) n.appendChild(el('small', '', a.s)); b.style.width = 'calc(' + Math.max(0, a.v / max) * 100 + '% - ' + Math.round(a.v / max * 64) + 'px)'; t.appendChild(b); t.appendChild(el('span', 'x', a.x)); r.appendChild(n); r.appendChild(t); r.setAttribute('aria-label', a.n + ' ' + a.x + (a.s ? '，' + a.s : '')); hover(r, function (box) { tipLine(box, a.x, a.n); if (a.tip) tipLine(box, null, a.tip); }); box.appendChild(r); });
+  }
+  function rank(box, O, names, unit, top) {
+    var L = Object.keys(O).filter(function (k) { return O[k] > 0; }).sort(function (a, b) { return O[b] - O[a] || (a < b ? -1 : 1); }), sum = L.reduce(function (a, k) { return a + O[k]; }, 0), rest = 0, out;
+    if (L.length > top) { L.slice(top - 1).forEach(function (k) { rest += O[k]; }); L = L.slice(0, top - 1); }
+    out = L.map(function (k) { return { n: names[k] || k, v: O[k], x: num(O[k]) + ' ' + unit, tip: '佔 ' + pct(O[k], sum) }; }); if (rest) out.push({ n: '其他', v: rest, x: num(rest) + ' ' + unit, tip: '佔 ' + pct(rest, sum) }); rows(box, out);
+  }
+  function draw() {
+    var N = +$('range').value, X = compute(N), F = X.funnel, names = ['打開遊戲', '完成新手教學', '開始過一場比賽', '跑完一場', '不只玩一天'];
+    tiles(X); daily(X); $('fSub').textContent = '最近 ' + N + ' 天的 ' + num(X.players) + ' 位玩家裡，各有幾個人做到';
+    rows($('funnel'), X.players ? names.map(function (n, i) { return { n: n, s: i ? '佔打開的 ' + pct(F[i], F[0]) : '', v: F[i], x: num(F[i]) + ' 人', tip: i ? '打開遊戲的人裡有 ' + pct(F[i], F[0]) + ' 做到' : '' }; }) : [], F[0]);
+    rank($('rDev'), X.dev, DEV, '人', 3); rank($('rSrc'), X.src, SRC, '人', 7); rank($('rMode'), X.mode, MODE, '場', 10); rank($('rMap'), X.map, MAP, '場', 8);
+    rows($('rRet'), X.ret.map(function (q) { return { n: q.t, s: q.n ? num(q.n) + ' 人裡的 ' + num(q.back) + ' 人' : '還沒有滿 ' + q.need + ' 天的玩家', v: q.n ? q.back / q.n : 0, x: q.n ? pct(q.back, q.n) : '–' }; }), 1);
+    var T = $('pTab'), tr = el('tr'); T.textContent = ''; ['裝置', '人數', '載入（秒）', '每秒幾格'].forEach(function (h) { tr.appendChild(el('th', '', h)); }); T.appendChild(tr);
+    ['p', 't', 'd'].forEach(function (k) { var a = median(X.perf[k][0]), b = median(X.perf[k][1]); tr = el('tr'); [DEV[k], num(X.dev[k] || 0), a === null ? '–' : a.toFixed(1), b === null ? '–' : num(b)].forEach(function (c) { tr.appendChild(el('td', '', c)); }); T.appendChild(tr); });
+    $('tNote').textContent = TEST ? '另外有 ' + TEST + ' 台標成「自己的測試裝置」，沒有算進上面任何數字（在自己的裝置上用 …/apex-rush/?st=test 打開一次遊戲就會標記，?st=real 改回來）。' : '不想把自己算進去：在自己的裝置上用 …/apex-rush/?st=test 打開一次遊戲，之後那台就不算（?st=real 改回來）。';
+    var ok = ST.filter(function (s) { return s === 'ok'; }).length, d = lastAt ? new Date(lastAt) : null, hm = d ? d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : '';
+    $('stT').textContent = busy ? '正在讀取…' : !ST.length ? (d ? '顯示的是這台裝置上次存的資料（' + hm + '）' : '') : ok ? ST.length + ' 台伺服器有 ' + ok + ' 台回應 · ' + hm + ' 更新' + (Object.keys(ROWS).length ? '' : ' · 還沒有任何紀錄：新版遊戲上線、有人玩過之後才會有數字') : '伺服器都連不上，顯示的是這台裝置上次存的資料';
+  }
+  function refresh() { if (busy) return; busy = true; $('again').disabled = true; draw(); fetchAll(Math.max(31, +$('range').value), function () { busy = false; $('again').disabled = false; if (ST.some(function (s) { return s === 'ok'; })) lastAt = Date.now(); draw(); saveCache(); paintState(); }); }
+  function open() {
+    $('app').hidden = false; loadCache(); draw(); refresh(); $('again').onclick = refresh; $('range').onchange = draw; var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 150); });
+    setInterval(function () { if (!document.hidden) refresh(); }, 120000); document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastAt > 60000) refresh(); });
+    $('exp').onclick = function () { var L = Object.keys(ROWS).map(function (k) { var r = ROWS[k]; return { id: r.p, day: r.d, at: r.at, data: r.o }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.at - b.at; }), a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ exported: new Date().toISOString(), days: DAYS, rows: L }, null, 1)], { type: 'application/json' })); a.download = 'apex-rush-stats-' + Stats.day() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); };
+    $('out').onclick = function () { try { localStorage.removeItem(LS + 'k'); } catch (e) { } location.reload(); };
+  }
+  window.__adm = { rows: ROWS, days: DAYS, compute: compute, take: take, draw: draw, hashOf: hashOf }; /* 測試用 */
+  gate();
+})();
+</script>
+</body>
+</html>

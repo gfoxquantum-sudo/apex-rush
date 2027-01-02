@@ -101,6 +101,16 @@ Choose Race Friends in the main menu, open a room and share the link, QR code or
 
 Open the record board in Time trial and choose World board. You can only look, or pick a nickname and put up your laps; nothing is contacted before you choose. Only the nickname, lap time, map, weather, car and the way the lap was driven are sent, so others can chase your ghost. Laps are kept on five free public servers (Nostr relays, listed above) where anyone can read them. You can ask for deletion in Settings, but not every server promises to do it. There is no referee: only physically impossible times are hidden, and no reward depends on this board. Pages opened inside Claude cannot reach other servers, so the board works on the public web page only.
 
+### 匿名人數統計 Anonymous play count
+
+為了讓作者知道有多少人在玩，遊戲在主選單或被收起來的時候，會送一筆匿名紀錄到上面那五台公開伺服器，每台裝置每天一筆，新的蓋掉舊的。內容只有：裝置自己產生的隨機代號、第一次玩的日期和最近十四天哪幾天有玩、裝置類型（手機、平板、電腦）、語言、畫質、第一次是從哪一類地方連過來的（例如 Threads、搜尋引擎、直接打開，只送類別，不送網址）、開了幾次、比賽裡玩了幾分鐘、載入花幾秒、每秒幾格、各模式和地圖各開始幾場、跑完幾場、車手等級、有沒有過新手教學、有沒有兌換過序號、目前用哪台車。不送名字、暱稱、帳號、位置、成績，也不記你按了什麼；每筆紀錄帶著送出的時間。跟連到任何網站一樣，伺服器看得到連線的 IP 位址，遊戲本身不送也不存。
+
+不想參加：設定 → 匿名人數統計 → 關閉。瀏覽器開了「不要追蹤」（Do Not Track 或 Global Privacy Control）時也不會送；在 Claude 裡打開的頁面連不到外面的伺服器，同樣不會送。`stats.html` 是作者自己看這些數字的頁面。
+
+So the maker can see how many people play, the game sends one anonymous record to the five public servers listed above while it is at the main menu or when the page is put away: one record per device per day, each new one replacing the last. It holds a random ID made on the device, the first day played and which of the last 14 days were played, device type, language, graphics quality, the kind of place the first visit came from (for example Threads, a search engine or opened directly; the category only, never the address), how many opens, minutes spent racing, load time, frames per second, races started per mode and map, races finished, driver level, whether the tutorial was done, whether a code was redeemed and the current car. No name, nickname, account, location, lap time or record of what you pressed is sent; each record carries the time it was sent. As with any website, the servers can see the IP address of the connection; the game neither sends nor stores it.
+
+To opt out: Settings → Anonymous play count → Off. Nothing is sent either when the browser has Do Not Track or Global Privacy Control switched on, or on pages opened inside Claude, which cannot reach other servers. `stats.html` is the maker's own page for reading these numbers.
+
 ## 測試 Tests (macOS)
 
 ```bash
@@ -119,6 +129,7 @@ $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js 
 $JSC physics.js fly.js track.js ai.js hazards.js lava.js items.js test-lava.js
 $JSC physics.js fly.js track.js ai.js pit.js hazards.js items.js guide.js test-guide.js
 $JSC physics.js fly.js track.js ai.js parts.js replay.js net.js recdata.js records.js world.js test-world.js
+$JSC world.js stats.js test-stats.js
 $JSC physics.js fly.js track.js ai.js pit.js parts.js replay.js wheel.js net.js records.js recdata.js ghosts.js test-records-gen.js test-records.js
 ```
 
